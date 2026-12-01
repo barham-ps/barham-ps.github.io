@@ -1,13 +1,8 @@
-/* Isolated test-only family flow. */
-.preview .hero{min-height:220px}
-.preview-warning{border:1px solid #e5b9a879;border-radius:13px;background:#50383b8c;padding:14px 20px;margin-top:16px;box-shadow:inset 0 1px 0 #ffe4da20;color:#f6e5d8}
-.preview-warning strong{display:flex;align-items:center;gap:9px;font-size:15px}.preview-warning p{color:#e0cfcb;font-size:13px;margin-top:4px}
-.form-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:15px}.wide{grid-column:1/-1}
-.field select{font:inherit;width:100%;min-width:0;min-height:53px;color:#fff8f3;background:#302830;border:1px solid #c5aba245;border-radius:9px;padding:10px 12px;font-size:16px;box-shadow:inset 0 2px 7px #0d091447}
-.field select:focus-visible{outline:3px solid #f3dbbe;outline-offset:3px}.field select:disabled{opacity:.5}.field input[readonly]{background:#2e28317a;color:#e0d4d2;border-style:dashed}.field input[readonly]:focus{border-color:#c5aba245}
-.locked-head{display:flex;align-items:center;gap:8px;color:#e0bdaf;font-size:14px}.preview .field input[type=date]{color-scheme:dark;direction:ltr}
-.sample-card{background:#251d2877;border:1px solid var(--line);border-radius:12px;padding:15px;margin:18px 0;color:#f4e4d8}
-.sample-card dl{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:12px 0}.sample-card dt{font-size:13px;color:var(--muted)}.sample-card dd{font-variant-numeric:tabular-nums;text-align:left;margin:0;font-size:14px;font-weight:600}
-.preview-admin{padding:23px;margin-top:16px}.preview-admin h2{font:700 26px/1.4 var(--display);color:var(--gold-bright)}.preview-admin>p{color:var(--muted);font-size:14px}
-.control-grid,.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.stats>div{display:grid;gap:6px;padding:13px;border-radius:11px;border:1px solid var(--line);background:#241d2866}.stats span{font-size:13px;color:var(--muted)}.stats strong{font-size:28px;color:var(--gold-bright);font-variant-numeric:tabular-nums}
-@media(max-width:540px){.form-grid{grid-template-columns:1fr}.preview-warning{padding:12px}.preview-admin{padding:16px}.preview-admin .panel-title{flex-wrap:wrap}.control-grid{grid-template-columns:1fr}.preview .hero{min-height:0}.sample-card{margin:12px 0}}
+/* Test-flow-only elements, sharing Iris Pearl identity. */
+.preview-warning{border:1px solid #d4c9db;border-inline-start:3px solid #776486;border-radius:9px;background:#eeeaf3;padding:11px 15px;margin-top:13px;color:#43374e}
+.preview-warning strong{display:flex;align-items:center;gap:8px;font-size:14px}.preview-warning strong svg{width:19px;height:19px}.preview-warning p{font-size:13px;color:#584e61;margin-top:2px}
+.form-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.wide{grid-column:1/-1}
+.field input[readonly]{border-style:solid}.locked-head{display:flex;align-items:center;gap:8px;color:#574660;font-size:14px}.preview .field input[type=date]{direction:ltr;color-scheme:light}
+.sample-card{background:#f6f3f8;border:1px solid #ded5e5;border-radius:10px;padding:13px;margin:14px 0;color:#43374e}.sample-card dl{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:10px 0}.sample-card dt{font-size:13px;color:var(--muted)}.sample-card dd{font-variant-numeric:tabular-nums;text-align:left;margin:0;font-size:14px;font-weight:600}
+.preview-admin{padding:19px;margin-top:14px}.preview-admin h2{font:700 26px/1.4 var(--display);color:var(--accent-dark)}.preview-admin>p{color:var(--muted);font-size:14px}.control-grid,.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.stats>div{display:grid;gap:3px;padding:12px;border-radius:9px;border:1px solid var(--line);background:#f5f2f7}.stats span{font-size:13px;color:var(--muted)}.stats strong{font-size:26px;color:var(--accent-dark);font-variant-numeric:tabular-nums}
+@media(max-width:540px){.form-grid{grid-template-columns:1fr}.preview-warning{padding:10px 12px}.preview-admin{padding:14px}.control-grid{grid-template-columns:1fr}}
