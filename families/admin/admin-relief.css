@@ -8,3 +8,38 @@
 @media print{@page{size:A4;margin:14mm}html,body.demo{background:#fff!important;color:#163447!important}body.demo *{visibility:hidden!important}body.demo #report[hidden]{display:none!important}body.demo #report,body.demo #report *{visibility:visible!important}body.demo #report{position:absolute!important;inset:0 auto auto 0!important;margin:0!important;padding:13mm!important;width:100%!important;background:#fff!important;border:1.5px solid #285c78!important;border-radius:0!important;box-shadow:none!important;color:#163447!important;print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}body.demo #report h2,body.demo #report p,body.demo #report td{color:#20445b!important}body.demo #report th{background:#285c78!important;color:white!important}body.demo #report .report-header{border-bottom:2px solid #78aec4;padding-bottom:12px}body.demo #report .demo-row.no-print{display:none!important}body.demo #report td{background:#e8f3f8!important}body.demo #report .report-table{width:100%;font-size:13px}}
 
 .demo-stats.registry-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* Royal confidential report: ink, ivory and muted gold. */
+body.demo{background:radial-gradient(ellipse at 12% 0%,#d4e5ea 0,transparent 50%),linear-gradient(140deg,#edf4f7,#f9f6ed)}
+.demo .royal-report{border:1px solid #c2ad7c;border-radius:18px;padding:22px;background:#fffdf8}
+.demo .royal-report .report-header{padding:19px;background:linear-gradient(125deg,#142b3f,#24475b);border:1px solid #a9915b;border-radius:13px;margin-bottom:18px;gap:16px;color:#fff}
+.demo .royal-report .report-header img{width:64px;height:64px;flex:none;background:#fffdf8;border:2px solid #b49a60;border-radius:50%;padding:6px}
+.demo .royal-report .report-header h2{font-size:clamp(23px,3vw,32px);color:#fff9e9}
+.demo .royal-report .report-header p{color:#f4e5c9;font-size:13px}
+.report-kicker{font-size:12px;color:#e0ca98;font-weight:700}
+.demo .royal-report th{background:#203d51;color:#fff9e9;border-bottom:2px solid #b9a174;text-align:right}
+.demo .royal-report td{border-bottom:1px solid #dfd6c4;background:#fffdf7;overflow-wrap:anywhere}
+.demo .royal-report tbody tr:nth-child(even) td{background:#f1ece0}
+.demo .royal-report .report-note{padding:12px;background:#f4efe2;border-inline-start:3px solid #b49a60;border-radius:5px;color:#554b36}
+.detail-section{margin:24px 0 12px}.detail-section h3{font:700 23px/1.4 var(--display);margin:0 0 6px;color:#213d50}
+.detail-table{min-width:850px;font-size:13px}
+.demo .detail-table td,.demo .detail-table th{padding:9px 7px;vertical-align:top;text-align:right;font-weight:400}
+.demo .detail-table th{font-weight:700}.detail-table td:nth-child(3),.detail-table td:nth-child(4){direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.demo .detail-table td:last-child{font-weight:400;text-align:right}
+@media(max-width:600px){.demo .royal-report{padding:12px}.demo .royal-report .report-header{padding:12px;gap:9px}.demo .royal-report .report-header img{width:45px;height:45px}.demo .detail-scroll{border:1px solid #dfd6c4;border-radius:8px}}
+@media print{
+ @page{size:A4 landscape;margin:10mm}
+ body.demo .demo-top,body.demo footer,body.demo main>p,body.demo main>h1,body.demo #gate,body.demo #gate-actions,body.demo #admin-content> :not(#report){display:none!important}
+ body.demo .demo-shell,body.demo main{width:100%!important;margin:0!important;padding:0!important}
+ body.demo #report{position:static!important;width:100%!important;padding:4mm!important;border:1px solid #b49a60!important;overflow:visible!important}
+ body.demo #report .demo-table{overflow:visible!important}
+ body.demo #report .detail-table{width:100%!important;min-width:0!important;table-layout:fixed;font-size:9px!important}
+ body.demo #report .detail-table thead{display:table-header-group}
+ body.demo #report tr{break-inside:avoid}
+ body.demo #report .detail-table th,body.demo #report .detail-table td{padding:5px 3px!important;overflow-wrap:anywhere}
+ body.demo #report .report-header{break-inside:avoid;background:#142b3f!important;border:1px solid #b49a60!important}
+ body.demo #report .report-header h2,body.demo #report .report-header p,body.demo #report .report-kicker{color:#fff9e9!important}
+ body.demo #report th{background:#203d51!important;color:#fff9e9!important}
+ body.demo #report td{background:#fffdf7!important}
+ body.demo #report tbody tr:nth-child(even) td{background:#f1ece0!important}
+}

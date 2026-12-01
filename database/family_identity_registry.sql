@@ -55,8 +55,9 @@ end $$;
 create function public.family_identity_register(p_id text,p_name text,p_phone text,p_area text,p_size integer,p_password text,p_consent boolean) returns jsonb language plpgsql security definer set search_path='' as $$
 declare i bytea; ph bytea; k text; result_count integer;
 begin
+ p_name:=regexp_replace(btrim(p_name),'[[:space:]]+',' ','g');
  if not (select registration_open from family_identity_private.settings where singleton) then return '{"ok":false}'::jsonb;end if;
- if not family_identity_private.valid_values(p_id,p_phone,p_area,p_size) or not family_identity_private.valid_pw(p_password) or p_consent is distinct from true or p_name is null or char_length(p_name) not between 7 and 120 or p_name !~ '^[^[:space:]]+( [^[:space:]]+){3}$' then return '{"ok":false}'::jsonb;end if;
+ if not family_identity_private.valid_values(p_id,p_phone,p_area,p_size) or not family_identity_private.valid_pw(p_password) or p_consent is distinct from true or p_name is null or char_length(p_name) not between 7 and 120 or p_name !~ '^[^[:space:]]+( [^[:space:]]+){3,}$' then return '{"ok":false}'::jsonb;end if;
  if not family_identity_private.allow_attempt() then return '{"ok":false}'::jsonb;end if;
  k:=family_identity_private.key();i:=family_identity_private.fingerprint(p_id,'identity');ph:=family_identity_private.fingerprint(p_phone,'phone');
  insert into family_identity_private.records(identity_hash,phone_hash,encrypted_identity,encrypted_contact,persons,password_hash) values(i,ph,extensions.pgp_sym_encrypt(jsonb_build_object('id',p_id,'name',p_name)::text,k,'cipher-algo=aes256'),extensions.pgp_sym_encrypt(jsonb_build_object('phone',p_phone,'area',btrim(p_area))::text,k,'cipher-algo=aes256'),p_size,extensions.crypt(p_password,extensions.gen_salt('bf',12))) on conflict do nothing;
