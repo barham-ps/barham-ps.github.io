@@ -1,5 +1,8 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
+// Fail closed if a third-party page embeds the service. GitHub Pages does not expose custom response-header configuration.
+if(window.top!==window.self){$('status-title').textContent='الخدمة محمية';$('status-text').textContent='افتح الرابط الرسمي مباشرةً في نافذة مستقلة؛ لن تعمل نماذج التسجيل داخل صفحة مضمّنة.';$('status-bar')?.setAttribute('data-state','closed');$('refresh').disabled=true;return;}
+
 const key='sb_publishable_-LW-iVjvk4hmvdzcR9jgYw_my4buOkw';
 const db=window.supabase?.createClient('https://vfxxghfmkmgdqrczeowx.supabase.co',key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'relief-anonymous-v1'}});
 let state={registration_open:false,updates_open:false},verifiedCode='',mode='register',busy=false,statusSequence=0,loaded=false,verificationEpoch=0,lockTimer=null;
