@@ -583,7 +583,7 @@
     const daily=group('١. الإدارة اليومية');
     tile(daily,'members','طلبات العضوية','قبول الطلبات ومراجعتها والشهادات','users','أعضاء عضويات طلبات اعتماد رفض شهادة');
     tile(daily,'directory','سجل الأعضاء','بحث وعرض وطباعة سجل الأعضاء','directory','كشف أسماء عضوية رقم هاتف pdf');
-    link(daily,'./families/admin/','التكافل والاستجابة الإنسانية','إحصاء الأسر والاحتياجات وفتح الخدمة والتقارير','users','إحصاء أسرة تسجيل تحديث بيانات excel pdf');
+    link(daily,'./families/admin/identity.html','التكافل والاستجابة الإنسانية','إحصاء الأسر والاحتياجات وفتح الخدمة والتقارير','users','إحصاء أسرة تسجيل تحديث بيانات excel pdf');
     const communication=group('٢. التواصل والطلبات');
     const inbox=link(communication,'#member-services-admin','طلبات الأعضاء','الشكاوى والمساهمات والمقترحات','inbox','خدمات أعضاء شكاوى مقترح');inbox.dataset.adminService='requests';
     const mail=link(communication,'#correspondence-admin','المراسلات','الوارد والردود وحالة الرسائل','bell','رسائل بريد ردود');
