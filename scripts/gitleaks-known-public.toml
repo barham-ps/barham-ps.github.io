@@ -1,12 +1,28 @@
-# Only the single previously published client key; never allowlist a secret key.
+# Exact, reviewed non-secret values only; never allowlist a real credential.
 # Raw historical and deployment scans remain in the workflow.
 [extend]
 useDefault = true
 
 [[allowlists]]
-description = "Exact existing Supabase publishable client key in portal.js and runtime.js only"
+description = "Exact existing Supabase publishable client key in portal.js, runtime.js and retired registry-live.js only"
 targetRules = ["generic-api-key"]
 condition = "AND"
-paths = ['(^|/)(portal|runtime)\.js$']
+paths = ['^(portal|runtime)\.js$', '^families/registry-live\.js$']
 regexTarget = "secret"
 regexes = ['^sb_publishable_-LW-iVjvk4hmvdzcR9jgYw_my4buOkw$']
+
+[[allowlists]]
+description = "Retired registry browser storage namespace, not a credential"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['^families/registry\-live\.js$']
+regexTarget = "secret"
+regexes = ['^relief\-anonymous\-v1$']
+
+[[allowlists]]
+description = "Mock recovery token hash fixture; never issued by authentication service"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['^tests/mail\-outbox\.test\.cjs$']
+regexTarget = "secret"
+regexes = ['^synthetic_1234567890abcdef$']

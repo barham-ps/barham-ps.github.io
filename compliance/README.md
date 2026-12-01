@@ -5,3 +5,5 @@ Standards baseline: ISO/IEC 27001:2022, ISO/IEC 27701:2025, ISO 22301:2019, ISO/
 Use INTEGRATED-ISO.md for the five-standard work programme and evidence gates. Use CONTROL-MATRIX.md, RISK-REGISTER.md, POLICIES.md, AUDIT-PLAN.md and EVIDENCE.md. These are original readiness mappings, not reproductions of licensed standards or exhaustive clause mappings.
 Status definitions: configured = source configuration exists; observed = limited direct evidence; pending = no sufficient evidence. No status implies certification.
 Keep actual identities, private findings, access lists, incidents, exports and credentials in a restricted owner-controlled workspace, never this public repository.
+
+Certification application and non-binding external quote draft: CERTIFICATION-PACK.md. The blank PRIVATE-EVIDENCE-TEMPLATES.md records cover all 15 internal gates; complete them only in restricted storage. No external certification application, contract or budget approval is inferred.

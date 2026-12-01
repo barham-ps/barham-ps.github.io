@@ -50,3 +50,5 @@ Use this schema privately: control ID | scope/environment | artefact or redacted
 5. Complete independent audit stages and corrective actions. Publish only verified certificate details, dates, issuer and scope after issuance. Never present a guide, supplier credential or CI result as a certificate.
 
 Official certification guidance: https://www.iso.org/certification.html
+
+Use CERTIFICATION-PACK.md for the proposed scope, applicant intake, draft enquiry and decision gates; use PRIVATE-EVIDENCE-TEMPLATES.md to assemble controlled private evidence for all 15 gates. Both are unfilled preparation artefacts, not completed assessments.

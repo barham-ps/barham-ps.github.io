@@ -10,3 +10,5 @@ Record evidence date, scope, reviewer, result and corrective action in restricte
 
 - Integrated operational evidence: .github/workflows/iso-operational-evidence.yml (security regression, isolated restoration and encryption, privacy intake and public publication); review the current run, not file presence alone.
 - First-party review and corrective action programme: OPERATIONAL-AUDIT.md. External auditor review and actual production backup evidence remain necessary.
+
+- Secret scan review: full unfiltered Git history is scanned and the static build separately receives an unfiltered scan. The historical rescan classifies only exact validated non-secret values with exact path and rule constraints. A scanner error or any remaining unclassified finding fails the job; never publish secret-bearing reports.

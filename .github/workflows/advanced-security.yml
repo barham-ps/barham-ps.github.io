@@ -21,23 +21,28 @@ jobs:
       - name: Download verified Gitleaks CLI and scan history
         run: |
           set -eu
+          umask 077
           work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
           curl --fail --silent --show-error --location --max-time 90 https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz -o "$work/tool.tar.gz"
           echo "79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e  $work/tool.tar.gz" | sha256sum --check -
           tar -xzf "$work/tool.tar.gz" -C "$work" gitleaks
           history_status=0
           current_status=0
-          "$work/gitleaks" git --redact=100 --no-banner --exit-code 1 --log-opts="--all" --report-format json --report-path "$work/history.json" . || history_status=$?
+          "$work/gitleaks" git --redact=100 --no-banner --exit-code 42 --log-opts="--all" --report-format json --report-path "$work/history.json" . || history_status=$?
           sh scripts/build-pages.sh
-          "$work/gitleaks" dir --redact=100 --no-banner --exit-code 1 --report-format json --report-path "$work/public.json" dist || current_status=$?
+          "$work/gitleaks" dir --redact=100 --no-banner --exit-code 42 --report-format json --report-path "$work/public.json" dist || current_status=$?
+          # 42 is reserved for findings; other nonzero exits mean scanner/tool failure.
+          case "$history_status" in 0|42) ;; *) exit "$history_status";; esac
+          case "$current_status" in 0|42) ;; *) exit "$current_status";; esac
           # Log only counts and validated rule categories, never matched text, paths or commit identifiers.
           python3 scripts/secret_scan_summary.py "$work/history.json" "$work/public.json"
-          # Keep the raw historical evidence. Independently classify only the exact known public key.
+          # Independently classify only exact reviewed non-secret values in their specific files.
           test "$current_status" -eq 0
-          if [ "$history_status" -ne 0 ]; then
-            "$work/gitleaks" git --config scripts/gitleaks-known-public.toml --redact=100 --no-banner --exit-code 1 --log-opts="--all" .
-            echo "Historical matches remaining after exact known public-key classification: 0"
+          if [ "$history_status" -eq 42 ]; then
+            "$work/gitleaks" git --config scripts/gitleaks-known-public.toml --redact=100 --no-banner --exit-code 42 --log-opts="--all" .
           fi
+          echo "Historical matches remaining after narrowly scoped non-secret classification: 0"
   dependency-inventory:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
