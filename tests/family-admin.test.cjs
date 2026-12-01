@@ -25,8 +25,8 @@ function setup(admin=true){
   const records=Array.from({length:7},(_,i)=>({name:'اسم تجريبي '+i,ref:i.toString(16).padStart(64,'0'),review_status:i<5?'verified':'pending',needs_mask:i<3?1:0,identity:'001230123',phone:'0590004567',area:'منطقة اختبار',persons:i<4?5:4,created_at:'2026-12-01T12:00:00Z',updated_at:'2026-12-01T12:00:00Z'}));
   const calls=[];
   let authCallback;
-  let prints=0;
-  const window={addEventListener(){},setInterval(){},print(){prints++},confirm(){return true},supabase:{createClient(){return {
+  let prints=0;const downloads=[];let pdfRows;
+  const window={ReliefReport:{async buildPdf(rows){pdfRows=rows;return new Blob(['%PDF-1.4'],{type:'application/pdf'});}},addEventListener(){},setInterval(){},print(){prints++},confirm(){return true},supabase:{createClient(){return {
     auth:{onAuthStateChange(fn){authCallback=fn}},
     async rpc(name,args){calls.push([name,args]);switch(name){
       case 'family_is_admin':return {data:admin};
@@ -41,12 +41,12 @@ function setup(admin=true){
     }}
   }}}};
   window.top=window.self=window;
-  const document={createElement(){return{}},getElementById:id=>elements.get(id),addEventListener(){},hidden:false};
-  vm.runInNewContext(script,{window,document,Intl,Date,clearTimeout,setTimeout});
-  return {elements,calls,summary,signOut:()=>authCallback('SIGNED_OUT'),prints:()=>prints};
+  const document={body:{append(){}},createElement(){return{click(){if(this.download)downloads.push(this.download)},remove(){}}},getElementById:id=>elements.get(id),addEventListener(){},hidden:false};
+  vm.runInNewContext(script,{window,document,Intl,Date,Blob,URL:{createObjectURL(){return 'blob:test'},revokeObjectURL(){}},clearTimeout,setTimeout:(fn,ms)=>ms===60000?0:setTimeout(fn,ms)});
+  return {elements,calls,summary,signOut:()=>authCallback('SIGNED_OUT'),prints:()=>prints,downloads,pdfRows:()=>pdfRows};
 }
-test('admin shows current totals, saves current settings, closes service and prints',async()=>{
-  const {elements:e,calls,summary,signOut,prints}=setup();
+test('admin shows current totals, saves current settings, closes service and downloads PDF',async()=>{
+  const {elements:e,calls,summary,signOut,prints,downloads,pdfRows}=setup();
   await tick();
   assert.equal(e.get('admin-content').hidden,false);
   assert.equal(e.get('registered').textContent,new Intl.NumberFormat('ar-EG').format(7));
@@ -58,8 +58,9 @@ test('admin shows current totals, saves current settings, closes service and pri
   assert.equal(summary.registration_open,false);
   assert.equal(summary.updates_open,false);
   await e.get('pdf').onclick();await tick();
-  assert.equal(prints(),1);
+  assert.equal(prints(),0);assert.match(downloads[0],/\.pdf$/);assert.equal(pdfRows()[0][2],'001230123');assert.equal(pdfRows()[0][3],'0590004567');
   assert.ok(calls.some(([n,a])=>n==='family_identity_admin_private_report'&&a.p_confirm===true&&a.p_kind==='pdf'));
+  await e.get('load-detail').onclick();await tick();
   assert.equal(e.get('detail-rows').rows[0][2].textContent,'001230123');
   assert.equal(e.get('detail-rows').rows[0][3].textContent,'0590004567');
   assert.equal(e.get('detail-rows').rows.length,7);
@@ -122,8 +123,8 @@ test('complete private Excel and recipient Excel preserve identifiers and have s
  const report=require('../families/admin/report-xlsx.js');
  const data=[[1,'اسم تجريبي','001230123','0590004567','منطقة اختبار',8,'1 ديسمبر 2026','1 ديسمبر 2026','الغذاء','معتمدة']];
  const bytes=Buffer.from(report.buildDetailed(data,1,8,'1 ديسمبر 2026',[['الأسر المسجلة',1]],'AB-REG-DEMO')).toString('utf8');
- for(const pattern of [/001230123/,/0590004567/,/رقم الهوية الكامل/,/رقم الجوال الكامل/,/showGridLines="0"/,/topLeftCell="C9"/,/xl\/media\/emblem.png/,/xl\/media\/seal.png/,/AB-REG-DEMO/,/اعتماد وتوقيع المسؤول المخوّل/,/orientation="landscape"/,/fitToWidth="1"/,/سجل الأسر/,/الإحصاءات/])assert.match(bytes,pattern);
- assert.doesNotMatch(bytes,/آخر ٤|محجوبان/);
+ for(const pattern of [/001230123/,/0590004567/,/رقم الهوية الكامل/,/رقم الجوال الكامل/,/showGridLines="0"/,/rightToLeft="1"/,/xl\/media\/emblem.png/,/xl\/media\/seal.png/,/AB-REG-DEMO/,/اعتماد وتوقيع المسؤول المخوّل/,/orientation="landscape"/,/fitToWidth="1"/,/سجل الأسر/,/الإحصاءات/])assert.match(bytes,pattern);
+ assert.doesNotMatch(bytes,/آخر ٤|محجوبان|<pane /);
  const institution=Buffer.from(report.buildInstitution([data[0].concat('1 ديسمبر 2026')],1,8,'1 ديسمبر 2026',{name:'Test org',email:'org@example.invalid'})).toString('utf8');
  assert.match(institution,/تاريخ الموافقة/);
  assert.match(institution,/xl\/media\/seal.png/);
