@@ -1979,3 +1979,33 @@ html[data-low-data=true] #v-home .family-welcome,html[data-low-data=true] .home-
     :root[data-theme] #v-home .family-emblem-ring img{transform:none!important}
   }
 }
+
+/* Admin dashboard: compact task navigation, scoped to the management view. */
+@media screen{
+  :root[data-theme] #v-admin .admin-status{font-size:13px;color:var(--fg2);margin:0 0 8px;line-height:1.6}
+  :root[data-theme] #v-admin .admin-guide{margin:0 0 12px;color:var(--fg2);font-size:14px;line-height:1.7}
+  :root[data-theme] #v-admin .admin-navigation{display:flex;gap:18px;margin-block:8px 24px;scroll-margin-top:20px}
+  :root[data-theme] #v-admin :is(.admin-navigation,.admin-navigation *, .dashboard-subnav)[hidden]{display:none!important}
+  :root[data-theme] #v-admin .admin-overview-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  :root[data-theme] #v-admin .admin-overview-stat{min-width:0;background:var(--surface);border:1px solid var(--royal-line);border-radius:12px;padding:12px 8px;display:flex;flex-direction:column;gap:3px;text-align:center;justify-content:center}
+  :root[data-theme] #v-admin .admin-overview-stat strong{font-size:clamp(23px,4vw,32px);color:var(--gold-ink);line-height:1.35}
+  :root[data-theme] #v-admin .admin-overview-stat span{font-size:12px;color:var(--fg2);line-height:1.45;overflow-wrap:anywhere}
+  :root[data-theme] #v-admin .admin-quick-search{display:grid;gap:6px;background:var(--surface);padding:12px;border:1px solid var(--royal-line);border-radius:12px}
+  :root[data-theme] #v-admin .admin-quick-search label{font-weight:700;font-size:14px;color:var(--fg)}
+  :root[data-theme] #v-admin .admin-quick-search input{box-sizing:border-box;min-width:0;width:100%;min-height:44px;border:1px solid var(--royal-line);border-radius:9px;background:var(--surface);color:var(--fg);font:inherit;padding:9px 12px}
+  :root[data-theme] #v-admin .admin-quick-search p{margin:0;color:var(--fg2);font-size:13px}
+  :root[data-theme] #v-admin .admin-nav-group{border:1px solid var(--royal-line);border-radius:14px;padding:12px;background:var(--surface)}
+  :root[data-theme] #v-admin .admin-nav-group>h2{font-size:16px;line-height:1.6;margin:0 0 8px}
+  :root[data-theme] #v-admin .admin-nav-group .dashboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+  :root[data-theme] #v-admin .admin-nav-group .dashboard-tile{min-height:78px;min-width:0;padding:10px;gap:8px;text-align:start;align-items:center;justify-content:flex-start;box-shadow:none;transform:none}
+  :root[data-theme] #v-admin .admin-nav-group .dashboard-tile strong{font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+  :root[data-theme] #v-admin .admin-nav-group .dashboard-tile small{font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+  :root[data-theme] #v-admin .admin-nav-group .dashboard-icon{flex:0 0 36px;width:36px;height:36px;min-width:36px}
+  :root[data-theme] #v-admin .dashboard-subnav{padding:10px;border:1px solid var(--royal-line);border-radius:12px;background:var(--surface);scroll-margin-top:16px;justify-content:space-between}
+  @media(max-width:680px){
+    :root[data-theme] #v-admin .admin-nav-group .dashboard-grid{grid-template-columns:1fr}
+    :root[data-theme] #v-admin .admin-nav-group .dashboard-tile{min-height:62px;flex-direction:row}
+    :root[data-theme] #v-admin .admin-nav-group{padding:9px}
+  }
+  @media(max-width:350px){:root[data-theme] #v-admin .admin-overview-stat{padding:9px 4px}}
+}
