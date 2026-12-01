@@ -6,10 +6,6 @@ create table family_identity_private.settings(singleton boolean primary key defa
 insert into family_identity_private.settings default values;
 -- Key stays in Vault; no secret in repository or public client.
 select vault.create_secret(encode(extensions.gen_random_bytes(32),'hex'),'family_identity_encryption_v1','Family identity encryption/HMAC root');
-create table family_identity_private.approvals (
-  token_hash bytea primary key, identity_hash bytea not null unique, phone_hash bytea not null,
-  expires_at timestamptz not null default now()+interval '48 hours'
-);
 create table family_identity_private.records (
   identity_hash bytea primary key, phone_hash bytea not null unique,
   encrypted_identity bytea not null, encrypted_contact bytea not null,
@@ -25,7 +21,6 @@ create table family_identity_private.sessions (
 create table family_identity_private.rate_guard (singleton boolean primary key default true check(singleton), minute timestamptz not null default date_trunc('minute',now()), attempts integer not null default 0);
 insert into family_identity_private.rate_guard default values;
 alter table family_identity_private.settings enable row level security;
-alter table family_identity_private.approvals enable row level security;
 alter table family_identity_private.records enable row level security;
 alter table family_identity_private.sessions enable row level security;
 alter table family_identity_private.rate_guard enable row level security;
@@ -57,31 +52,16 @@ begin
  update family_identity_private.settings set registration_open=coalesce(p_registration,false),updates_open=coalesce(p_updates,false) where singleton;
  if not coalesce(p_updates,false) then delete from family_identity_private.sessions; end if;
 end $$;
--- Issue only after verifying the household representative through a confidential administrative process.
-create function public.family_identity_admin_approve(p_id text,p_phone text) returns text language plpgsql security definer set search_path='' as $$
-declare t text; i bytea; ph bytea;
-begin
- if not coalesce(public.family_is_admin(),false) or coalesce(auth.jwt()->>'aal','')<>'aal2' then raise exception 'Unauthorized'; end if;
- if not family_identity_private.valid_values(p_id,p_phone,'NA',1) then raise exception 'Invalid'; end if;
- i:=family_identity_private.fingerprint(p_id,'identity'); ph:=family_identity_private.fingerprint(p_phone,'phone');
- if exists(select 1 from family_identity_private.records where identity_hash=i or phone_hash=ph) then return null;end if;
- t:=encode(extensions.gen_random_bytes(16),'hex');
- insert into family_identity_private.approvals(token_hash,identity_hash,phone_hash) values(extensions.digest(t,'sha256'),i,ph) on conflict(identity_hash) do update set token_hash=excluded.token_hash,phone_hash=excluded.phone_hash,expires_at=now()+interval '48 hours';
- return t;
-end $$;
-create function public.family_identity_register(p_id text,p_name text,p_phone text,p_area text,p_size integer,p_invite text,p_password text,p_consent boolean) returns jsonb language plpgsql security definer set search_path='' as $$
-declare i bytea; ph bytea; k text; invitation family_identity_private.approvals%rowtype; result_count integer;
+create function public.family_identity_register(p_id text,p_name text,p_phone text,p_area text,p_size integer,p_password text,p_consent boolean) returns jsonb language plpgsql security definer set search_path='' as $$
+declare i bytea; ph bytea; k text; result_count integer;
 begin
  if not (select registration_open from family_identity_private.settings where singleton) then return '{"ok":false}'::jsonb;end if;
- if not family_identity_private.valid_values(p_id,p_phone,p_area,p_size) or not family_identity_private.valid_pw(p_password) or p_consent is distinct from true or p_name is null or char_length(p_name) not between 7 and 120 or p_name !~ '^[^[:space:]]+( [^[:space:]]+){3}$' or p_invite is null or p_invite !~ '^[0-9a-f]{32}$' then return '{"ok":false}'::jsonb;end if;
+ if not family_identity_private.valid_values(p_id,p_phone,p_area,p_size) or not family_identity_private.valid_pw(p_password) or p_consent is distinct from true or p_name is null or char_length(p_name) not between 7 and 120 or p_name !~ '^[^[:space:]]+( [^[:space:]]+){3}$' then return '{"ok":false}'::jsonb;end if;
  if not family_identity_private.allow_attempt() then return '{"ok":false}'::jsonb;end if;
  k:=family_identity_private.key();i:=family_identity_private.fingerprint(p_id,'identity');ph:=family_identity_private.fingerprint(p_phone,'phone');
- select * into invitation from family_identity_private.approvals where token_hash=extensions.digest(p_invite,'sha256') and identity_hash=i and phone_hash=ph and expires_at>now() for update;
- if not found then return '{"ok":false}'::jsonb;end if;
  insert into family_identity_private.records(identity_hash,phone_hash,encrypted_identity,encrypted_contact,persons,password_hash) values(i,ph,extensions.pgp_sym_encrypt(jsonb_build_object('id',p_id,'name',p_name)::text,k,'cipher-algo=aes256'),extensions.pgp_sym_encrypt(jsonb_build_object('phone',p_phone,'area',btrim(p_area))::text,k,'cipher-algo=aes256'),p_size,extensions.crypt(p_password,extensions.gen_salt('bf',12))) on conflict do nothing;
  get diagnostics result_count=row_count;
  if result_count<>1 then return '{"ok":false}'::jsonb;end if;
- delete from family_identity_private.approvals where identity_hash=i;
  return '{"ok":true}'::jsonb;
 end $$;
 create function public.family_identity_login(p_id text,p_password text) returns jsonb language plpgsql security definer set search_path='' as $$
@@ -132,13 +112,12 @@ end $$;
 create function family_identity_private.purge() returns void language plpgsql set search_path='' as $$
 begin
  delete from family_identity_private.sessions where expires_at<=now();
- delete from family_identity_private.approvals where expires_at<=now();
  delete from family_identity_private.records where expires_at<=now();
 end $$;
 revoke execute on all functions in schema family_identity_private from public,anon,authenticated;
-revoke execute on function public.family_identity_status(),public.family_identity_register(text,text,text,text,integer,text,text,boolean),public.family_identity_login(text,text),public.family_identity_update(text,text,text,integer),public.family_identity_admin_settings(boolean,boolean),public.family_identity_admin_approve(text,text),public.family_identity_admin_summary() from public,anon,authenticated;
-grant execute on function public.family_identity_status(),public.family_identity_register(text,text,text,text,integer,text,text,boolean),public.family_identity_login(text,text),public.family_identity_update(text,text,text,integer) to anon,authenticated;
-grant execute on function public.family_identity_admin_settings(boolean,boolean),public.family_identity_admin_approve(text,text),public.family_identity_admin_summary() to authenticated;
+revoke execute on function public.family_identity_status(),public.family_identity_register(text,text,text,text,integer,text,boolean),public.family_identity_login(text,text),public.family_identity_update(text,text,text,integer),public.family_identity_admin_settings(boolean,boolean),public.family_identity_admin_summary() from public,anon,authenticated;
+grant execute on function public.family_identity_status(),public.family_identity_register(text,text,text,text,integer,text,boolean),public.family_identity_login(text,text),public.family_identity_update(text,text,text,integer) to anon,authenticated;
+grant execute on function public.family_identity_admin_settings(boolean,boolean),public.family_identity_admin_summary() to authenticated;
 -- Schedule expiry cleanup when this reviewed migration is applied.
 select cron.schedule('family-identity-expiry','30 2 * * *','select family_identity_private.purge()');
 commit;
