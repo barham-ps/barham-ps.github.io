@@ -22,7 +22,7 @@ function setup(admin=true){
     insertRow(){const row=[];this.rows.push(row);return{insertCell(){const c={append(){}};row.push(c);return c;}}}
   }]));
   const summary={registered:7,persons:32,verified:5,pending:2,today:7,needs:3,registration_open:true,updates_open:false};
-  const records=Array.from({length:7},(_,i)=>({name:'اسم تجريبي '+i,ref:i.toString(16).padStart(64,'0'),review_status:i<5?'verified':'pending',needs_mask:i<3?1:0,identity:'*****0123',phone:'******4567',area:'منطقة اختبار',persons:i<4?5:4,created_at:'2026-12-01T12:00:00Z',updated_at:'2026-12-01T12:00:00Z'}));
+  const records=Array.from({length:7},(_,i)=>({name:'اسم تجريبي '+i,ref:i.toString(16).padStart(64,'0'),review_status:i<5?'verified':'pending',needs_mask:i<3?1:0,identity:'001230123',phone:'0590004567',area:'منطقة اختبار',persons:i<4?5:4,created_at:'2026-12-01T12:00:00Z',updated_at:'2026-12-01T12:00:00Z'}));
   const calls=[];
   let authCallback;
   let prints=0;
@@ -31,7 +31,7 @@ function setup(admin=true){
     async rpc(name,args){calls.push([name,args]);switch(name){
       case 'family_is_admin':return {data:admin};
       case 'family_identity_admin_summary':return {data:{...summary}};
-      case 'family_identity_admin_report':return {data:{...summary,generated_at:'2026-12-01T12:00:00Z',records}};
+      case 'family_identity_admin_private_report':return {data:{...summary,generated_at:'2026-12-01T12:00:00Z',records}};
       case 'family_identity_admin_export_event':return {data:null};
       case 'family_identity_admin_activity':return {data:[]};
       case 'family_identity_admin_institutions':return {data:[{id:'example-org',name:'Test organization',email:'test@example.invalid',active:true,consents:0}]};
@@ -59,6 +59,9 @@ test('admin shows current totals, saves current settings, closes service and pri
   assert.equal(summary.updates_open,false);
   await e.get('pdf').onclick();await tick();
   assert.equal(prints(),1);
+  assert.ok(calls.some(([n,a])=>n==='family_identity_admin_private_report'&&a.p_confirm===true&&a.p_kind==='pdf'));
+  assert.equal(e.get('detail-rows').rows[0][2].textContent,'001230123');
+  assert.equal(e.get('detail-rows').rows[0][3].textContent,'0590004567');
   assert.equal(e.get('detail-rows').rows.length,7);
   assert.equal(e.get('details').hidden,false);
   assert.ok(calls.every(([n])=>n==='family_is_admin'||n.startsWith('family_identity_admin_')));
@@ -109,4 +112,15 @@ test('institution registry replaces aggregate sharing, name field is blank and d
  await e.get('share-detailed').onclick();await tick();
  assert.ok(calls.some(([n,a])=>n==='family_identity_admin_institution_report'&&a.p_institution==='example-org'&&a.p_confirm===true));
  assert.match(e.get('admin-message').textContent,/لا توجد أسر وافقت/);
+});
+
+test('complete private Excel and recipient Excel preserve identifiers and have styled print-ready registry',()=>{
+ const report=require('../families/admin/report-xlsx.js');
+ const data=[[1,'اسم تجريبي','001230123','0590004567','منطقة اختبار',8,'1 ديسمبر 2026','1 ديسمبر 2026','الغذاء','معتمدة']];
+ const bytes=Buffer.from(report.buildDetailed(data,1,8,'1 ديسمبر 2026',[['الأسر المسجلة',1]])).toString('utf8');
+ for(const pattern of [/001230123/,/0590004567/,/رقم الهوية الكامل/,/رقم الجوال الكامل/,/showGridLines="0"/,/topLeftCell="C9"/,/xl\/media\/emblem.png/,/orientation="landscape"/,/fitToWidth="1"/,/سجل الأسر/,/الإحصاءات/])assert.match(bytes,pattern);
+ assert.doesNotMatch(bytes,/آخر ٤|محجوبان/);
+ const institution=Buffer.from(report.buildInstitution([data[0].concat('1 ديسمبر 2026')],1,8,'1 ديسمبر 2026',{name:'Test org',email:'org@example.invalid'})).toString('utf8');
+ assert.match(institution,/تاريخ الموافقة/);
+ assert.match(institution,/org@example.invalid/);
 });
