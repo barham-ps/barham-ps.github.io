@@ -64,11 +64,15 @@ test('admin shows current totals, saves current settings, closes service and pri
   assert.equal(e.get('detail-rows').rows[0][3].textContent,'0590004567');
   assert.equal(e.get('detail-rows').rows.length,7);
   assert.equal(e.get('details').hidden,false);
+  assert.equal(e.get('report-certification').hidden,false);
+  assert.match(e.get('report-reference').textContent,/AB-REG-/);
   assert.ok(calls.every(([n])=>n==='family_is_admin'||n.startsWith('family_identity_admin_')));
   signOut();
   assert.equal(e.get('admin-content').hidden,true);
   assert.equal(e.get('report-rows').rows.length,0);
   assert.equal(e.get('detail-rows').rows.length,0);
+  assert.equal(e.get('report-certification').hidden,true);
+  assert.equal(e.get('report-reference').textContent,'');
 });
 test('non-admin cannot view or change registry',async()=>{
   const {elements:e,calls}=setup(false);
@@ -117,10 +121,12 @@ test('institution registry replaces aggregate sharing, name field is blank and d
 test('complete private Excel and recipient Excel preserve identifiers and have styled print-ready registry',()=>{
  const report=require('../families/admin/report-xlsx.js');
  const data=[[1,'اسم تجريبي','001230123','0590004567','منطقة اختبار',8,'1 ديسمبر 2026','1 ديسمبر 2026','الغذاء','معتمدة']];
- const bytes=Buffer.from(report.buildDetailed(data,1,8,'1 ديسمبر 2026',[['الأسر المسجلة',1]])).toString('utf8');
- for(const pattern of [/001230123/,/0590004567/,/رقم الهوية الكامل/,/رقم الجوال الكامل/,/showGridLines="0"/,/topLeftCell="C9"/,/xl\/media\/emblem.png/,/orientation="landscape"/,/fitToWidth="1"/,/سجل الأسر/,/الإحصاءات/])assert.match(bytes,pattern);
+ const bytes=Buffer.from(report.buildDetailed(data,1,8,'1 ديسمبر 2026',[['الأسر المسجلة',1]],'AB-REG-DEMO')).toString('utf8');
+ for(const pattern of [/001230123/,/0590004567/,/رقم الهوية الكامل/,/رقم الجوال الكامل/,/showGridLines="0"/,/topLeftCell="C9"/,/xl\/media\/emblem.png/,/xl\/media\/seal.png/,/AB-REG-DEMO/,/اعتماد وتوقيع المسؤول المخوّل/,/orientation="landscape"/,/fitToWidth="1"/,/سجل الأسر/,/الإحصاءات/])assert.match(bytes,pattern);
  assert.doesNotMatch(bytes,/آخر ٤|محجوبان/);
  const institution=Buffer.from(report.buildInstitution([data[0].concat('1 ديسمبر 2026')],1,8,'1 ديسمبر 2026',{name:'Test org',email:'org@example.invalid'})).toString('utf8');
  assert.match(institution,/تاريخ الموافقة/);
+ assert.match(institution,/xl\/media\/seal.png/);
+ assert.match(html,/report-seal\.svg/);
  assert.match(institution,/org@example.invalid/);
 });

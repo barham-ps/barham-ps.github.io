@@ -57,3 +57,24 @@ body.demo{background:radial-gradient(ellipse at 12% 0%,#d4e5ea 0,transparent 50%
 .demo-stats.registry-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:600px){.demo-stats.registry-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{@page{size:A4 landscape;margin:10mm}}
+
+/* Official family-register stationery: same navy, ivory and gold as the portal. */
+.demo .royal-report .report-header{border:2px solid #b99a60;border-bottom:5px solid #b99a60;box-shadow:0 5px 16px #142b3f1a}
+.demo .report-issue{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;background:#f5edda;border:1px solid #decba3;border-radius:8px;color:#17364e;font-weight:700;margin-bottom:14px}
+.demo .report-issue p{margin:0}
+.demo .report-certification{display:flex;align-items:center;gap:24px;border-top:3px double #b99a60;border-bottom:1px solid #ded2bb;padding:18px 16px;margin:20px 0;background:linear-gradient(110deg,#fffdf7,#f6f0e3);border-radius:9px;color:#17364e}
+.demo .report-certification img{width:126px;height:126px;flex:none}
+.demo .report-certification p{margin:5px 0}
+.demo .report-certification strong{font-size:18px;color:#17364e}
+.demo .report-certification small{display:block;color:#6e6149;font-size:11px}
+.demo .report-certification[hidden],.demo #report-reference[hidden]{display:none!important}
+.demo .signature-line{padding-top:13px;font-weight:700}
+@media(max-width:600px){.demo .report-certification{flex-direction:column;text-align:center;gap:10px}.demo .report-certification img{width:106px;height:106px}}
+@media print{
+ @page{size:A3 landscape;margin:10mm}
+ body.demo #report{print-color-adjust:exact;-webkit-print-color-adjust:exact;border:2px solid #b99a60!important;padding:5mm!important}
+ body.demo #report .report-header{print-color-adjust:exact;-webkit-print-color-adjust:exact;box-shadow:none!important}
+ body.demo #report .report-certification{break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact;padding:7px 12px;margin:14px 0}
+ body.demo #report .report-certification img{width:105px;height:105px}
+ body.demo #report .detail-table td:nth-child(3),body.demo #report .detail-table td:nth-child(4){white-space:nowrap!important;overflow-wrap:normal!important}
+}
