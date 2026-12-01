@@ -78,3 +78,26 @@ body.demo{background:radial-gradient(ellipse at 12% 0%,#d4e5ea 0,transparent 50%
  body.demo #report .report-certification img{width:105px;height:105px}
  body.demo #report .detail-table td:nth-child(3),body.demo #report .detail-table td:nth-child(4){white-space:nowrap!important;overflow-wrap:normal!important}
 }
+
+/* Responsive export controls and desktop registry layout. */
+@media screen{
+ .demo-shell{width:min(1480px,calc(100% - 40px))}
+ .demo #admin-content,.demo .royal-report,.demo .detail-section{min-width:0}
+ .demo .detail-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+ .demo .detail-table{min-width:1120px;font-size:14px}
+ .demo .detail-table th,.demo .detail-table td{padding:10px 9px}
+ .demo .detail-table td:nth-child(2){min-width:160px}
+ .demo #xlsx,.demo #pdf,.demo #summary-xlsx{min-height:48px;padding:12px 18px}
+ .demo #pdf{background:#17364e;color:white;border:1px solid #17364e}
+ .demo #pdf:hover:not(:disabled){background:#285c78}
+}
+@media screen and (max-width:600px){
+ .demo-shell{width:calc(100% - 20px)}
+ .demo .royal-report .report-header{align-items:flex-start}
+ .demo .royal-report .report-header div{min-width:0}
+ .demo .royal-report .report-header h2{font-size:22px;overflow-wrap:anywhere}
+ .demo .report-issue{display:grid;overflow-wrap:anywhere}
+ .demo .royal-report .demo-row>button{flex:1 1 100%;width:100%}
+ .demo .detail-table{font-size:13px;min-width:1040px}
+}
+@media print{@page{size:A4 landscape;margin:10mm}}
