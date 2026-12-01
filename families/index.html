@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
 <meta name="theme-color" content="#03251C"><title>معاينة | تسجيل وتحديث بيانات أسر بني سهيلا</title>
 <link rel="icon" href="../favicon.png"><link rel="stylesheet" href="../fonts/royal.css?v=1"><link rel="stylesheet" href="../portal.css?v=102">
 <style>
@@ -29,6 +29,18 @@ body.registry-preview{margin:0;background:var(--bg,#071d18);color:var(--fg,#f6ef
 .registry-preview .registry-footer{border-top:1px solid var(--line,#345449);text-align:center;padding:1.5rem;color:var(--fg2,#c3cdc7);font-size:.85rem}
 .registry-preview a.registry-home{color:#e7cb89;text-decoration:underline;text-underline-offset:4px}
 @media(max-width:580px){.registry-preview .registry-main{margin:1rem auto 2rem}.registry-preview .registry-fields{grid-template-columns:1fr}.registry-preview .registry-actions button{width:100%}.registry-preview .registry-header-inner{gap:.5rem}.registry-preview .registry-hero{padding:1.35rem}.registry-preview .registry-header-inner{padding:.75rem 1rem}}
+
+.registry-preview .registry-tabs{display:flex;gap:10px;margin-top:1.25rem;flex-wrap:wrap}
+.registry-preview .registry-tabs button,.registry-preview .registry-save{flex:1;min-height:50px;border:1px solid #ad8c43;border-radius:9px;background:#102b23;padding:10px 15px;color:#edd9a6;font:700 1rem var(--body,Arial,sans-serif);cursor:pointer}
+.registry-preview .registry-tabs button[aria-pressed=true],.registry-preview .registry-save{background:#d9bc7c;color:#14271f}
+.registry-preview .registry-tabs button:focus-visible,.registry-preview .registry-save:focus-visible,.registry-preview select:focus-visible{outline:2px solid #e7cb89;outline-offset:3px}
+.registry-preview .registry-field input[readonly]{background:#233a30;color:#cbd4cb;cursor:not-allowed;border-style:dashed}
+.registry-preview .registry-field select{width:100%;min-height:48px;border:1px solid #a18c5e;border-radius:8px;color:var(--fg,#fff);background:var(--surface,#102b23);font:inherit;cursor:pointer;padding:10px;margin:0;box-sizing:border-box}
+.registry-preview .registry-subhead{grid-column:1/-1;font-weight:700;color:#e7cb89;border-bottom:1px solid var(--line,#345449);padding-bottom:6px;margin:6px 0 0}
+.registry-preview .registry-mode-text{border-right:3px solid #c0a35f;padding-right:10px;margin:0 0 18px;color:var(--fg2,#d0dcd2)}
+.registry-preview .registry-update-result{background:#153b2b;color:#e6f0e7;border:1px solid #5e936c;padding:12px;border-radius:8px;margin-top:16px}
+.registry-preview [hidden]{display:none!important}
+@media(max-width:580px){.registry-preview .registry-tabs button{flex:1 1 44%;font-size:.9rem}}
 </style>
 </head>
 <body class="registry-preview">
@@ -37,7 +49,11 @@ body.registry-preview{margin:0;background:var(--bg,#071d18);color:var(--fg,#f6ef
 <main class="registry-main">
 <section class="registry-hero"><span class="registry-kicker">قطاع غزة • بني سهيلا</span><h1>تسجيل وتحديث بيانات الأسر</h1><p>تصور مبدئي لبوابة مجتمعية لتنسيق بيانات الأسر لأغراض الإغاثة والمساعدات.</p></section>
 <aside class="registry-notice" role="status"><strong>معاينة التصميم فقط — التسجيل مغلق</strong>هذه الصفحة غير مفعّلة، ولا تستقبل أو تخزّن أي بيانات. لا يُطلب منك إدخال معلومات شخصية، ولا تعني زيارة الصفحة التسجيل في أي برنامج مساعدات.</aside>
-<section class="registry-panel" aria-labelledby="fields-title"><h2 id="fields-title">البيانات الأساسية للأسرة</h2><p class="registry-muted">عرض الحقول المقترحة قبل اعتماد الجهة المسؤولة وضوابط الخصوصية.</p>
+<nav class="registry-tabs" aria-label="نوع الخدمة">
+<button type="button" id="mode-register" aria-pressed="true" aria-controls="register-panel">تسجيل أسرة جديدة</button>
+<button type="button" id="mode-update" aria-pressed="false" aria-controls="update-panel">تحديث بيانات أسرة</button>
+</nav>
+<section class="registry-panel" id="register-panel" aria-labelledby="fields-title"><h2 id="fields-title">البيانات الأساسية للأسرة</h2><p class="registry-muted">عرض الحقول المقترحة قبل اعتماد الجهة المسؤولة وضوابط الخصوصية.</p>
 <fieldset class="registry-fields" disabled aria-label="حقول المعاينة غير المفعلة">
 <label class="registry-field wide">الاسم الرباعي لرب الأسرة<input type="text" placeholder="الاسم الأول والثاني والثالث والرابع"></label>
 <label class="registry-field">رقم الهوية<input type="text" inputmode="numeric" placeholder="٩ أرقام"><small>حقل مقترح يخضع لمراجعة ضرورة جمعه.</small></label>
@@ -47,8 +63,25 @@ body.registry-preview{margin:0;background:var(--bg,#071d18);color:var(--fg,#f6ef
 <label class="registry-field wide">عدد أفراد الأسرة<input type="number" placeholder="العدد شاملاً رب الأسرة" min="1"></label>
 </fieldset>
 <label class="registry-consent"><input type="checkbox" disabled><span>الموافقة الطوعية على معالجة البيانات بعد نشر سياسة الخصوصية وبيان الجهة المسؤولة.</span></label>
-<div class="registry-actions"><button type="button" disabled>تسجيل أسرة جديدة</button><button type="button" disabled>تحديث بيانات أسرة</button></div>
+<div class="registry-actions"><button type="button" disabled>إرسال التسجيل — مغلق</button></div>
+</section>
+<section class="registry-panel" id="update-panel" aria-labelledby="update-title" hidden>
+<h2 id="update-title">تحديث بيانات أسرة</h2>
+<p class="registry-muted">معاينة تفاعلية لسجل اصطناعي فقط. لا تستخدم بيانات حقيقية.</p>
+<p class="registry-mode-text">بيانات التعريف ثابتة. في هذه المحاكاة يمكن تعديل الهاتف ومنطقة السكن وعدد أفراد الأسرة فقط. التحقق من صاحب السجل سيكون شرطًا في أي نظام فعلي؛ رقم الهوية وحده ليس رمز دخول.</p>
+<div class="registry-fields">
+<h3 class="registry-subhead">بيانات ثابتة — غير قابلة للتعديل</h3>
+<label class="registry-field wide">الاسم الرباعي لرب الأسرة 🔒<input id="locked-name" type="text" value="اسم رب الأسرة — مثال اصطناعي" readonly tabindex="-1" autocomplete="off"></label>
+<label class="registry-field">رقم الهوية 🔒<input id="locked-id" type="text" value="DEMO-001 (مثال)" readonly tabindex="-1" autocomplete="off"></label>
+<label class="registry-field">تاريخ الميلاد 🔒<input id="locked-birth" type="text" value="١٩٨٥/٠١/٠١ (مثال)" readonly tabindex="-1" autocomplete="off"></label>
+<h3 class="registry-subhead">بيانات قابلة للتحديث — أمثلة فقط</h3>
+<label class="registry-field wide">رقم الهاتف المحمول<select id="demo-phone"><option value="A">هاتف تجريبي أ — 05•••••001</option><option value="B">هاتف تجريبي ب — 05•••••002</option><option value="C">هاتف تجريبي ج — 05•••••003</option></select></label>
+<label class="registry-field wide">منطقة السكن الحالي<select id="demo-area"><option value="A">منطقة تجريبية أ</option><option value="B">منطقة تجريبية ب</option><option value="C">منطقة تجريبية ج</option></select><small>اختيارات اصطناعية؛ لا تسجل عنوانًا حقيقيًا.</small></label>
+<label class="registry-field wide">عدد أفراد الأسرة<select id="demo-count"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option></select></label>
+</div>
+<div class="registry-tabs"><button type="button" class="registry-save" id="demo-save">حفظ التحديث التجريبي</button></div>
+<div class="registry-update-result" id="demo-result" role="status" hidden></div>
 </section>
 <section class="registry-panel"><h2>حماية البيانات</h2><p>لن تُنشر بيانات الأسر للعامة. يتطلب فتح الخدمة اعتماد غرض السجل والجهة المسؤولة وسياسة الحفظ والحذف والتحقق الآمن من طلبات التحديث، ولا يوجد في هذه المعاينة أي اتصال بقاعدة البيانات.</p></section>
 </main><footer class="registry-footer">بوابة آل برهم • معاينة غير مفعّلة | <a class="registry-home" href="../">الموقع الرئيسي</a></footer>
-</body></html>
+<script defer src="registry-preview.js?v=2"></script></body></html>
