@@ -86,5 +86,44 @@ function workbook(sheets,detail){
 const build=(rows,date,external=false)=>workbook([{name:'الإحصاءات',...makeSheet(rows,date,false,0,0,external)}],false);
 const buildDetailed=(rows,registered,persons,date,summary,reference='')=>workbook([{name:'سجل الأسر',...makeSheet(rows,date,true,registered,persons,false,null,reference)},...(summary?[{name:'الإحصاءات',...makeSheet(summary,date)}]:[])],true);
 const buildInstitution=(rows,registered,persons,date,recipient,reference='')=>workbook([{name:'سجل الأسر',...makeSheet(rows,date,true,registered,persons,false,recipient,reference)}],true);
-if(typeof module==='object'&&module.exports)module.exports={build,buildDetailed,buildInstitution};else window.ReliefReport={build,buildDetailed,buildInstitution};
+
+async function buildPdf(rows,registered,persons,date,reference='',active=()=>true){
+ const W=1684,H=1191,M=50,R=W-M, bottom=H-150;
+ const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+ const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Canvas unavailable');
+ const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src='data:image/png;base64,'+src;});
+ const [emblem,stamp]=await Promise.all([load(logo),load(seal)]);
+ if(document.fonts)await document.fonts.ready;
+ const pages=[], widths=[50,240,145,145,170,75,170,170,235,184];
+ const headers=['م','الاسم الكامل','رقم الهوية','رقم الجوال','المنطقة','الأفراد','تاريخ التسجيل','آخر تحديث','الاحتياجات','حالة الاعتماد'];
+ const font=(size,bold=false)=>{ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif';};
+ const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
+ const text=(v,x,y,size=22,color='#142B3F',bold=false,align='right',dir='rtl')=>{font(size,bold);ctx.fillStyle=color;ctx.textAlign=align;ctx.direction=dir;ctx.textBaseline='middle';ctx.fillText(String(v),x,y);};
+ function wrap(v,w,size=20){font(size);const result=[];for(const para of String(v??'').split('\n')){let line='';for(const word of para.split(/\s+/)){if(!word)continue;const test=line?line+' '+word:word;if(ctx.measureText(test).width<=w){line=test;continue;}if(line)result.push(line);line='';for(const ch of word){if(line&&ctx.measureText(line+ch).width>w){result.push(line);line='';}line+=ch;}}result.push(line);}return result.length?result:[''];}
+ let y=0,page=0;
+ function begin(){page++;rect(0,0,W,H,'#FFFFFF');rect(M,40,W-2*M,116,'#142B3F');ctx.drawImage(emblem,R-104,49,96,96);text('آل برهم | الكشف الرسمي للأسر المسجلة',R-126,79,36,'#FFFFFF',true);text('بني سهيلا • التكافل والاستجابة الإنسانية | وثيقة إدارية سرية',R-126,126,23,'#F6DCA3');text('تاريخ الإصدار: '+date,R,185,21);text(reference,M,185,19,'#142B3F',false,'left','ltr');rect(M,212,W-2*M,55,'#EEF3F5');text('الأسر المسجلة: '+registered,R-22,239,25,'#142B3F',true);text('إجمالي الأفراد: '+persons,W/2,239,25,'#142B3F',true,'center');text('سري — للإدارة فقط',M+22,239,22,'#865D20',true,'left');let x=R;headers.forEach((h,i)=>{x-=widths[i];rect(x,282,widths[i]-1,58,'#29485D');text(h,x+widths[i]/2,311,18,'#FFFFFF',true,'center');});y=340;}
+ function finish(){rect(M,H-115,W-2*M,2,'#B99A60');ctx.drawImage(stamp,R-78,H-102,72,72);text('إدارة آل برهم | سري — يُحفظ في مكان آمن ولا يعاد نشره دون موافقة.',R-90,H-79,19);text('الختم المطبوع ليس توقيعًا رقميًا ولا يثبت اعتماد الأسرة.',R-90,H-44,17);text('صفحة '+page,M,H-60,19,'#142B3F',true,'left');pages.push(Uint8Array.from(atob(canvas.toDataURL('image/jpeg',0.87).split(',')[1]),c=>c.charCodeAt(0)));}
+ begin();
+ for(let i=0;i<rows.length;i++){
+  if(!active())throw Error('Session changed');
+  const cells=widths.map((w,j)=>wrap(rows[i][j],w-14));let offset=0;const count=Math.max(...cells.map(c=>c.length));
+  while(offset<count){if(y+44>bottom){finish();begin();}
+   const take=Math.min(count-offset,Math.max(1,Math.floor((bottom-y-16)/25)));const h=Math.max(44,take*25+16);let x=R;
+   cells.forEach((lines,j)=>{x-=widths[j];const bg=j===9?(rows[i][j]==='معتمدة'?'#DDF3E8':'#FFF1D6'):(i%2?'#EEF3F5':'#FFFFFF');rect(x,y,widths[j]-1,h-1,bg);rect(x,y+h-1,widths[j],1,'#CEDADF');const ltr=j===2||j===3;lines.slice(offset,offset+take).forEach((line,k)=>text(line,x+widths[j]/2,y+20+k*25,20,'#142B3F',false,'center',ltr?'ltr':'rtl'));});
+   y+=h;offset+=take;if(offset<count){finish();begin();}
+  }
+  if(i%40===39)await new Promise(resolve=>setTimeout(resolve,0));
+ }
+ if(!rows.length)text('لا توجد أسر مسجلة في هذه اللقطة.',R-20,y+35,24);
+ finish();if(!active())throw Error('Session changed');
+ // PDF 1.4 with one local JPEG per A4 landscape page; offsets are byte positions.
+ const chunks=[], offsets=[0];let length=0;const add=v=>{const b=typeof v==='string'?utf(v):v;chunks.push(b);length+=b.length;};
+ const obj=(id,parts)=>{offsets[id]=length;add(id+' 0 obj\n');parts.forEach(add);add('\nendobj\n');};
+ add('%PDF-1.4\n');obj(1,['<< /Type /Catalog /Pages 2 0 R >>']);obj(2,['<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>']);
+ pages.forEach((image,i)=>{const id=3+i*3,commands='q\n841.89 0 0 595.28 0 0 cm\n/Im0 Do\nQ\n';obj(id,['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.28] /Resources << /XObject << /Im0 '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>']);obj(id+1,['<< /Type /XObject /Subtype /Image /Width '+W+' /Height '+H+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+image.length+' >>\nstream\n',image,'\nendstream']);obj(id+2,['<< /Length '+utf(commands).length+' >>\nstream\n'+commands+'endstream']);});
+ const xref=length;add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');for(let i=1;i<offsets.length;i++)add(String(offsets[i]).padStart(10,'0')+' 00000 n \n');add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+ return new Blob(chunks,{type:'application/pdf'});
+}
+
+if(typeof module==='object'&&module.exports)module.exports={build,buildDetailed,buildInstitution};else window.ReliefReport={build,buildDetailed,buildInstitution,buildPdf};
 })();
