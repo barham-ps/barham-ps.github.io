@@ -43,3 +43,111 @@ body.family-relief{background:radial-gradient(ellipse at 7% 10%,#a7d8eb62 0,tran
 /* Public program navigation and optional, non-identifying need categories. */
 .crumbs{display:flex;gap:7px;align-items:center;flex-wrap:wrap;color:#4e6370;font-size:13px;margin-top:15px}.crumbs a{color:#285c78;text-decoration:underline;text-underline-offset:3px}.crumbs+ .hero{margin-top:10px}.needs-group{padding:12px 13px;border:1px solid #c6dce6;background:#edf7fbc2;border-radius:9px}.needs-group h4{font-size:15px;color:#203f54;margin:0;display:flex;align-items:center;gap:9px}.needs-group h4 span{font-size:12px;color:#4e6370;font-weight:400}.needs-group p{font-size:13px;color:#415a69;margin:1px 0 9px}.needs-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.needs-grid label{display:flex;gap:9px;align-items:center;min-height:44px;padding:7px 9px;border:1px solid #cadfe8;background:#ffffffb8;border-radius:7px;font-size:14px;color:#2d4757;cursor:pointer}.needs-grid input{width:18px;height:18px;accent-color:#285c78;flex:none;margin:0}.needs-grid label:has(input:checked){border-color:#6aa0b5;background:#e2f1f7}.needs-grid input:disabled{cursor:not-allowed}.privacy-link{color:#285c78;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:360px){.needs-grid{grid-template-columns:1fr}.crumbs{font-size:12px}}
+
+
+/* AZURE NEREID • NOCTURNE — deep mineral blue, translucent glass, restrained depth.
+   Shared only by the family service and its isolated preview. */
+:root{
+  color-scheme:dark;
+  --canvas:#091c2b;--ink:#eef6fa;--muted:#c0d2dd;--soft:#b1c8d6;
+  --surface:#142e40;--pearl:#28536a;--pearl-deep:#183b51;
+  --accent:#93c9e0;--accent-dark:#e5f2f8;--gold:#c4b995;--line:#739db952;
+}
+body.family-relief{
+  background:
+    radial-gradient(ellipse at 12% 3%,#326d9340 0,transparent 48%),
+    radial-gradient(ellipse at 88% 28%,#265d7f4d 0,transparent 48%),
+    radial-gradient(ellipse at 5% 80%,#16466445 0,transparent 44%),
+    linear-gradient(145deg,#0b2133 0%,#102a3c 48%,#081b2b 100%);
+  background-attachment:fixed;
+  color:var(--ink);
+}
+.family-relief ::selection{background:#76b6d8;color:#0c2335}
+.family-relief :is(a,button,input,select):focus-visible{outline:3px solid #a0dbf1;outline-offset:3px}
+.family-relief .topline{background:linear-gradient(100deg,#071827,#103348);color:#c8dbe7;border-bottom:1px solid #7699b329}
+.family-relief .topline .location{color:#c1d9e8}
+.family-relief .header{background:#0c2336b3;border-bottom:1px solid #91c3df38;box-shadow:0 8px 24px #0310193b;backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1)}
+.family-relief .brand-logo{border-color:#85b4d260;background:linear-gradient(155deg,#cbdcebbf,#8eb4cc8c);box-shadow:inset 0 1px 1px #fff8,0 3px 9px #00132150}
+.family-relief .brand-copy strong{color:#edf6fa}
+.family-relief .crumbs{color:#bad0de}
+.family-relief .crumbs a,.family-relief .privacy-link{color:#b1def4}
+.family-relief .hero{
+  background:radial-gradient(ellipse at 85% 0%,#7bc2ec19,transparent 65%),linear-gradient(118deg,#254d6794,#112c4190 55%,#1f465f91);
+  border:1px solid #82b9d45c;border-inline-start:3px solid #91c7e0;
+  box-shadow:inset 0 1px 0 #a7d6ee45,inset 0 -1px 0 #021a2d82,0 18px 44px #020e1a55;
+  backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);
+}
+.family-relief .hero::before{background:linear-gradient(112deg,#a9d9ef12,transparent 34%,transparent 77%,#7dc4e51a)}
+.family-relief .kicker,.family-relief .section-tag{color:#a9d7ef}
+.family-relief .hero h1{color:#edf6fa}
+.family-relief .hero h1 span{color:#9ed0e9}
+.family-relief .hero-lead{color:#c4d7e2}
+.family-relief .emblem-disc{background:linear-gradient(148deg,#d2e3efb0,#8bb8cf70);border:1px solid #b1d8ee85;box-shadow:inset 0 1px 1px #d9f5ffb0,inset 0 -2px 1px #1e465d55,0 4px 0 #092338b0,0 13px 24px #03101c75}
+.family-relief .emblem-disc img{filter:drop-shadow(0 4px 6px #071e3370)}
+.family-relief .art-caption{color:#c9dce7}
+.family-relief .glass,.family-relief .status-bar,.family-relief .steps article{
+  background:linear-gradient(151deg,#274c6466 0%,#17364b75 45%,#102c4070 100%);
+  border:1px solid #7faccc49;
+  box-shadow:inset 0 1px 0 #b3d5ec29,inset 0 -1px 0 #061a2b60,0 14px 30px #020f1b46;
+  backdrop-filter:blur(15px) saturate(1.15);-webkit-backdrop-filter:blur(15px) saturate(1.15);
+}
+.family-relief .announcement{border-block-start:2px solid #83bad8a8}
+.family-relief .status-orb,.family-relief .announce-icon,.family-relief .privacy-icon,.family-relief .step-no{background:#8bc5e41e;border-color:#93c9e052;color:#b8e0f2;box-shadow:inset 0 1px 0 #a4d6ee2e}
+.family-relief .status-bar[data-state=open] .status-orb{background:#67aa9424;border-color:#87c9a951;color:#b3e5cd}
+.family-relief .status-bar[data-state=closed] .status-orb{background:#d7a66427;border-color:#d5b16d60;color:#f3d6a9}
+.family-relief .home-link,.family-relief .quiet-button{background:linear-gradient(145deg,#5482a33b,#1a405958);border-color:#88b9d35e;color:#e0f2fc;box-shadow:inset 0 1px 0 #b5def334,0 3px 7px #00111e40}
+.family-relief .home-link:hover,.family-relief .quiet-button:hover:not(:disabled){background:#4780a44d}
+.family-relief .cta,.family-relief .primary,.family-relief .tabs button[aria-pressed=true]{
+  color:#f4faff;background:linear-gradient(164deg,#346c8d 0%,#285977 48%,#1e4562 100%);
+  border:1px solid #82b5d679;box-shadow:inset 0 1px 0 #c7e7fa65,inset 0 -1px 0 #0c2d45,0 3px 0 #071c2e,0 8px 17px #020d1857;
+}
+.family-relief .cta:hover,.family-relief .primary:hover:not(:disabled){background:linear-gradient(164deg,#3a7398,#25516e);box-shadow:inset 0 1px 0 #d4efff76,0 4px 0 #071c2e,0 10px 20px #020d1868}
+.family-relief .cta:active,.family-relief .primary:active:not(:disabled){box-shadow:inset 0 1px 0 #a9d7f050,0 1px 0 #071c2e}
+.family-relief .tabs{background:#061b2b62;border-color:#7db0ce43;box-shadow:inset 0 2px 6px #0014234d}
+.family-relief .tabs button{color:#cfe2ee}
+.family-relief .tabs button[aria-pressed=true]{color:#fff}
+.family-relief .tabs button:hover:not(:disabled):not([aria-pressed=true]){background:#83b7d51f}
+.family-relief .panel-title h3{color:#edf6fa}
+.family-relief .pill,.family-relief .privacy-tags span{color:#c5e4f3;border-color:#86b7d34a;background:#77a9c51b}
+.family-relief .field{color:#e0edf4}
+.family-relief .field input,.family-relief .field select{
+  color:#edf6fc;background:#071e2f8f;border:1px solid #83acc65e;box-shadow:inset 0 2px 6px #01111f59,inset 0 -1px 0 #83b9d41a;
+  color-scheme:dark;
+}
+.family-relief .field input::placeholder{color:#aec7d8}
+.family-relief .field input:focus,.family-relief .field select:focus{border-color:#a1d5ef;background:#0a2438b5}
+.family-relief .field input[readonly]{background:#729fb71a;color:#bfd9e7;border-color:#83aec64b}
+.family-relief select option{background:#112b3e;color:#edf6fa}
+.family-relief .consent{background:#77a8c117;border-color:#85b1cb43;color:#cfe1ec}
+.family-relief .consent input,.family-relief .needs-grid input{accent-color:#8cc3e5}
+.family-relief .needs-group{background:#739ab913;border-color:#85b5d04a}
+.family-relief .needs-group h4{color:#e7f4fa}
+.family-relief .needs-group h4 span,.family-relief .needs-group p{color:#c0d6e3}
+.family-relief .needs-grid label{background:#071f3059;border-color:#86b3ca42;color:#d7e8f1}
+.family-relief .needs-grid label:has(input:checked){background:#3b74974a;border-color:#9cceea90}
+.family-relief .message{color:#c4f1d9;background:#143e37c9;border-color:#79c7a964}
+.family-relief .message.error{color:#ffced3;background:#542b3dc9;border-color:#db8e9c72}
+.family-relief .announcement p{color:#c9dce8}
+.family-relief .announcement .promise{color:#c2e0f1;border-color:var(--line)}
+.family-relief .announcement .signature{color:#b6cdde}
+.family-relief .signature::before{background:#b1c5d5a0}
+.family-relief .footer{background:#081b2bb0;color:#b8cedd;border-color:#82b1cd34}
+.family-relief .footer a{color:#b1def4}
+/* Preview-only elements use the same visual language; no behavior changes. */
+body.family-relief.preview .preview-warning{background:#3a64845c;border-color:#86b9d685;border-inline-start-color:#9bd1e9;color:#edf6fa;box-shadow:inset 0 1px 0 #b3d8ed32}
+body.family-relief.preview .preview-warning p,body.family-relief.preview .locked-head{color:#c5dcec}
+body.family-relief.preview .sample-card,body.family-relief.preview .stats>div{background:#071e305f;border-color:#82afd04d;color:#e0eff7}
+body.family-relief.preview .field input[type=date]{color-scheme:dark}
+@supports not (backdrop-filter:blur(12px)){
+  .family-relief .glass,.family-relief .status-bar,.family-relief .steps article{background:#193449}
+  .family-relief .hero{background:#1b3b51}
+  .family-relief .header,.family-relief .footer{background:#10283b}
+}
+@media(max-width:520px){
+  body.family-relief{background-attachment:scroll}
+  .family-relief .glass,.family-relief .status-bar,.family-relief .steps article,.family-relief .hero,.family-relief .header{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+}
+@media(prefers-reduced-transparency:reduce){
+  .family-relief .glass,.family-relief .status-bar,.family-relief .steps article,.family-relief .hero,.family-relief .header,.family-relief .footer{backdrop-filter:none;-webkit-backdrop-filter:none;background:#183448}
+  .family-relief .field input,.family-relief .field select{background:#102a3d}
+}
