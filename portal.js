@@ -583,7 +583,7 @@
     const daily=group('١. الإدارة اليومية');
     tile(daily,'members','طلبات العضوية','قبول الطلبات ومراجعتها والشهادات','users','أعضاء عضويات طلبات اعتماد رفض شهادة');
     tile(daily,'directory','سجل الأعضاء','بحث وعرض وطباعة سجل الأعضاء','directory','كشف أسماء عضوية رقم هاتف pdf');
-    link(daily,'./families/admin/','إدارة تسجيل الأسر','فتح وإغلاق التسجيل ورموز الأسر والتقارير','users','إحصاء أسرة تسجيل تحديث بيانات excel pdf');
+    link(daily,'./families/admin/','التكافل والاستجابة الإنسانية','إحصاء الأسر والاحتياجات وفتح الخدمة والتقارير','users','إحصاء أسرة تسجيل تحديث بيانات excel pdf');
     const communication=group('٢. التواصل والطلبات');
     const inbox=link(communication,'#member-services-admin','طلبات الأعضاء','الشكاوى والمساهمات والمقترحات','inbox','خدمات أعضاء شكاوى مقترح');inbox.dataset.adminService='requests';
     const mail=link(communication,'#correspondence-admin','المراسلات','الوارد والردود وحالة الرسائل','bell','رسائل بريد ردود');
@@ -2024,7 +2024,7 @@
   }
 
   var heritage = newView('heritage', 'العائلة والتراث'),
-    community = newView('community', 'الأخبار والمجتمع');
+    community = newView('community', 'المجتمع العائلي');
 
   function collection(parent, items) {
     var g = make('div', parent);
@@ -2032,7 +2032,7 @@
     items.forEach(function(x) {
       var l = make('a', g);
       l.className = 'card';
-      l.href = '#' + x[0];
+      l.href = x[0]==='families'?'./families/':'#'+x[0];
       var ic = make('div', l);
       ic.className = 'ic';
       appendPortalIcon(ic,x[2],26);
@@ -2046,6 +2046,7 @@
     ['archive', 'الأرشيف والحكايات', 'archive', 'الوثائق والصور والروايات']
   ]);
   collection(community, [
+    ['families', 'التكافل والاستجابة الإنسانية', 'heart', 'تسجيل وتحديث إحصاء الأسر والاحتياجات العامة'],
     ['initiatives', 'المبادرات', 'heart', 'العطاء والتعاون'],
     ['contact', 'التواصل', 'users', 'الاستفسارات والمقترحات']
   ]);
@@ -2063,6 +2064,7 @@
     ['الأرشيف والحكايات','الوثائق والصور والروايات','archive'],
     ['أخبار العائلة','الأخبار والإعلانات والتهاني والمناسبات','news'],
     ['سجل الشهداء','الشهداء والذاكرة والصور والمعارض','martyrs'],
+    ['التكافل والاستجابة الإنسانية','تسجيل إحصاء الأسر والاحتياجات العامة في بني سهيلا','families'],
     ['المبادرات','التكافل والتعاون والمقترحات','initiatives'],
     ['العضوية','التسجيل والتحقق من الشهادات','membership'],
     ['التواصل','مراسلة الإدارة وتصحيح المعلومات','contact'],
@@ -2074,7 +2076,7 @@
     searchSubmit.disabled=true;searchStatus.textContent='جارٍ البحث…';searchResults.replaceChildren();
     try{
       const matching=(v)=>terms.every(t=>normalizeSearch(v).includes(t));
-      const found=publicRoutes.filter(x=>matching(x[0]+' '+x[1])).map(x=>({title:x[0],desc:x[1],url:x[2]==='martyrs'?'./martyrs/':'#'+x[2]}));
+      const found=publicRoutes.filter(x=>matching(x[0]+' '+x[1])).map(x=>({title:x[0],desc:x[1],url:x[2]==='martyrs'?'./martyrs/':x[2]==='families'?'./families/':'#'+x[2]}));
       const requests=[
         ()=>client().from('family_news').select('id,title,body,category').eq('published',true).order('created_at',{ascending:false}).limit(100),
         ()=>client().from('family_public_content').select('section,title,body').eq('published',true).order('created_at',{ascending:false}).limit(100)
