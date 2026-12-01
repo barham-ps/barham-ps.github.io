@@ -431,7 +431,8 @@
   var adminDirectory=make('div',admin);adminDirectory.className='card member-directory';adminDirectory.hidden=true;
   var directoryEpoch=0;
   var adminReports=make('div',admin);adminReports.className='card';adminReports.hidden=true;
-  var adminIntro=make('p',admin,'اختر القسم المطلوب لإدارة شؤون العائلة.');adminIntro.hidden=true;
+  var adminIntro=make('p',admin,'اختر المهمة التي تريد إنجازها، أو ابحث عن القسم مباشرة.');adminIntro.className='admin-guide';adminIntro.hidden=true;
+  admin.insertBefore(adminIntro,adminNavigation);admin.insertBefore(adminMsg,adminIntro);adminMsg.className='admin-status';
 
   var cms = make('div', admin); cms.className='card'; cms.hidden=true;
   var sectionsCMS={history:'تاريخ العائلة',tree:'شجرة العائلة',archive:'الأرشيف والحكايات'};
@@ -534,7 +535,8 @@
     adminRows.hidden=key!=='members';adminRefresh.hidden=key!=='members';cms.hidden=key!=='content';adminReports.hidden=key!=='reports';adminIntro.hidden=key!=='overview';
     adminNavigation.hidden=key!=='overview';
     adminNavTop.hidden=key==='overview';
-    adminNavTop.querySelector('strong').textContent=({members:'إدارة العضويات',directory:'سجل الأعضاء',content:'إدارة المحتوى',reports:'التقارير والإحصاءات'})[key]||'';
+    if(key!=='overview')adminNavTop.scrollIntoView({block:'start'});
+    adminNavTop.querySelector('strong').textContent=({members:'طلبات العضوية',directory:'سجل الأعضاء',content:'المحتوى والتراث',reports:'تقارير العضويات'})[key]||'';
     adminNavigation.querySelectorAll('[data-admin-panel]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.adminPanel===key)));
     if(key==='content'&&!adminCMSTask){
       const index=++adminCMSIndex;
@@ -545,38 +547,70 @@
       });
     }
   }
-  function mountAdminNavigation(){
+  function mountAdminNavigation(members){
     adminNavTop.replaceChildren();
-    action(adminNavTop,'← جميع أقسام الإدارة',()=>switchAdminPanel('overview')).className='btn btn-ghost';
+    action(adminNavTop,'لوحة الإدارة الرئيسية',()=>{switchAdminPanel('overview');adminNavigation.scrollIntoView({block:'start'});}).className='btn btn-ghost';
     make('strong',adminNavTop);
     adminNavigation.replaceChildren();
+    const summary=make('div',adminNavigation);summary.className='admin-overview-stats';
+    const pending=members.filter(m=>['under_review','more_info'].includes(m.status)).length;
+    const approved=members.filter(m=>m.status==='approved').length;
+    for(const [label,n] of [['الطلبات المعروضة',members.length],['معتمدة',approved],['قيد المراجعة أو الاستكمال',pending]]){
+      const stat=make('div',summary);stat.className='admin-overview-stat';make('strong',stat,new Intl.NumberFormat('ar-EG').format(n));make('span',stat,label);
+    }
+    const searchArea=make('div',adminNavigation);searchArea.className='admin-quick-search';
+    const searchLabel=make('label',searchArea,'ابحث عن مهمة أو قسم');searchLabel.htmlFor='admin-task-search';
+    const search=make('input',searchArea);search.id='admin-task-search';search.type='search';search.placeholder='مثال: الأسر، الشهادات، الأخبار، الأمان';search.autocomplete='off';
+    const result=make('p',searchArea);result.setAttribute('role','status');result.hidden=true;
+    const groups=[];
+    const records=[];
     function group(title){
       const area=make('section',adminNavigation);area.className='admin-nav-group';
-      make('h2',area,title);const grid=make('div',area);grid.className='dashboard-grid';return grid;
+      make('h2',area,title);const grid=make('div',area);grid.className='dashboard-grid';groups.push(area);return grid;
     }
-    function tile(parent,key,title,description,icon){
+    function register(el,keywords){
+      records.push({el,text:el.textContent+' '+keywords});return el;
+    }
+    function tile(parent,key,title,description,icon,keywords=''){
       const button=make('button',parent);button.type='button';button.className='dashboard-tile';button.dataset.adminPanel=key;
       dashboardIcon(button,icon);const text=make('span',button);make('strong',text,title);make('small',text,description);
-      button.onclick=()=>switchAdminPanel(key);
+      button.onclick=()=>{if(key==='directory')guardPrivate(loadMemberDirectory);else switchAdminPanel(key);};
+      return register(button,keywords);
     }
-    const members=group('العضويات والتواصل');
-    tile(members,'members','إدارة العضويات','مراجعة الطلبات والشهادات','users');
-    const inbox=dashboardLink(members,'#member-services-admin','طلبات الأعضاء','الشكاوى والمساهمات والمقترحات','inbox');inbox.dataset.adminService='requests';
-    const mail=dashboardLink(members,'#correspondence-admin','المراسلات','الوارد والردود وحالة الرسائل','bell');
+    function link(parent,href,title,description,icon,keywords=''){
+      return register(dashboardLink(parent,href,title,description,icon),keywords);
+    }
+    const daily=group('١. الإدارة اليومية');
+    tile(daily,'members','طلبات العضوية','قبول الطلبات ومراجعتها والشهادات','users','أعضاء عضويات طلبات اعتماد رفض شهادة');
+    tile(daily,'directory','سجل الأعضاء','بحث وعرض وطباعة سجل الأعضاء','directory','كشف أسماء عضوية رقم هاتف pdf');
+    link(daily,'./families/admin/','إدارة تسجيل الأسر','فتح وإغلاق التسجيل ورموز الأسر والتقارير','users','إحصاء أسرة تسجيل تحديث بيانات excel pdf');
+    const communication=group('٢. التواصل والطلبات');
+    const inbox=link(communication,'#member-services-admin','طلبات الأعضاء','الشكاوى والمساهمات والمقترحات','inbox','خدمات أعضاء شكاوى مقترح');inbox.dataset.adminService='requests';
+    const mail=link(communication,'#correspondence-admin','المراسلات','الوارد والردود وحالة الرسائل','bell','رسائل بريد ردود');
     const actor=recoveredSession?.user.id, epoch=adminEpoch;
     Promise.resolve(client().from('family_correspondence').select('id',{count:'exact',head:true}).eq('status','new')).then(q=>{
       if(!q.error&&q.count&&actor===recoveredSession?.user.id&&epoch===adminEpoch&&location.hash==='#admin')
         mail.querySelector('small').textContent='رسائل جديدة: '+q.count;
     }).catch(()=>{});
-    const publishing=group('النشر والتوثيق');
-    dashboardLink(publishing,'#news-admin','الأخبار والإعلانات','نشر وتعديل الصور والإعلانات','news');
-    tile(publishing,'content','المحتوى والتراث','التاريخ والأرشيف العام والخاص','archive');
-    dashboardLink(publishing,'#martyrs-admin','سجل الشهداء','إدارة الأسماء ومعارض الصور','heart');
-    const ops=group('الإدارة والتقارير');
-    tile(ops,'reports','التقارير والإحصاءات','ملخص العضويات والتصدير','chart');
-    dashboardLink(ops,'./families/admin/','إدارة إحصاء الأسر','فتح وإغلاق التسجيل، رموز الأسر، وتقارير Excel وPDF','users');
-    dashboardLink(ops,'#security','الأمان والإعدادات','التحقق الثنائي وسجل العمليات','shield');
-    dashboardLink(ops,'#account','حسابي','العودة إلى حساب العضو','user');
+    const publishing=group('٣. الأخبار والمحتوى');
+    link(publishing,'#news-admin','الأخبار والإعلانات','كتابة ونشر وتعديل الأخبار','news','صور منشورات إعلان');
+    tile(publishing,'content','المحتوى والتراث','التاريخ وشجرة العائلة والأرشيف','archive','حكايات وثائق مناسبات');
+    link(publishing,'#martyrs-admin','سجل الشهداء','إدارة الأسماء ومعارض الصور','heart','شهيد شهداء صور');
+    const ops=group('٤. التقارير والأمان');
+    tile(ops,'reports','تقارير العضويات','ملخص حالات العضوية وتصدير CSV','chart','احصائيات إحصائيات تقارير اكسل excel');
+    link(ops,'#security','الأمان والإعدادات','التحقق الثنائي وسجل العمليات','shield','حماية مصادقة صلاحيات');
+    link(ops,'#account','حسابي','إعدادات الحساب الشخصي','user','حساب ملف شخصي كلمة المرور');
+    function filterTasks(){
+      const terms=normalizeSearch(search.value).split(/\s+/).filter(Boolean);let count=0;
+      for(const item of records){
+        item.el.hidden=!terms.every(t=>normalizeSearch(item.text).includes(t));
+        if(!item.el.hidden)count++;
+      }
+      for(const g of groups)g.hidden=!Array.from(g.querySelectorAll('.dashboard-tile')).some(el=>!el.hidden);
+      result.hidden=!terms.length;
+      result.textContent=count?'عدد المهام المطابقة: '+new Intl.NumberFormat('ar-EG').format(count):'لا توجد مهام مطابقة. جرّب كلمة أخرى.';
+    }
+    search.addEventListener('input',filterTasks);
   }
   function mountAdminReports(members){
     adminReports.replaceChildren();make('h2',adminReports,'تقارير العضوية');
@@ -631,7 +665,7 @@
     if(location.hash!=='#admin'){
       adminEpoch++;adminCMSIndex++;adminCMSTask=null;
       directoryEpoch++;adminDirectory.replaceChildren();adminDirectory.hidden=true;
-      if(activeAdminPanel==='directory')activeAdminPanel='members';
+      activeAdminPanel='overview';
     }
   });
   async function loadMemberDirectory(){
@@ -716,11 +750,10 @@
         adminMsg.textContent = 'هذه الصفحة مخصصة للمشرف المعتمد. سجل الدخول بحساب الإدارة.';
         return;
       }
-      mountAdminNavigation();
+      mountAdminNavigation(q.data);
       if(activeAdminPanel==='directory')activeAdminPanel='members';
       switchAdminPanel(activeAdminPanel);
-      adminMsg.textContent = 'الطلبات: ' + q.data.length + ' | المعتمدة: ' + q.data.filter(x => x.status ===
-        'approved').length + ' | قيد المراجعة: ' + q.data.filter(x => x.status === 'under_review').length;
+      adminMsg.textContent = 'تم التحقق من صلاحيتك الإدارية. اختر القسم المطلوب.';
       const stats = make('div', adminRows); stats.className = 'family-admin-stats';
       for (const [label, n] of [['إجمالي الطلبات', q.data.length], ['معتمدة', q.data.filter(x=>x.status==='approved').length], ['قيد المراجعة', q.data.filter(x=>x.status==='under_review').length], ['تحتاج استكمالًا', q.data.filter(x=>x.status==='more_info').length]]) {
         const stat = make('div', stats); stat.className = 'card'; make('strong', stat, String(n)); make('p', stat, label);
