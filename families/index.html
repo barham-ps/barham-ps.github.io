@@ -41,6 +41,10 @@ body.registry-preview{margin:0;background:var(--bg,#071d18);color:var(--fg,#f6ef
 .registry-preview .registry-update-result{background:#153b2b;color:#e6f0e7;border:1px solid #5e936c;padding:12px;border-radius:8px;margin-top:16px}
 .registry-preview [hidden]{display:none!important}
 @media(max-width:580px){.registry-preview .registry-tabs button{flex:1 1 44%;font-size:.9rem}}
+.registry-preview .registry-demo-box{border:1px solid #526245;border-radius:12px;padding:16px;margin-top:18px;background:rgba(10,36,27,.32)}
+.registry-preview .registry-demo-box h3{color:#eddaa8;margin:0 0 8px;font-size:1.15rem}
+.registry-preview .registry-update-result.error{background:#38261d;color:#ffdfca;border-color:#bc8b64}
+.registry-preview .registry-tabs button:disabled{opacity:.5;cursor:not-allowed}
 </style>
 </head>
 <body class="registry-preview">
@@ -63,13 +67,20 @@ body.registry-preview{margin:0;background:var(--bg,#071d18);color:var(--fg,#f6ef
 <label class="registry-field wide">عدد أفراد الأسرة<input type="number" placeholder="العدد شاملاً رب الأسرة" min="1"></label>
 </fieldset>
 <label class="registry-consent"><input type="checkbox" disabled><span>الموافقة الطوعية على معالجة البيانات بعد نشر سياسة الخصوصية وبيان الجهة المسؤولة.</span></label>
-<div class="registry-actions"><button type="button" disabled>إرسال التسجيل — مغلق</button></div>
+<div class="registry-actions"><button type="button" disabled>إرسال التسجيل الحقيقي — مغلق</button></div>
+<div class="registry-demo-box" aria-labelledby="duplicate-title"><h3 id="duplicate-title">اختبار منع تكرار التسجيل</h3><p class="registry-muted">اختبر سجلًا اصطناعيًا. اختر DEMO-001 لتجربة الرقم المسجل مسبقًا، أو DEMO-002 لتجربة إضافة سجل جديد. لا تكتب أي بيانات حقيقية.</p>
+<div class="registry-fields"><label class="registry-field">رقم الهوية التجريبي<select id="register-demo-id"><option value="DEMO-001">DEMO-001</option><option value="DEMO-002">DEMO-002</option><option value="DEMO-003">DEMO-003</option></select></label><label class="registry-field">تاريخ الميلاد التجريبي<select id="register-demo-birth"><option value="1985-01-01">١٩٨٥/٠١/٠١</option><option value="1990-02-02">١٩٩٠/٠٢/٠٢</option></select></label></div>
+<div class="registry-tabs"><button type="button" id="register-demo-submit" class="registry-save">محاكاة تسجيل الأسرة</button></div>
+<div id="register-demo-result" class="registry-update-result" role="status" hidden></div></div>
 </section>
 <section class="registry-panel" id="update-panel" aria-labelledby="update-title" hidden>
 <h2 id="update-title">تحديث بيانات أسرة</h2>
 <p class="registry-muted">معاينة تفاعلية لسجل اصطناعي فقط. لا تستخدم بيانات حقيقية.</p>
-<p class="registry-mode-text">بيانات التعريف ثابتة. في هذه المحاكاة يمكن تعديل الهاتف ومنطقة السكن وعدد أفراد الأسرة فقط. التحقق من صاحب السجل سيكون شرطًا في أي نظام فعلي؛ رقم الهوية وحده ليس رمز دخول.</p>
-<div class="registry-fields">
+<p class="registry-mode-text">يجب التحقق من رقم الهوية وتاريخ الميلاد ورمز التحديث الخاص قبل عرض نموذج التعديل. في المحاكاة، جميع الخيارات اصطناعية.</p>
+<div id="verify-demo" class="registry-demo-box" aria-labelledby="verify-title"><h3 id="verify-title">١. التحقق من ملكية السجل</h3><p class="registry-muted">لتجربة النجاح اختر DEMO-001 وتاريخ ١٩٨٥/٠١/٠١ والرمز TEST-A. جرّب تغيير أحد الخيارات لاختبار رفض الدخول.</p>
+<div class="registry-fields"><label class="registry-field">رقم الهوية التجريبي<select id="verify-id"><option value="">اختر رقمًا تجريبيًا</option><option>DEMO-001</option><option>DEMO-002</option><option>DEMO-003</option></select></label><label class="registry-field">تاريخ الميلاد التجريبي<select id="verify-birth"><option value="">اختر تاريخًا تجريبيًا</option><option value="1985-01-01">١٩٨٥/٠١/٠١</option><option value="1990-02-02">١٩٩٠/٠٢/٠٢</option></select></label><label class="registry-field wide">رمز التحديث التجريبي<select id="verify-token"><option value="">اختر رمزًا تجريبيًا</option><option>TEST-A</option><option>TEST-B</option><option>TEST-C</option></select><small>في الخدمة الفعلية يلزم رمز سري مستقل لا يمكن تخمينه باستخدام بيانات الهوية.</small></label></div>
+<div class="registry-tabs"><button type="button" id="verify-submit" class="registry-save">تحقق ومتابعة</button></div><div id="verify-result" class="registry-update-result" role="status" hidden></div></div>
+<div id="verified-demo-content" hidden><h3>٢. تعديل البيانات المسموح بها فقط</h3><div class="registry-fields">
 <h3 class="registry-subhead">بيانات ثابتة — غير قابلة للتعديل</h3>
 <label class="registry-field wide">الاسم الرباعي لرب الأسرة 🔒<input id="locked-name" type="text" value="اسم رب الأسرة — مثال اصطناعي" readonly tabindex="-1" autocomplete="off"></label>
 <label class="registry-field">رقم الهوية 🔒<input id="locked-id" type="text" value="DEMO-001 (مثال)" readonly tabindex="-1" autocomplete="off"></label>
@@ -80,8 +91,8 @@ body.registry-preview{margin:0;background:var(--bg,#071d18);color:var(--fg,#f6ef
 <label class="registry-field wide">عدد أفراد الأسرة<select id="demo-count"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option></select></label>
 </div>
 <div class="registry-tabs"><button type="button" class="registry-save" id="demo-save">حفظ التحديث التجريبي</button></div>
-<div class="registry-update-result" id="demo-result" role="status" hidden></div>
+<div class="registry-update-result" id="demo-result" role="status" hidden></div><div class="registry-tabs"><button type="button" id="verify-exit">إنهاء التحديث وقفل السجل</button></div></div>
 </section>
 <section class="registry-panel"><h2>حماية البيانات</h2><p>لن تُنشر بيانات الأسر للعامة. يتطلب فتح الخدمة اعتماد غرض السجل والجهة المسؤولة وسياسة الحفظ والحذف والتحقق الآمن من طلبات التحديث، ولا يوجد في هذه المعاينة أي اتصال بقاعدة البيانات.</p></section>
 </main><footer class="registry-footer">بوابة آل برهم • معاينة غير مفعّلة | <a class="registry-home" href="../">الموقع الرئيسي</a></footer>
-<script defer src="registry-preview.js?v=2"></script></body></html>
+<script defer src="registry-preview.js?v=3"></script></body></html>
