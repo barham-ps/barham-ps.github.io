@@ -1,4 +1,4 @@
--- Staged migration. Do not apply before approving retention, access and identity-verification procedures.
+-- Persistent family records. Registration and updates start closed; review identity verification before activation.
 begin;
 create schema if not exists family_identity_private;
 revoke all on schema family_identity_private from public, anon, authenticated;
@@ -10,7 +10,7 @@ create table family_identity_private.records (
   identity_hash bytea primary key, phone_hash bytea not null unique,
   encrypted_identity bytea not null, encrypted_contact bytea not null,
   persons integer not null check(persons between 1 and 50), password_hash text not null,
-  expires_at timestamptz not null default now()+interval '180 days',
+  created_at timestamptz not null default now(),
   failures integer not null default 0, blocked_until timestamptz,
   updated_at timestamptz not null default now()
 );
@@ -70,7 +70,7 @@ begin
  if not (select updates_open from family_identity_private.settings where singleton) or not coalesce(p_id ~ '^[0-9]{9}$',false) or not family_identity_private.valid_pw(p_password) then return '{"ok":false}'::jsonb;end if;
  if not family_identity_private.allow_attempt() then return '{"ok":false}'::jsonb;end if;
  i:=family_identity_private.fingerprint(p_id,'identity');
- select * into r from family_identity_private.records where identity_hash=i and expires_at>now() for update;
+ select * into r from family_identity_private.records where identity_hash=i for update;
  if not found then
  perform extensions.crypt(p_password,'$2a$12$abcdefghijklmnopqrstuu');return '{"ok":false}'::jsonb;
  end if;
@@ -91,7 +91,7 @@ begin
  if not (select updates_open from family_identity_private.settings where singleton) or not family_identity_private.valid_values('123456789',p_phone,p_area,p_size) or not coalesce(p_token ~ '^[0-9a-f]{64}$',false) then return '{"ok":false}'::jsonb;end if;
  select s.identity_hash into i from family_identity_private.sessions s where s.token_hash=extensions.digest(p_token,'sha256') and s.expires_at>now();
  if not found then return '{"ok":false}'::jsonb;end if;
- perform 1 from family_identity_private.records where identity_hash=i and expires_at>now() for update;
+ perform 1 from family_identity_private.records where identity_hash=i for update;
  if not found then return '{"ok":false}'::jsonb;end if;
  perform 1 from family_identity_private.sessions where identity_hash=i and token_hash=extensions.digest(p_token,'sha256') and expires_at>now() for update;
  if not found then return '{"ok":false}'::jsonb;end if;
@@ -102,22 +102,34 @@ begin
  delete from family_identity_private.sessions where identity_hash=i;
  return '{"ok":true}'::jsonb;
 end $$;
+create function public.family_identity_delete(p_token text,p_confirm boolean) returns jsonb language plpgsql security definer set search_path='' as $$
+declare i bytea;
+begin
+ if p_confirm is distinct from true or not coalesce(p_token ~ '^[0-9a-f]{64}$',false) then return '{"ok":false}'::jsonb;end if;
+ select identity_hash into i from family_identity_private.sessions where token_hash=extensions.digest(p_token,'sha256') and expires_at>now();
+ if not found then return '{"ok":false}'::jsonb;end if;
+ perform 1 from family_identity_private.records where identity_hash=i for update;
+ if not found then return '{"ok":false}'::jsonb;end if;
+ perform 1 from family_identity_private.sessions where identity_hash=i and token_hash=extensions.digest(p_token,'sha256') and expires_at>now() for update;
+ if not found then return '{"ok":false}'::jsonb;end if;
+ delete from family_identity_private.records where identity_hash=i;
+ return '{"ok":true}'::jsonb;
+end $$;
 create function public.family_identity_admin_summary() returns jsonb language plpgsql security definer set search_path='' as $$
 declare result jsonb;
 begin
  if not coalesce(public.family_is_admin(),false) or coalesce(auth.jwt()->>'aal','')<>'aal2' then raise exception 'Unauthorized';end if;
- select jsonb_build_object('registered',count(*),'persons',coalesce(sum(persons),0)) into result from family_identity_private.records where expires_at>now();
+ select jsonb_build_object('registered',count(*),'persons',coalesce(sum(persons),0)) into result from family_identity_private.records;
  return result||public.family_identity_status();
 end $$;
 create function family_identity_private.purge() returns void language plpgsql set search_path='' as $$
 begin
  delete from family_identity_private.sessions where expires_at<=now();
- delete from family_identity_private.records where expires_at<=now();
 end $$;
 revoke execute on all functions in schema family_identity_private from public,anon,authenticated;
-revoke execute on function public.family_identity_status(),public.family_identity_register(text,text,text,text,integer,text,boolean),public.family_identity_login(text,text),public.family_identity_update(text,text,text,integer),public.family_identity_admin_settings(boolean,boolean),public.family_identity_admin_summary() from public,anon,authenticated;
-grant execute on function public.family_identity_status(),public.family_identity_register(text,text,text,text,integer,text,boolean),public.family_identity_login(text,text),public.family_identity_update(text,text,text,integer) to anon,authenticated;
+revoke execute on function public.family_identity_status(),public.family_identity_register(text,text,text,text,integer,text,boolean),public.family_identity_login(text,text),public.family_identity_update(text,text,text,integer),public.family_identity_delete(text,boolean),public.family_identity_admin_settings(boolean,boolean),public.family_identity_admin_summary() from public,anon,authenticated;
+grant execute on function public.family_identity_status(),public.family_identity_register(text,text,text,text,integer,text,boolean),public.family_identity_login(text,text),public.family_identity_update(text,text,text,integer),public.family_identity_delete(text,boolean) to anon,authenticated;
 grant execute on function public.family_identity_admin_settings(boolean,boolean),public.family_identity_admin_summary() to authenticated;
--- Schedule expiry cleanup when this reviewed migration is applied.
-select cron.schedule('family-identity-expiry','30 2 * * *','select family_identity_private.purge()');
+-- Only expired session tokens are cleaned; no family records are deleted by time.
+select cron.schedule('family-identity-session-expiry','30 2 * * *','select family_identity_private.purge()');
 commit;
