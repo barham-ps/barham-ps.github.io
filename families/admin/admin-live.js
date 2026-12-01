@@ -1,4 +1,7 @@
 (()=>{'use strict';const $=id=>document.getElementById(id);
+// Do not initialize session access or administrative actions in an embedded page.
+if(window.top!==window.self){$('admin-content').hidden=true;$('gate').textContent='افتح لوحة الإدارة مباشرةً في نافذة مستقلة.';$('gate-actions').hidden=true;return;}
+
 const db=window.supabase?.createClient('https://vfxxghfmkmgdqrczeowx.supabase.co','sb_publishable_-LW-iVjvk4hmvdzcR9jgYw_my4buOkw',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 let allowed=false,busy=false,issued='',lastSummary=null,epoch=0;
 const num=n=>new Intl.NumberFormat('ar-EG').format(Number(n)||0);const date=v=>new Intl.DateTimeFormat('ar-PS',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Gaza'}).format(new Date(v));const pattern=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
