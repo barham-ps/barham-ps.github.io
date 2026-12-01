@@ -20,6 +20,11 @@ cp genealogy/index.html genealogy/tree.css genealogy/tree.js genealogy/explorer.
 mkdir -p dist/martyrs
 cp martyrs/index.html martyrs/memorial.css martyrs/memorial.js martyrs/admin.js martyrs/Barham_Martyrs_Register.html dist/martyrs/
 
+# Publish only the active family registry and its admin page.
+mkdir -p dist/families/admin
+cp families/index.html families/registry-identity.js families/royal-family.css dist/families/
+cp families/admin/identity.html families/admin/admin-live.js families/admin/admin-relief.css families/admin/report-xlsx.js dist/families/admin/
+
 # Public security transparency page (no private audit details).
 mkdir -p dist/trust
 cp trust/index.html dist/trust/

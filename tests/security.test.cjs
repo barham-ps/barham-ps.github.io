@@ -284,7 +284,7 @@ test('member dashboard uses named service keys and direct shortcuts rather than 
 test('administrator workspace includes distinct tools and remains gated',()=>{
  const admin=js.slice(js.indexOf('function mountAdminNavigation'),js.indexOf('var cert = newView'));
  assert.match(admin,/rpc\('family_admin_list'\)/);
- assert.ok(admin.indexOf("rpc('family_admin_list')")<admin.indexOf('mountAdminNavigation();'));
+ assert.ok(admin.indexOf("rpc('family_admin_list')")<admin.indexOf('mountAdminNavigation(q.data);'));
  for(const route of ['#member-services-admin','#security'])assert.ok(admin.includes(route));
  const content=js.slice(js.indexOf('async function loadPublicCMS'),js.indexOf('function switchAdminPanel'));
  assert.ok(content.includes('#news-admin'));assert.match(content,/dataset\.adminService='content'/);
