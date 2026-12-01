@@ -574,6 +574,7 @@
     dashboardLink(publishing,'#martyrs-admin','سجل الشهداء','إدارة الأسماء ومعارض الصور','heart');
     const ops=group('الإدارة والتقارير');
     tile(ops,'reports','التقارير والإحصاءات','ملخص العضويات والتصدير','chart');
+    dashboardLink(ops,'./families/admin/','إدارة إحصاء الأسر','فتح وإغلاق التسجيل، رموز الأسر، وتقارير Excel وPDF','users');
     dashboardLink(ops,'#security','الأمان والإعدادات','التحقق الثنائي وسجل العمليات','shield');
     dashboardLink(ops,'#account','حسابي','العودة إلى حساب العضو','user');
   }
