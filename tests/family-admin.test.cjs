@@ -18,7 +18,7 @@ test('both administration URLs expose the current registry and omit code managem
 function setup(admin=true){
   const elements=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,{
     hidden:true,checked:false,textContent:'',value:'',reset(){},scrollIntoView(){},classList:{toggle(){}},
-    querySelectorAll(){return[]},replaceChildren(){this.rows=[]},
+    querySelectorAll(){return[]},append(){},replaceChildren(){this.rows=[]},
     insertRow(){const row=[];this.rows.push(row);return{insertCell(){const c={append(){}};row.push(c);return c;}}}
   }]));
   const summary={registered:7,persons:32,verified:5,pending:2,today:7,needs:3,registration_open:true,updates_open:false};
@@ -34,6 +34,8 @@ function setup(admin=true){
       case 'family_identity_admin_report':return {data:{...summary,generated_at:'2026-12-01T12:00:00Z',records}};
       case 'family_identity_admin_export_event':return {data:null};
       case 'family_identity_admin_activity':return {data:[]};
+      case 'family_identity_admin_institutions':return {data:[{id:'example-org',name:'Test organization',email:'test@example.invalid',active:true,consents:0}]};
+      case 'family_identity_admin_institution_report':return {data:{institution:'Test organization',email:'test@example.invalid',registered:0,persons:0,records:[],generated_at:'2026-12-01T12:00:00Z'}};
       case 'family_identity_admin_settings':summary.registration_open=args.p_registration;summary.updates_open=args.p_updates;return {data:null};
       default:throw Error('Unexpected RPC '+name);
     }}
@@ -82,14 +84,29 @@ test('registration accepts four or more parts, keeps ID to 9 digits, and has thr
 });
 
 
-test('external draft excludes family names, identity and phones, suppresses small groups',async()=>{
+test('external draft excludes family names, identity, phones and statistics',async()=>{
  const {elements:e,summary}=setup();
  await tick();
  e.get('org-name').value='Test organization';
  await e.get('draft-en').onclick();await tick();
- assert.match(e.get('outreach-message').value,/Verified households: 5/);
+ assert.doesNotMatch(e.get('outreach-message').value,/Verified households:/);
  assert.doesNotMatch(e.get('outreach-message').value,/0123|4567|اسم تجريبي/);
  summary.verified=1;summary.pending=6;
  await e.get('draft-en').onclick();await tick();
  assert.doesNotMatch(e.get('outreach-message').value,/Verified households:/);
+});
+
+test('institution registry replaces aggregate sharing, name field is blank and detailed export requires selected recipient',async()=>{
+ const form=read('families/index.html');
+ assert.doesNotMatch(form.match(/<input id="register-name"[^>]*>/)[0],/placeholder=|value=/);
+ assert.doesNotMatch(html,/share-aggregate|تنزيل ملخص آمن للمشاركة/);
+ assert.match(html,/id="share-detailed"/);
+ const {elements:e,calls}=setup();await tick();
+ e.get('share-detailed').onclick();await tick();
+ assert.ok(!calls.some(([n])=>n==='family_identity_admin_institution_report'));
+ await e.get('load-institution-list').onclick();await tick();
+ e.get('institution-select').value='example-org';e.get('institution-select').onchange();
+ await e.get('share-detailed').onclick();await tick();
+ assert.ok(calls.some(([n,a])=>n==='family_identity_admin_institution_report'&&a.p_institution==='example-org'&&a.p_confirm===true));
+ assert.match(e.get('admin-message').textContent,/لا توجد أسر وافقت/);
 });

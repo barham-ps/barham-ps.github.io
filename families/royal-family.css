@@ -169,3 +169,4 @@ body.family-relief.preview .field input[type=date]{color-scheme:dark}
 .needs-options label{display:flex;align-items:center;gap:8px;padding:8px;min-height:44px;border:1px solid #b7c9d2;border-radius:8px}
 .needs-options input[type=checkbox]{width:18px;height:18px;min-height:0;flex:none;accent-color:#ad8a49}
 @media(max-width:360px){.needs-options .needs-grid{grid-template-columns:1fr}}
+.sharing-consent{margin:12px 0;padding:14px;box-shadow:none}.sharing-consent p{font-size:14px;line-height:1.8;margin:6px 0}.institution-choice{display:grid;gap:6px;padding:12px;margin-top:8px;border:1px solid #b9ccd6;border-radius:10px}.institution-choice button{justify-self:start}.institution-choice small{overflow-wrap:anywhere}
