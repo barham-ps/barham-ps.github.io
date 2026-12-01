@@ -43,3 +43,17 @@ body.demo{background:radial-gradient(ellipse at 12% 0%,#d4e5ea 0,transparent 50%
  body.demo #report td{background:#fffdf7!important}
  body.demo #report tbody tr:nth-child(even) td{background:#f1ece0!important}
 }
+
+
+/* Royal administration system v2 */
+.royal-heading{background:linear-gradient(130deg,#102a40,#1b4560);color:#fff;border:1px solid #b99a60;border-radius:16px;padding:24px;margin:18px 0;box-shadow:0 12px 25px #112d4425}
+.royal-heading small,.royal-heading h1{color:#eed7a7}.royal-heading p{color:#ecf4f8}.registry-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.demo .registry-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0}
+.demo .registry-tools label,.outreach>label{display:grid;gap:6px;font-weight:700}.demo input:not([type=checkbox]),.demo select,.demo textarea{width:100%;min-height:44px;box-sizing:border-box;border-radius:8px;border:1px solid #b8c7ce;background:#fff;color:#142b3f;padding:10px;font:inherit}
+.demo textarea{resize:vertical;min-height:130px}.outreach{border-top:4px solid #b99a60}.demo .detail-table td{vertical-align:middle}.demo .detail-table button{white-space:nowrap}.demo .detail-table th{background:#17364e;color:#fff}.demo #reset-value{display:block;overflow-wrap:anywhere;padding:12px;background:#fff;color:#142b3f;font-family:monospace}
+.demo #admin-message{position:sticky;bottom:8px;z-index:10;box-shadow:0 3px 12px #16344725}
+@media(max-width:600px){.registry-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.royal-heading{padding:16px}.demo .registry-tools{grid-template-columns:1fr}}
+@media print{body.demo #report{position:static!important;width:auto!important;padding:0!important;border:0!important}body.demo #report .no-print{display:none!important}body.demo #report .detail-scroll{overflow:visible!important}body.demo #report table{table-layout:fixed;width:100%!important}body.demo #report th,body.demo #report td{white-space:normal!important;overflow-wrap:anywhere;font-size:9pt}body.demo #report tr{break-inside:avoid}body.demo #report thead{display:table-header-group}body.demo main>*:not(#admin-content),body.demo #admin-content>*:not(#report),body.demo>header,body.demo>footer{display:none!important}}
+.demo-stats.registry-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:600px){.demo-stats.registry-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{@page{size:A4 landscape;margin:10mm}}

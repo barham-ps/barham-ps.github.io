@@ -160,3 +160,12 @@ body.family-relief.preview .field input[type=date]{color-scheme:dark}
 .password-toggle:focus-visible{outline:2px solid #f5d894;outline-offset:2px}
 .password-toggle[aria-pressed="true"]{background:#e8d8aa;color:#142c3d}
 .password-toggle:disabled{opacity:.5;cursor:not-allowed}
+
+
+/* Optional needs and recovery — compact and touch-friendly. */
+.needs-options{min-width:0;border:1px solid #b7c9d2;border-radius:12px;padding:12px;margin:4px 0;grid-column:1/-1}
+.needs-options legend{font-weight:700;padding:0 8px}.needs-options small{display:block;margin-bottom:8px}
+.needs-options .needs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.needs-options label{display:flex;align-items:center;gap:8px;padding:8px;min-height:44px;border:1px solid #b7c9d2;border-radius:8px}
+.needs-options input[type=checkbox]{width:18px;height:18px;min-height:0;flex:none;accent-color:#ad8a49}
+@media(max-width:360px){.needs-options .needs-grid{grid-template-columns:1fr}}

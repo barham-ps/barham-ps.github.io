@@ -9,7 +9,7 @@ const script=read('families/admin/admin-live.js');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 
 test('both administration URLs expose the current registry and omit code management',()=>{
-  assert.equal(fs.existsSync(path.join(__dirname,'../families/admin/index.html')),false);
+  assert.equal(read('families/admin/index.html'),html);
   for(const phrase of ['إدارة رموز الأسر','إدارة الصلاحية والإلغاء','إصدار رمز جديد','إزالة الأعداد المنتهية','الرموز غير المستخدمة','٩٠ يومًا'])assert.ok(!html.includes(phrase));
   assert.doesNotMatch(script,/relief_household_admin_|revoke-code|issued-code|clearSecret/);
   assert.equal(fs.existsSync(path.join(__dirname,'../families/legacy.html')),false);
@@ -17,28 +17,30 @@ test('both administration URLs expose the current registry and omit code managem
 
 function setup(admin=true){
   const elements=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,{
-    hidden:true,checked:false,textContent:'',classList:{toggle(){}},
+    hidden:true,checked:false,textContent:'',value:'',reset(){},scrollIntoView(){},classList:{toggle(){}},
     querySelectorAll(){return[]},replaceChildren(){this.rows=[]},
-    insertRow(){const row=[];this.rows.push(row);return{insertCell(){const c={};row.push(c);return c;}}}
+    insertRow(){const row=[];this.rows.push(row);return{insertCell(){const c={append(){}};row.push(c);return c;}}}
   }]));
-  const summary={registered:7,persons:32,registration_open:true,updates_open:false};
-  const records=Array.from({length:7},(_,i)=>({name:'اسم تجريبي '+i,identity:'*****0123',phone:'******4567',area:'منطقة اختبار',persons:i<4?5:4,created_at:'2026-12-01T12:00:00Z',updated_at:'2026-12-01T12:00:00Z'}));
+  const summary={registered:7,persons:32,verified:5,pending:2,today:7,needs:3,registration_open:true,updates_open:false};
+  const records=Array.from({length:7},(_,i)=>({name:'اسم تجريبي '+i,ref:i.toString(16).padStart(64,'0'),review_status:i<5?'verified':'pending',needs_mask:i<3?1:0,identity:'*****0123',phone:'******4567',area:'منطقة اختبار',persons:i<4?5:4,created_at:'2026-12-01T12:00:00Z',updated_at:'2026-12-01T12:00:00Z'}));
   const calls=[];
   let authCallback;
   let prints=0;
-  const window={addEventListener(){},setInterval(){},print(){prints++},supabase:{createClient(){return {
+  const window={addEventListener(){},setInterval(){},print(){prints++},confirm(){return true},supabase:{createClient(){return {
     auth:{onAuthStateChange(fn){authCallback=fn}},
     async rpc(name,args){calls.push([name,args]);switch(name){
       case 'family_is_admin':return {data:admin};
       case 'family_identity_admin_summary':return {data:{...summary}};
       case 'family_identity_admin_report':return {data:{...summary,generated_at:'2026-12-01T12:00:00Z',records}};
+      case 'family_identity_admin_export_event':return {data:null};
+      case 'family_identity_admin_activity':return {data:[]};
       case 'family_identity_admin_settings':summary.registration_open=args.p_registration;summary.updates_open=args.p_updates;return {data:null};
       default:throw Error('Unexpected RPC '+name);
     }}
   }}}};
   window.top=window.self=window;
-  const document={getElementById:id=>elements.get(id),addEventListener(){},hidden:false};
-  vm.runInNewContext(script,{window,document,Intl,Date});
+  const document={createElement(){return{}},getElementById:id=>elements.get(id),addEventListener(){},hidden:false};
+  vm.runInNewContext(script,{window,document,Intl,Date,clearTimeout,setTimeout});
   return {elements,calls,summary,signOut:()=>authCallback('SIGNED_OUT'),prints:()=>prints};
 }
 test('admin shows current totals, saves current settings, closes service and prints',async()=>{
@@ -46,14 +48,14 @@ test('admin shows current totals, saves current settings, closes service and pri
   await tick();
   assert.equal(e.get('admin-content').hidden,false);
   assert.equal(e.get('registered').textContent,new Intl.NumberFormat('ar-EG').format(7));
-  assert.equal(e.get('report-rows').rows.length,2);
+  assert.equal(e.get('report-rows').rows.length,6);
   e.get('updates-open').checked=true;
   await e.get('save-settings').onclick();
   assert.equal(summary.updates_open,true);
-  await e.get('close-all').onclick();
+  await e.get('close-all').onclick();await tick();
   assert.equal(summary.registration_open,false);
   assert.equal(summary.updates_open,false);
-  await e.get('pdf').onclick();
+  await e.get('pdf').onclick();await tick();
   assert.equal(prints(),1);
   assert.equal(e.get('detail-rows').rows.length,7);
   assert.equal(e.get('details').hidden,false);
@@ -67,7 +69,7 @@ test('non-admin cannot view or change registry',async()=>{
   const {elements:e,calls}=setup(false);
   await tick();
   assert.equal(e.get('admin-content').hidden,true);
-  await e.get('close-all').onclick();
+  await e.get('close-all').onclick();await tick();
   assert.deepEqual(calls.map(c=>c[0]),['family_is_admin']);
 });
 
@@ -76,5 +78,18 @@ test('registration accepts four or more parts, keeps ID to 9 digits, and has thr
  assert.match(source,/p_name\.split\(' '\)\.length<4/);
  assert.match(source,/goodId=s=>\/\^\\d\{9\}\$\//);
  for(const id of ['register-password','register-confirm','verify-password'])assert.ok(form.includes('aria-controls="'+id+'"'));
- assert.match(read('database/family_identity_report_upgrade.sql'),/\{3,\}/);
+ assert.match(read('database/family_identity_upgrade_v2.sql'),/\{3,\}/);
+});
+
+
+test('external draft excludes family names, identity and phones, suppresses small groups',async()=>{
+ const {elements:e,summary}=setup();
+ await tick();
+ e.get('org-name').value='Test organization';
+ await e.get('draft-en').onclick();await tick();
+ assert.match(e.get('outreach-message').value,/Verified households: 5/);
+ assert.doesNotMatch(e.get('outreach-message').value,/0123|4567|اسم تجريبي/);
+ summary.verified=1;summary.pending=6;
+ await e.get('draft-en').onclick();await tick();
+ assert.doesNotMatch(e.get('outreach-message').value,/Verified households:/);
 });

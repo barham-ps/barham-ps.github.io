@@ -10,7 +10,7 @@ en/index.html en/history/index.html en/membership/index.html
 genealogy/index.html genealogy/tree.css genealogy/tree.js genealogy/explorer.js genealogy/gaza.json
 martyrs/index.html martyrs/memorial.css martyrs/memorial.js martyrs/admin.js
 martyrs/Barham_Martyrs_Register.html trust/index.html .well-known/security.txt security.txt
-families/index.html families/registry-identity.js families/royal-family.css families/admin/identity.html families/admin/admin-live.js families/admin/admin-relief.css families/admin/report-xlsx.js
+families/index.html families/registry-identity.js families/royal-family.css families/admin/index.html families/admin/identity.html families/admin/admin-live.js families/admin/admin-relief.css families/admin/report-xlsx.js
 fonts/royal.css
 fonts/amiri-400-arabic.woff2 fonts/amiri-400-latin.woff2 fonts/amiri-700-arabic.woff2 fonts/amiri-700-latin.woff2 fonts/plex-arabic-400-arabic.woff2 fonts/plex-arabic-400-latin.woff2 fonts/plex-arabic-600-arabic.woff2 fonts/plex-arabic-600-latin.woff2 fonts/plex-arabic-700-arabic.woff2 fonts/plex-arabic-700-latin.woff2
 fonts/amiri-OFL.txt fonts/plex-OFL.txt
@@ -40,3 +40,4 @@ if __name__=="__main__":
     p.add_argument("--allow-incomplete",action="store_true")
     a=p.parse_args()
     print("Validated public file count:",validate(a.root,a.allow_incomplete))
+

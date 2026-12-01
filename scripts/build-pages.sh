@@ -23,7 +23,7 @@ cp martyrs/index.html martyrs/memorial.css martyrs/memorial.js martyrs/admin.js 
 # Publish only the active family registry and its admin page.
 mkdir -p dist/families/admin
 cp families/index.html families/registry-identity.js families/royal-family.css dist/families/
-cp families/admin/identity.html families/admin/admin-live.js families/admin/admin-relief.css families/admin/report-xlsx.js dist/families/admin/
+cp families/admin/index.html families/admin/identity.html families/admin/admin-live.js families/admin/admin-relief.css families/admin/report-xlsx.js dist/families/admin/
 
 # Public security transparency page (no private audit details).
 mkdir -p dist/trust
@@ -36,3 +36,4 @@ cp .well-known/security.txt dist/.well-known/
 cp .well-known/security.txt dist/security.txt
 
 python3 scripts/validate_public_build.py dist
+
