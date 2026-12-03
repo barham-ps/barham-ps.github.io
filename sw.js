@@ -17,3 +17,10 @@ self.addEventListener('fetch', e => {
       }
     })));
 });
+
+// Only the fixed, public news route may be opened by a notification.
+self.addEventListener('notificationclick', e => {
+  if(e.notification.tag !== 'barham-public-announcement') return;
+  e.notification.close();
+  e.waitUntil(self.clients.openWindow(new URL('./#news',self.registration.scope).href));
+});

@@ -25,7 +25,7 @@
   function render(value){
     if(!choices.includes(value))value='normal';
     document.documentElement.dataset.familyTextSize=value;
-    document.querySelectorAll('[data-family-text-size]').forEach(button=>{
+    document.querySelectorAll('button[data-family-text-size]').forEach(button=>{
       button.setAttribute('aria-pressed',String(button.dataset.familyTextSize===value));
     });
     return value;
@@ -33,7 +33,7 @@
   let size='normal';try{size=localStorage.getItem(key)||size;}catch{}
   function init(){
     render(size);
-    document.querySelectorAll('[data-family-text-size]').forEach(button=>button.addEventListener('click',()=>{
+    document.querySelectorAll('button[data-family-text-size]').forEach(button=>button.addEventListener('click',()=>{
       size=render(button.dataset.familyTextSize);
       try{localStorage.setItem(key,size);}catch{}
     }));

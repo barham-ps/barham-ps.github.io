@@ -160,7 +160,7 @@ test('release keeps footer identity and deferred scripts in dependency order', (
   assert.match(css,/--glass-surface:/);
   assert.match(css,/prefers-reduced-motion/);
   assert.match(js,/new IntersectionObserver/);
-  assert.match(js,/im.fetchPriority = cover \? 'auto' : 'low'/);
+  assert.match(js,/im.fetchPriority = featured \? 'high' : cover \? 'auto' : 'low'/);
 });
 
 test('featured announcement does not inherit the light glass card surface', () => {
@@ -326,8 +326,10 @@ test('simplified navigation uses one tree entry and preserves historical content
 });
 test('public search excludes private member data and admin CSV contains aggregates only',()=>{
  const search=js.slice(js.indexOf("var publicSearch = newView"),js.indexOf("var newsEditor = newView"));
- assert.match(search,/from\('family_news'\)[\s\S]*?eq\('published',true\)/);
- assert.match(search,/from\('family_public_content'\)[\s\S]*?eq\('published',true\)/);
+ assert.match(search,/if\(!\['family_news','family_public_content'\]\.includes\(table\)\)throw/);
+ assert.match(search,/from\(table\)\.select\(fields\)\.eq\('published',true\)/);
+ assert.match(search,/requests.push\(\['news','family_news'/);
+ assert.match(search,/requests.push\(\['heritage','family_public_content'/);
  assert.doesNotMatch(search,/from\('member_applications'|from\('family_member_requests'|from\('family_profiles'|from\('family_member_notices'/);
  const report=js.slice(js.indexOf('function mountAdminReports'),js.indexOf('async function readMemberDirectory'));
  assert.match(report,/members\.filter\(m=>m\.status===key\)\.length/);

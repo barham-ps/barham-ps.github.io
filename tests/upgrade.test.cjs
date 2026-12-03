@@ -198,3 +198,35 @@ test('royal design ships licensed local fonts for every public surface and retai
   assert.ok(contrast(rgb(foreground),blend(rgb(surface),rgb(base),alpha))>=4.5,foreground+' contrast');
  }
 });
+
+test('install icons retain exact PNG dimensions and stable scope',()=>{
+ const manifest=JSON.parse(read('manifest.webmanifest'));assert.equal(manifest.id,'./');
+ for(const size of [192,512]){
+   const icon=manifest.icons.find(x=>x.sizes===size+'x'+size&&x.type==='image/png');
+   assert.ok(icon);const bytes=fs.readFileSync(icon.src);
+   assert.equal(bytes.readUInt32BE(16),size);assert.equal(bytes.readUInt32BE(20),size);
+ }
+ assert.match(read('index.html'),/rel="apple-touch-icon"/);
+});
+test('public notification click target is fixed and never taken from payload',async()=>{
+ const vm=require('node:vm');const handlers={};let opened,closed=false,pending;
+ vm.runInNewContext(read('sw.js'),{URL,self:{registration:{scope:'https://example.test/portal/'},clients:{openWindow:url=>{opened=url;return Promise.resolve()}},addEventListener:(k,v)=>handlers[k]=v}});
+ const event={notification:{tag:'unknown',data:{url:'https://unsafe.test'},close(){closed=true}},waitUntil:p=>{pending=p}};
+ handlers.notificationclick(event);assert.equal(opened,undefined);
+ event.notification.tag='barham-public-announcement';handlers.notificationclick(event);await pending;
+ assert.equal(opened,'https://example.test/portal/#news');assert.ok(closed);
+});
+test('public search remains bounded and excludes private sources',()=>{
+ const source=read('portal.js');const search=source.slice(source.indexOf('  const publicSearchType='),source.indexOf('  const memorialEditor='));
+ assert.match(search,/publicSearchLimit=500, publicSearchPageSize=50/);
+ assert.match(search,/eq\('published',true\)/);
+ assert.match(search,/AbortController/);
+ assert.match(search,/found\.slice\(0,100\)/);
+ assert.match(search,/hashchange/);
+});
+
+
+test('text-size controls never assign aria-pressed to the document root',()=>{
+ const runtime=read('runtime.js');assert.equal((runtime.match(/querySelectorAll\('button\[data-family-text-size\]'\)/g)||[]).length,2);
+ assert.doesNotMatch(runtime,/querySelectorAll\('\[data-family-text-size\]'\)/);
+});

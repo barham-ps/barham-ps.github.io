@@ -2009,3 +2009,12 @@ html[data-low-data=true] #v-home .family-welcome,html[data-low-data=true] .home-
   }
   @media(max-width:350px){:root[data-theme] #v-admin .admin-overview-stat{padding:9px 4px}}
 }
+
+/* Additive accessibility for upgrade controls only; retain the existing royal theme. */
+#v-search .card :is(input,select,button),#v-search .public-search-results a,
+.public-announcement-alerts button,#install-app{min-block-size:44px;max-inline-size:100%}
+#v-search .public-search-results article,.public-announcement-alerts{min-inline-size:0;overflow-wrap:anywhere}
+#v-search .public-search-results a,.public-announcement-alerts button{white-space:normal}
+@media(max-width:360px){
+  #v-search .card :is(input,select,button){inline-size:100%}
+}

@@ -3,7 +3,7 @@ set -eu
 mkdir -p dist
 # Fail before publication if a previous build left unexpected files.
 python3 scripts/validate_public_build.py --allow-incomplete dist
-cp index.html portal.js runtime.js footer.js portal.css icon.svg favicon.png barham-emblem.webp manifest.webmanifest sw.js security-config.js captcha.js _headers dist/
+cp index.html portal.js runtime.js footer.js portal.css icon.svg app-icon-192.png app-icon-512.png favicon.png barham-emblem.webp manifest.webmanifest sw.js security-config.js captcha.js _headers dist/
 cp robots.txt sitemap.xml public.css 404.html route-entry.js dist/
 mkdir -p dist/fonts
 cp fonts/royal.css fonts/*.woff2 fonts/*OFL.txt dist/fonts/
