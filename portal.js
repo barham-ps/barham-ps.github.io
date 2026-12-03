@@ -1506,8 +1506,10 @@
             const code=await manualCertificateCode(cq[0].verification_token);
             if(!card.isConnected||recoveredSession?.user.id!==uid||location.hash!=='#member-hub')return;
             const label=make('p',card,'رمز التحقق اليدوي: ');make('bdi',label,code).dir='ltr';
+            const verifyLink=make('a',card,'تحقق من صلاحية البطاقة');verifyLink.href='#verify/'+encodeURIComponent(cq[0].verification_token);verifyLink.className='btn btn-ghost';
           }
           if (cq.length) await Promise.race([ensureQR(),new Promise(resolve=>setTimeout(resolve,1800))]);
+          if(!card.isConnected||recoveredSession?.user.id!==uid||location.hash!=='#member-hub')return;
           if (cq.length && window.QRCode) {
             var qr = make('div', card);
             new QRCode(qr, {
@@ -2070,31 +2072,57 @@
     ['التواصل','مراسلة الإدارة وتصحيح المعلومات','contact'],
     ['الخصوصية','حماية البيانات والمعلومات','privacy']
   ];
+  const publicSearchType=selectField(searchForm,'نوع المحتوى','public-search-type',{all:'كل المحتوى',sections:'أقسام البوابة',news:'الأخبار والإعلانات',heritage:'التاريخ والأرشيف'});
+  const publicSearchSort=selectField(searchForm,'ترتيب النتائج','public-search-sort',{relevance:'الأكثر صلة',newest:'الأحدث أولًا'});
+  const publicSearchLimit=500, publicSearchPageSize=50;
+  async function scanPublishedSearch(table,fields,signal){
+    if(!['family_news','family_public_content'].includes(table))throw Error('Unsupported search source');
+    const rows=[];
+    for(let offset=0;offset<publicSearchLimit;offset+=publicSearchPageSize){
+      const q=await client().from(table).select(fields).eq('published',true)
+        .order('created_at',{ascending:false}).order('id',{ascending:false})
+        .range(offset,offset+publicSearchPageSize-1).abortSignal(signal);
+      if(q.error)throw q.error;
+      rows.push(...(q.data||[]));
+      if((q.data||[]).length<publicSearchPageSize)return {rows,capped:false};
+    }
+    return {rows,capped:true};
+  }
   searchForm.onsubmit=async e=>{
     e.preventDefault();if(searchSubmit.disabled)return;
-    const terms=normalizeSearch(publicQuery.value).split(/\s+/).filter(Boolean);if(!terms.length)return;
-    searchSubmit.disabled=true;searchStatus.textContent='جارٍ البحث…';searchResults.replaceChildren();
+    const terms=[...new Set(normalizeSearch(publicQuery.value).split(/\s+/).filter(Boolean))];if(!terms.length)return;
+    const type=publicSearchType.value,sort=publicSearchSort.value;
+    const route=location.hash, controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),15000);
+    const cancel=()=>controller.abort();window.addEventListener('hashchange',cancel,{once:true});
+    searchSubmit.disabled=true;searchStatus.textContent='جارٍ البحث…';searchResults.replaceChildren();searchResults.setAttribute('aria-busy','true');
     try{
       const matching=(v)=>terms.every(t=>normalizeSearch(v).includes(t));
-      const found=publicRoutes.filter(x=>matching(x[0]+' '+x[1])).map(x=>({title:x[0],desc:x[1],url:x[2]==='martyrs'?'./martyrs/':x[2]==='families'?'./families/':'#'+x[2]}));
-      const requests=[
-        ()=>client().from('family_news').select('id,title,body,category').eq('published',true).order('created_at',{ascending:false}).limit(100),
-        ()=>client().from('family_public_content').select('section,title,body').eq('published',true).order('created_at',{ascending:false}).limit(100)
-      ];
-      const settled=await Promise.allSettled(requests.map(fn=>Promise.resolve().then(fn)));
-      let partial=false;
-      for(let i=0;i<settled.length;i++){
-        const r=settled[i];if(r.status!=='fulfilled'||r.value.error){partial=true;continue;}
-        for(const item of r.value.data||[]){
+      const found=type==='all'||type==='sections'?publicRoutes.filter(x=>matching(x[0]+' '+x[1]))
+        .map(x=>({title:x[0],desc:x[1],url:x[2]==='martyrs'?'./martyrs/':x[2]==='families'?'./families/':'#'+x[2],date:''})):[];
+      const requests=[];
+      if(type==='all'||type==='news')requests.push(['news','family_news','id,title,body,category,created_at']);
+      if(type==='all'||type==='heritage')requests.push(['heritage','family_public_content','id,section,title,body,created_at']);
+      const settled=await Promise.allSettled(requests.map(([,table,fields])=>scanPublishedSearch(table,fields,controller.signal)));
+      if(location.hash!==route)return;
+      let partial=false,capped=false;
+      settled.forEach((r,i)=>{
+        if(r.status!=='fulfilled'){partial=true;return;}
+        capped=capped||r.value.capped;
+        for(const item of r.value.rows){
           if(!matching([item.title,item.body,item.category,sectionsCMS[item.section]].filter(Boolean).join(' ')))continue;
-          if(i===0&&/^[0-9a-f-]{36}$/i.test(item.id))found.push({title:item.title,desc:(item.body||'').slice(0,180),url:'#news/'+item.id});
-          if(i===1&&Object.hasOwn(sectionsCMS,item.section))found.push({title:item.title,desc:(item.body||'').slice(0,180),url:'#'+item.section});
+          const desc=String(item.body||'').slice(0,180),date=item.created_at||'';
+          if(requests[i][0]==='news'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.id))found.push({title:item.title,desc,url:'#news/'+item.id,date});
+          if(requests[i][0]==='heritage'&&Object.hasOwn(sectionsCMS,item.section))found.push({title:item.title,desc,url:'#'+item.section,date});
         }
-      }
-      for(const item of found){const card=make('article',searchResults);card.className='card';make('h3',card,item.title);make('p',card,item.desc);const link=make('a',card,'فتح القسم أو الخبر');link.href=item.url;link.className='btn btn-ghost';}
-      if(!found.length)make('p',searchResults,'لا توجد نتائج مطابقة. جرّب عبارة أخرى.');
-      searchStatus.textContent='النتائج: '+new Intl.NumberFormat('ar-EG').format(found.length)+(partial?' — تعذر تحميل بعض المحتوى، والنتائج جزئية.':' — البحث يشمل آخر ١٠٠ مادة من كل مصدر.');
-    }catch(err){searchStatus.textContent='تعذر إكمال البحث. حاول مجددًا.';}finally{searchSubmit.disabled=false;}
+      });
+      const rank=item=>terms.reduce((n,t)=>n+(normalizeSearch(item.title).includes(t)?3:0),0);
+      found.sort((a,b)=>sort==='newest'?b.date.localeCompare(a.date)||rank(b)-rank(a):rank(b)-rank(a)||b.date.localeCompare(a.date));
+      const visible=found.slice(0,100);
+      for(const item of visible){const card=make('article',searchResults);card.className='card';make('h3',card,item.title);make('p',card,item.desc);const link=make('a',card,'فتح القسم أو الخبر');link.href=item.url;link.className='btn btn-ghost';}
+      if(!found.length)make('p',searchResults,'لا توجد نتائج مطابقة في المحتوى الذي تم فحصه. جرّب عبارة أخرى.');
+      searchStatus.textContent='النتائج: '+new Intl.NumberFormat('ar-EG').format(found.length)+(found.length>100?' (أول ١٠٠ نتيجة معروضة)':'')+(partial?' — تعذر تحميل بعض المحتوى، والنتائج جزئية.':'')+(capped?' — البحث محدود بأحدث ٥٠٠ مادة لكل مصدر.':'');
+    }catch(err){searchStatus.textContent='تعذر إكمال البحث. حاول مجددًا.';}finally{clearTimeout(timer);window.removeEventListener('hashchange',cancel);searchSubmit.disabled=false;searchResults.removeAttribute('aria-busy');}
   };
   const memorialEditor=newView('martyrs-admin','إدارة سجل الشهداء والصور');
   const memorialBack=make('a',memorialEditor,'العودة إلى مركز الإدارة');memorialBack.href='#admin';memorialBack.className='btn btn-ghost';
@@ -2226,7 +2254,7 @@
   }
 
   // One eager cover per post even on slow connections; remaining photos are on demand.
-  function newsGallery(parent, paths, title, cover, allPaths = paths) {
+  function newsGallery(parent, paths, title, cover, allPaths = paths, featured = false) {
     if (!paths.length) return;
     const g = make('div', parent); g.className = 'news-gallery' + (cover ? ' news-cover' : '');
     const primary = cover ? paths.slice(0, 1) : paths;
@@ -2236,7 +2264,7 @@
       const a = make('button', tile); a.type = 'button'; a.className = 'news-gallery-item';
       a.setAttribute('aria-label', 'فتح الصورة ' + (i + 1));
       const im = make('img', a); im.alt = title + ' — صورة ' + (i + 1);
-      im.loading = 'eager'; im.fetchPriority = cover ? 'auto' : 'low'; im.decoding = 'async'; im.hidden = true;
+      im.loading = 'eager'; im.fetchPriority = featured ? 'high' : cover ? 'auto' : 'low'; im.decoding = 'async'; im.hidden = true;
       a.hidden = true;
       const state = make('div', tile, 'جارٍ تحميل الصورة…'); state.className = 'news-image-state'; state.setAttribute('role', 'status');
       const retry = action(tile, 'إعادة تحميل الصورة', () => load([i], true)); retry.hidden = true;
@@ -2280,7 +2308,8 @@
       });
     }
     if (cover) {
-      if (typeof IntersectionObserver === 'function') {
+      if(featured)load([0]);
+      else if (typeof IntersectionObserver === 'function') {
         const requestRoute=location.hash;
         const observer=new IntersectionObserver(entries=>{
           if(entries.some(e=>e.isIntersecting)){
@@ -2337,7 +2366,7 @@
     if(photos.length){
       teaser.classList.add('has-news-media');
       const media=make('div',teaser);media.className='news-teaser-media';
-      newsGallery(media,newsCover(row),row.title,true,photos);
+      newsGallery(media,newsCover(row),row.title,true,photos,home);
     }
     return teaser;
   }
@@ -2375,6 +2404,7 @@
   }
   async function renderNewsArchive(feed,current){
     const toolbar=make('div',feed);toolbar.className='card news-archive-tools';
+    mountAnnouncementAlerts(feed);
     const category=selectField(toolbar,'التصنيف','news-category',{all:'كل الأخبار',...newsLabels});
     const search=field(toolbar,'البحث في الأخبار المعروضة','news-search','search',150);search.placeholder='عنوان الخبر أو كلمة من النص';
     const reset=action(toolbar,'مسح التصفية',()=>{search.value='';if(category.value!=='all'){category.value='all';loadPage(true);}else filterCards();});
@@ -2477,6 +2507,52 @@
     const target=hash==='#home'?$('#home-latest-news'):hash.startsWith('#news/')?$('#public-news-list'):null;
     if(target?.dataset.newsFailed==='true')loadPublicNews();
   });
+
+  // Public announcements only. No push subscription, member ID or private content.
+  // Alerts run while the installed app or browser page is open and visible.
+  const announcementAlertKey='barham-public-announcement-alert-v1';
+  let alertPolling=false,alertLast='',alertTimer=null,alertBusy=false;
+  try{const saved=JSON.parse(localStorage.getItem(announcementAlertKey)||'null');alertPolling=saved?.enabled===true;alertLast=typeof saved?.last==='string'?saved.last:'';}catch{}
+  function saveAnnouncementPreference(){try{localStorage.setItem(announcementAlertKey,JSON.stringify({enabled:alertPolling,last:alertLast}));}catch{}}
+  async function pollPublicAnnouncement(){
+    if(!alertPolling||alertBusy||document.hidden||navigator.onLine===false)return;
+    alertBusy=true;
+    try{
+      const rows=await fetchPublicNews(client().from('family_news').select('id').eq('published',true).eq('category','announcement').order('created_at',{ascending:false}).order('id',{ascending:false}).limit(1));
+      const id=rows[0]?.id;
+      if(!alertPolling||typeof id!=='string'||!/^[0-9a-f-]{36}$/i.test(id)||id===alertLast)return;
+      const previous=alertLast;alertLast=id;saveAnnouncementPreference();
+      if(!previous)return;
+      document.querySelectorAll('[data-announcement-alert-status]').forEach(el=>{el.textContent='نُشر إعلان عائلي جديد. افتح الأخبار للاطلاع عليه.';});
+      if('Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker){
+        const registration=await navigator.serviceWorker.getRegistration();
+        if(registration&&alertPolling)await registration.showNotification('آل برهم — إعلان جديد',{body:'افتح البوابة لقراءة الإعلان المنشور.',icon:'./app-icon-192.png',tag:'barham-public-announcement'});
+      }
+    }catch{}finally{alertBusy=false;}
+  }
+  function configureAnnouncementPolling(){
+    clearInterval(alertTimer);alertTimer=null;
+    if(alertPolling){pollPublicAnnouncement();alertTimer=setInterval(pollPublicAnnouncement,120000);}
+  }
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollPublicAnnouncement();});
+  window.addEventListener('online',pollPublicAnnouncement);
+  configureAnnouncementPolling();
+  function mountAnnouncementAlerts(parent){
+    const panel=make('div',parent);panel.className='card public-announcement-alerts';
+    make('h3',panel,'تنبيهات الإعلانات العائلية');
+    make('p',panel,'اختياري: إشعار عند نشر إعلان جديد أثناء فتح البوابة. لا تُرسل بيانات حسابك، ولا يعمل التنبيه عند إغلاق التطبيق.');
+    const status=make('p',panel);status.setAttribute('role','status');status.dataset.announcementAlertStatus='';
+    const button=action(panel,'',async()=>{
+      if(alertPolling){alertPolling=false;alertLast='';saveAnnouncementPreference();configureAnnouncementPolling();draw();return;}
+      alertPolling=true;alertLast='';saveAnnouncementPreference();
+      try{if('Notification' in window&&Notification.permission==='default')await Notification.requestPermission();}catch{}
+      configureAnnouncementPolling();draw();
+    });button.className='btn btn-ghost';
+    function draw(){button.textContent=alertPolling?'إيقاف التنبيهات':'تفعيل التنبيهات';button.setAttribute('aria-pressed',String(alertPolling));status.textContent=alertPolling?('Notification' in window&&Notification.permission==='granted'?'التنبيهات مفعّلة أثناء فتح البوابة.':'التنبيهات داخل البوابة فقط؛ إذن إشعارات الجهاز غير مفعّل.'):'التنبيهات غير مفعّلة.';}
+    draw();
+  }
+
+
 
   async function loadNewsEditor() {
     newsEditorBody.replaceChildren();
@@ -3970,27 +4046,28 @@
 
 ;
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=32').catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=33').catch(() => {});
 }
 let installPrompt;
 window.addEventListener('beforeinstallprompt', e => {
-  e.preventDefault();
-  installPrompt = e;
+  e.preventDefault(); installPrompt = e;
   const b = document.getElementById('install-app');
   if (b) b.hidden = false;
 });
+window.addEventListener('appinstalled',()=>{installPrompt=null;const b=document.getElementById('install-app');if(b)b.hidden=true;});
 document.addEventListener('DOMContentLoaded', () => {
-  const b = document.createElement('button');
-  b.id = 'install-app';
-  b.className = 'btn btn-gold sm';
+  const footer=document.querySelector('footer.site .copy');if(!footer)return;
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  if(standalone)return;
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const b = document.createElement('button');b.type='button';
+  b.id = 'install-app'; b.className = 'btn btn-gold sm';
   b.textContent = 'تثبيت تطبيق العائلة';
-  b.hidden = !installPrompt;
+  b.hidden = !installPrompt&&!ios;
   b.onclick = async () => {
-    if (installPrompt) {
-      await installPrompt.prompt();
-      installPrompt = null;
-      b.hidden = true;
-    }
+    if (installPrompt) {try{await installPrompt.prompt();}finally{installPrompt=null;b.hidden=true;}}
+    else if(ios) {const message=document.getElementById('install-help');message.hidden=!message.hidden;}
   };
-  document.querySelector('footer.site .copy').appendChild(b);
+  footer.appendChild(b);
+  if(ios){const p=document.createElement('p');p.id='install-help';p.hidden=true;p.setAttribute('role','status');p.textContent='من Safari اختر مشاركة، ثم إضافة إلى الشاشة الرئيسية.';footer.appendChild(p);}
 });
