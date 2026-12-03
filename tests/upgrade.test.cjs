@@ -224,3 +224,9 @@ test('public search remains bounded and excludes private sources',()=>{
  assert.match(search,/found\.slice\(0,100\)/);
  assert.match(search,/hashchange/);
 });
+
+
+test('text-size controls never assign aria-pressed to the document root',()=>{
+ const runtime=read('runtime.js');assert.equal((runtime.match(/querySelectorAll\('button\[data-family-text-size\]'\)/g)||[]).length,2);
+ assert.doesNotMatch(runtime,/querySelectorAll\('\[data-family-text-size\]'\)/);
+});
