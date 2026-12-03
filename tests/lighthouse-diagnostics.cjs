@@ -7,3 +7,7 @@ for(const id of ['first-contentful-paint','largest-contentful-paint','cumulative
  const q=a[id];if(!q)continue;out[id]={score:q.score,value:q.numericValue??null,unit:q.numericUnit??null,display:q.displayValue??null,itemCount:q.details?.items?.length??0};
 }
 console.log('Public homepage lab diagnostics:',JSON.stringify(out,null,2));
+
+// Report which public accessibility checks failed, without node HTML, URLs or content.
+const accessibility=(r.categories.accessibility.auditRefs||[]).filter(x=>x.weight>0&&a[x.id]?.score!==null&&a[x.id]?.score<1).map(x=>({id:x.id,score:a[x.id].score,items:a[x.id].details?.items?.length||0}));
+console.log('Accessibility audit failures:',JSON.stringify(accessibility));
