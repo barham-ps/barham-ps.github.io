@@ -377,7 +377,7 @@ test('Cloudflare Pages mirrors the primary site without an artificial ATOMIC hea
  assert.match(headers,/Referrer-Policy: no-referrer/);
  assert.doesNotMatch(headers,/X-Atomic-Shield:/i);
  assert.match(html,/<link rel="canonical" href="https:\/\/barham-ps\.github\.io\/"/);
- assert.match(html,/رقم إصدار السياسة:.*2026-11-26.*datetime="2026-12-04"/);
+ assert.match(html,/إصدار الموافقة المسجّل:.*2026-11-26.*datetime="2026-12-04"/);
  const edge=fs.readFileSync('supabase/functions/scan-request-attachment/index.ts','utf8');
  for(const origin of ['https://barham-ps.github.io','https://barham-ps-github-io.m0had-b0rh0m.workers.dev','https://barham-ps.pages.dev'])assert.ok(edge.includes('"'+origin+'"'));
  assert.doesNotMatch(edge,/Access-Control-Allow-Origin"\]\s*=\s*"\*"/);
@@ -587,7 +587,7 @@ test('RFC 9116 disclosure and independent evidence links are shipped without thi
  assert.match(fs.readFileSync('_config.yml','utf8'),/include:\s*\n\s*- \.well-known/);
  assert.match(fs.readFileSync('scripts/build-pages.sh','utf8'),/cp \.well-known\/security\.txt dist\/\.well-known\//);
  const page=fs.readFileSync('trust/index.html','utf8');
- for(const host of ['crt.sh','virustotal.com','developer.mozilla.org','45877913088']) assert.ok(page.includes(host));
+ for(const host of ['crt.sh','virustotal.com','developer.mozilla.org','47373639078']) assert.ok(page.includes(host));
  assert.doesNotMatch(page,/<script\b|<iframe\b/i);
 });
 
@@ -802,7 +802,7 @@ test('V96 official family endorsement, privacy intake, and security contact stay
  assert.match(html,/البوابة الرسمية المعتمدة من العائلة/);
  assert.match(about,/المعتمدة من عائلة آل برهم/);
  assert.match(trust,/اعتماد عائلي وإداري، لا اعتماد حكومي أو شهادة دولية/);
- assert.match(trust,/٢٠ \/ ٢٠/);assert.match(trust,/٥ \/ ٥/);
+ assert.match(trust,/١٥ \/ ١٥/);assert.match(trust,/٥ \/ ٥/);
  assert.match(trust,/المنع الخادمي لكلمات المرور المسرّبة/);
  assert.match(trust,/WebAuthn \/ FIDO2 غير مفعّلة/);
  const disclosure=fs.readFileSync('.well-known/security.txt','utf8');
@@ -868,4 +868,15 @@ test('local browser dependencies retain pinned SHA-384 and all HTML uses local s
   assert.equal(source.includes("https://cdn.jsdelivr.net/npm/"),false);
  }
  assert.match(fs.readFileSync('_headers','utf8'),/report-uri \/__security\/csp/);
+});
+
+test('official primary and secondary hosting and updated evidence are explicit',()=>{
+ const trust=fs.readFileSync('trust/index.html','utf8');
+ assert.match(trust,/الاستضافة الرئيسية والمرجع الرسمي/);
+ assert.match(trust,/١٥ في المخطط العام/);
+ assert.match(trust,/47373634682/);
+ assert.match(trust,/47373638594/);
+ assert.match(trust,/ATOMIC/);
+ assert.match(html,/GitHub Pages \(الرئيسية\)/);
+ assert.match(html,/Cloudflare Pages \(نسخة إضافية\)/);
 });
