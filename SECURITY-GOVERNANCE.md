@@ -24,3 +24,6 @@ Do not publish personal data, secrets, incident details or backup locations in t
 
 ## Defensive control review (2026-12-04)
 See compliance/DEFENSIVE-40-REVIEW.md for the full numbered implementation and provider-verification matrix. The CSP collector is a Cloudflare-only bounded receiver; Trusted Types remains report-only. Verify live reporting and alert routing separately.
+
+## ATOMIC / 48-control governance review
+See compliance/GOVERNANCE-48-REVIEW.md. ATOMIC notifications require Cloudflare Worker secrets, a live rate binding, and owner confirmation. The self-audit is bounded to the owned Worker; release provenance includes a signed per-file hash inventory.

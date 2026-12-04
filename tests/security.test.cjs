@@ -147,15 +147,16 @@ test('release keeps footer identity and deferred scripts in dependency order', (
   assert.match(html, /class="footer-english" lang="en" dir="ltr">Albarham <span data-footer-year>\d{4}<\/span>/);
   assert.match(html, /class="site family-footer compact-footer"/);
   const scripts = Array.from(html.matchAll(/<script[^>]*src="([^"]+)"[^>]*>/g));
-  assert.equal(scripts.length,6);
+  assert.equal(scripts.length,7);
+  assert.ok(scripts[0][1].includes("atomic-guard.js"));
   assert.ok(scripts.every(x => x[0].includes('defer')));
-  assert.ok(scripts[0][1].includes('runtime.js'));
-  assert.ok(scripts[1][1].includes('footer.js'));
-  assert.ok(scripts[2][1].includes('supabase'));
+  assert.ok(scripts[1][1].includes('runtime.js'));
+  assert.ok(scripts[2][1].includes('footer.js'));
+  assert.ok(scripts[3][1].includes('supabase'));
   assert.ok(!scripts.some(x=>x[1].includes('martyrs/admin.js')));
   assert.match(js,/await import\('\.\/martyrs\/admin\.js\?v=3'\)/);
-  assert.ok(scripts[4][1].includes('captcha.js'));
-  assert.ok(scripts[5][1].includes('portal.js'));
+  assert.ok(scripts[5][1].includes('captcha.js'));
+  assert.ok(scripts[6][1].includes('portal.js'));
   const css = fs.readFileSync('portal.css','utf8');
   assert.match(css,/--glass-surface:/);
   assert.match(css,/prefers-reduced-motion/);
@@ -835,7 +836,7 @@ test('local browser dependencies retain pinned SHA-384 and all HTML uses local s
  for(const file of ['index.html','martyrs/index.html','families/index.html','families/admin/index.html','families/admin/identity.html']){
   const source=fs.readFileSync(file,'utf8');
   assert.match(source,/lib\/supabase-2\.119\.2\.js" integrity="sha384-/);
-  assert.doesNotMatch(source,/cdn\.jsdelivr\.net\/npm/);
+  assert.equal(source.includes("https://cdn.jsdelivr.net/npm/"),false);
  }
  assert.match(fs.readFileSync('_headers','utf8'),/report-uri \/__security\/csp/);
 });

@@ -7,6 +7,7 @@
   Strict-Transport-Security: max-age=31536000
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
+  X-Atomic-Shield: ACTIVE
   Content-Security-Policy-Report-Only: require-trusted-types-for 'script'; report-uri /__security/csp
 /index.html
   Cache-Control: no-store

@@ -4,44 +4,7 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": [
-      "/.git/*",
-      "/.github/*",
-      "/.env*",
-      "/database/*",
-      "/scripts/*",
-      "/supabase/*",
-      "/worker/*",
-      "/backups/*",
-      "/wp-admin/*",
-      "/wp-login.php",
-      "/security-firewall-check",
-      "/__security/csp",
-      "/tests",
-      "/tests/*",
-      "/compliance",
-      "/compliance/*",
-      "/isms",
-      "/isms/*",
-      "/dist",
-      "/dist/*",
-      "/node_modules",
-      "/node_modules/*",
-      "/vendor",
-      "/vendor/*",
-      "/_headers",
-      "/_config.yml",
-      "/wrangler.jsonc",
-      "/vercel.json",
-      "/SECURITY.md",
-      "/SECURITY-GOVERNANCE.md",
-      "/OPERATIONS.md",
-      "/RECOVERY.md",
-      "/GOVERNANCE.md",
-      "/PRIVACY-RESILIENCE.md",
-      "/SCALE-READINESS.md",
-      "/UPGRADE-REVIEW.md"
-    ]
+    "run_worker_first": true
   },
   "observability": {
     "enabled": true,
@@ -58,6 +21,14 @@
       "namespace_id": "621126",
       "simple": {
         "limit": 60,
+        "period": 60
+      }
+    },
+    {
+      "name": "ATOMIC_ALERT_LIMIT",
+      "namespace_id": "621127",
+      "simple": {
+        "limit": 2,
         "period": 60
       }
     }

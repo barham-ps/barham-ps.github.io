@@ -1,0 +1,55 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {classifyAtomic,deliverAtomicAlert} from "../worker/atomic-edge.mjs";
+import guard from "../worker/guard.mjs";
+import {verifyAtomic} from "../scripts/atomic-verify.mjs";
+import fs from "node:fs";
+import vm from "node:vm";
+
+test("ATOMIC decoys match exact path boundaries and scanner tokens",()=>{
+ assert.equal(classifyAtomic("/config.json","Mozilla").category,"/config.json");
+ assert.equal(classifyAtomic("/wp-admin/x","Mozilla").category,"/wp-admin");
+ assert.equal(classifyAtomic("/.env.local","Mozilla").category,"/.env");
+ assert.equal(classifyAtomic("/config.jsonx","Mozilla"),null);
+ assert.equal(classifyAtomic("/","Mozilla (Android)"),null);
+ assert.equal(classifyAtomic("/","nikto/2.5").reason,"SCANNER_UA_DETECTED");
+});
+test("Telegram is disabled unless secrets and rate binding are ready; payload is fixed",async()=>{
+ const event={reason:"HONEYPOT_PATH_TRIGGERED",category:"/__security/canary",time:"2026-12-04T00:00:00Z",trace:"example"};
+ let sent=0;
+ const fetcher=async(url,options)=>{sent++;assert.equal(new URL(url).hostname,"api.telegram.org");assert.equal(options.redirect,"error");const data=JSON.parse(options.body);assert.equal(data.chat_id,"test-chat");assert.match(data.text,/HONEYPOT_PATH_TRIGGERED/);assert.doesNotMatch(data.text,/example-ip|example-agent|private-query/);return Response.json({ok:true});};
+ assert.equal(await deliverAtomicAlert({},event,fetcher),"unconfigured");
+ const env={TELEGRAM_BOT_TOKEN:"test-token",TELEGRAM_CHAT_ID:"test-chat",ATOMIC_ALERT_LIMIT:{limit:async()=>({success:false})}};
+ assert.equal(await deliverAtomicAlert(env,event,fetcher),"throttled");
+ assert.equal(sent,0);
+ env.ATOMIC_ALERT_LIMIT.limit=async()=>({success:true});
+ assert.equal(await deliverAtomicAlert(env,{...event,ip:"example-ip",ua:"example-agent",query:"private-query"},fetcher),"delivered");
+ assert.equal(sent,1);
+});
+test("edge prevents decoy from reaching assets and retains existing method policy",async()=>{
+ const base="https://portal.invalid";let assets=0;
+ const env={ASSETS:{fetch:async()=>{assets++;return new Response("public");}},ABUSE_LIMIT:{limit:async()=>({success:true})}};
+ const tasks=[];const ctx={waitUntil:p=>tasks.push(p)};
+ const blocked=await guard.fetch(new Request(base+"/__security/canary"),env,ctx);
+ assert.equal(blocked.status,403);assert.equal(blocked.headers.get("x-atomic-shield"),"ENGAGED");assert.ok(blocked.headers.get("x-atomic-trace"));assert.equal(assets,0);
+ assert.equal((await guard.fetch(new Request(base+"/",{headers:{"User-Agent":"nikto/2.5"}}),env,ctx)).status,403);
+ assert.equal((await guard.fetch(new Request(base+"/",{method:"PUT"}),env,ctx)).status,405);
+ const ok=await guard.fetch(new Request(base+"/"),env,ctx);assert.equal(ok.headers.get("x-atomic-shield"),"ACTIVE");assert.equal(assets,1);
+ await Promise.all(tasks);
+});
+test("self audit refuses arbitrary destinations and requires real edge markers",async()=>{
+ const seen=[];const fetcher=async(url,opts)=>{seen.push([url,opts.method]);const p=new URL(url).pathname;if(p==="/")return new Response(null,{status:200,headers:{"strict-transport-security":"yes","content-security-policy":"yes","x-content-type-options":"yes","x-frame-options":"yes","referrer-policy":"yes","permissions-policy":"yes","x-atomic-shield":"ACTIVE"}});if(p==="/__security/canary")return new Response(null,{status:403,headers:{"x-atomic-shield":"ENGAGED"}});return new Response(null,{status:405});};
+ await assert.rejects(()=>verifyAtomic("https://other.invalid",fetcher));
+ assert.equal((await verifyAtomic(undefined,fetcher)).pass,true);assert.equal(seen.length,3);
+});
+test("form guard blocks filled traps and rapid synthetic dispatch, not genuine users",()=>{
+ const handlers={};let now=0;const trap={value:"",setAttribute(){}};
+ const form={id:"regForm",appendChild(x){assert.equal(x,trap);}};
+ const doc={documentElement:{},createElement:()=>trap,getElementById:id=>id==="regForm"?form:null,addEventListener:(type,cb)=>handlers[type]=cb};
+ const win={location:{href:"https://portal.invalid/",origin:"https://portal.invalid"}};win.self=win.top=win;
+ vm.runInNewContext(fs.readFileSync("atomic-guard.js","utf8"),{window:win,document:doc,performance:{now:()=>now},URL,console:{warn(){}},MutationObserver:class{observe(){}}});
+ const submit=trusted=>{const state={blocked:false,stopped:false};handlers.submit({target:form,isTrusted:trusted,preventDefault(){state.blocked=true;},stopImmediatePropagation(){state.stopped=true;}});return state;};
+ assert.deepEqual(submit(false),{blocked:true,stopped:true});assert.equal(submit(true).blocked,false);
+ now=3000;trap.value="filled";assert.equal(submit(true).blocked,true);assert.equal(trap.value,"");assert.equal(submit(false).blocked,false);
+ assert.equal(trap.hidden,true);assert.equal(trap.tabIndex,-1);
+});
