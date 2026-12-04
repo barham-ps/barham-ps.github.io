@@ -170,3 +170,11 @@ body.family-relief.preview .field input[type=date]{color-scheme:dark}
 .needs-options input[type=checkbox]{width:18px;height:18px;min-height:0;flex:none;accent-color:#ad8a49}
 @media(max-width:360px){.needs-options .needs-grid{grid-template-columns:1fr}}
 .sharing-consent{margin:12px 0;padding:14px;box-shadow:none}.sharing-consent p{font-size:14px;line-height:1.8;margin:6px 0}.institution-choice{display:grid;gap:6px;padding:12px;margin-top:8px;border:1px solid #b9ccd6;border-radius:10px}.institution-choice button{justify-self:start}.institution-choice small{overflow-wrap:anywhere}
+
+/* Humanitarian service: accessible, responsive action controls. */
+.family-relief :is(.cta,.primary,.quiet-button,.tabs button,.home-link){min-height:44px;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
+.family-relief :is(a,button,input,select):focus-visible{outline:3px solid #f5d894;outline-offset:3px}
+.family-relief button:disabled{cursor:not-allowed}
+.family-relief .hero-lead,.family-relief .service-intro,.family-relief .announcement p,.family-relief .privacy p{line-height:1.85;overflow-wrap:anywhere}
+@media(max-width:520px){.family-relief .hero-actions{flex-wrap:wrap}.family-relief .tabs button{min-width:0}.family-relief .primary{max-width:100%}}
+@media(prefers-reduced-motion:reduce){.family-relief :is(.cta,.primary,.quiet-button,.tabs button){transition:none}}
