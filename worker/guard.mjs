@@ -12,7 +12,7 @@ function blocked(status, label, atomicTrace) {
     "X-Frame-Options":"DENY",
     "Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "Referrer-Policy":"no-referrer",
-    "Strict-Transport-Security":"max-age=31536000",
+    "Strict-Transport-Security":"max-age=31536000; includeSubDomains; preload",
     "X-Family-Guard":label,
     "X-Atomic-Shield":atomicTrace?"ENGAGED":"ACTIVE"
   });

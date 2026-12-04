@@ -4,6 +4,7 @@ import {deliverDailyReport} from "./atomic-edge.mjs";
 export const DAILY_CRON="0 16 * * *";
 const PUBLIC="https://barham-ps.github.io";
 const EDGE="https://barham-ps-github-io.m0had-b0rh0m.workers.dev";
+const PAGES_MIRROR="https://barham-ps.pages.dev";
 const PAGES=[
   ["/","الرئيسية"],["/about/","عن الموقع"],["/history/","التاريخ"],
   ["/news/","الأخبار"],["/membership/","العضوية"],["/verify/","التحقق"],
@@ -29,10 +30,10 @@ function evidence(response){
   response.body?.cancel().catch(()=>{});
   return result;
 }
-async function publicProbe(path,fetcher){
+async function publicProbe(path,fetcher,origin=PUBLIC){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
   try{
-    return evidence(await fetcher(PUBLIC+path,{method:"HEAD",redirect:"manual",signal:controller.signal,
+    return evidence(await fetcher(origin+path,{method:"HEAD",redirect:"manual",signal:controller.signal,
       headers:{"User-Agent":"PortalDailyHealth/1.0","Cache-Control":"no-cache"}}));
   }catch{return null;}finally{clearTimeout(timer);}
 }
@@ -62,6 +63,9 @@ export async function collectDailyChecks(env,probe,fetcher=fetch){
     const r=await publicProbe(path,fetcher);
     return item("ملفات التشغيل / "+label,status(r,200)&&type.test(header(r,"content-type")));
   }));
+  const mirror=await publicProbe("/",fetcher,PAGES_MIRROR);
+  checks.push(item("نسخة Cloudflare Pages / الرئيسية",htmlOk(mirror)));
+  checks.push(item("نسخة Cloudflare Pages / الترويسات الأمنية",status(mirror,200)&&/object-src 'none'/.test(header(mirror,"content-security-policy"))&&/frame-ancestors 'none'/.test(header(mirror,"content-security-policy"))&&Number(/max-age\s*=\s*(\d+)/i.exec(header(mirror,"strict-transport-security"))?.[1]||0)>=31536000&&header(mirror,"x-frame-options")==="DENY"&&header(mirror,"x-content-type-options")==="nosniff"&&header(mirror,"referrer-policy")==="no-referrer"&&Boolean(header(mirror,"permissions-policy"))&&header(mirror,"cross-origin-opener-policy")==="same-origin"&&header(mirror,"cross-origin-resource-policy")==="same-origin"));
   const root=await edgeProbe(probe,"/");
   const h=k=>header(root,SAFE_HEADERS[k]);
   checks.push(item("نسخة Cloudflare / الرئيسية (داخلي)",htmlOk(root)));

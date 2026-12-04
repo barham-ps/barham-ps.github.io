@@ -1,5 +1,5 @@
 import {createClient} from "npm:@supabase/supabase-js@2.119.2";
-const allowedOrigins=new Set(["https://barham-ps.github.io","https://barham-ps-github-io.m0had-b0rh0m.workers.dev"]);
+const allowedOrigins=new Set(["https://barham-ps.github.io","https://barham-ps-github-io.m0had-b0rh0m.workers.dev","https://barham-ps.pages.dev"]);
 Deno.serve(async(req)=>{
  const origin=req.headers.get("Origin");
  const headers:Record<string,string>={"Vary":"Origin","Access-Control-Allow-Headers":"authorization, apikey, x-client-info, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store","Content-Type":"application/json"};

@@ -347,14 +347,14 @@
         password: $('#l-pw').value,
         options: {captchaToken: await window.familyCaptcha.token(this)}
       });
-      if (z.error) throw Error('تعذر الدخول. تأكد من البريد وكلمة المرور وتأكيد البريد الإلكتروني.');
+      if (z.error) throw Error('بيانات الدخول غير صحيحة');
       var next = sessionStorage.getItem('family_after_login');
       sessionStorage.removeItem('family_after_login');
       location.hash = ['certificate', 'admin', 'member-hub', 'member-services-admin', 'news-admin', 'martyrs-admin', 'mfa',
         'security', 'correspondence', 'correspondence-admin'
       ].includes(next) ? next : 'account';
     } catch (err) {
-      show('#l-msg', 'تعذر الدخول. تحقق من البيانات والاتصال وتأكيد البريد الإلكتروني.', 1);
+      show('#l-msg', 'بيانات الدخول غير صحيحة أو تعذر التحقق منها. تحقق من الاتصال وحاول مجددًا.', 1);
     } finally {
       $('#l-pw').value = '';
       window.familyCaptcha.reset(this);
@@ -847,6 +847,24 @@
     parent.appendChild(link);
     const timer=setTimeout(()=>{link.remove();URL.revokeObjectURL(url);downloadLinks.delete(url);},120000);
     downloadLinks.set(url,{link,timer});try{link.click();}catch(e){/* retry link remains available */}
+  }
+  // Create a 60-second server-authorized signed URL only after the member asks to
+  // download. Never expose the bearer link in the DOM, storage, logs or to another origin.
+  async function downloadPrivateAttachment(bucket,path,storage=client().storage,fetcher=fetch){
+    if(!['family-request-files','family-archive'].includes(bucket)||typeof path!=='string'||!path)throw Error('File unavailable');
+    const signed=await storage.from(bucket).createSignedUrl(path,60,{download:true});
+    if(signed.error||!signed.data?.signedUrl)throw Error('File unavailable');
+    const url=new URL(signed.data.signedUrl);
+    if(url.origin!=='https://vfxxghfmkmgdqrczeowx.supabase.co'||!url.pathname.startsWith('/storage/v1/object/sign/')||!url.searchParams.get('token'))throw Error('File unavailable');
+    // Do not follow redirects, send cookies, or set a referrer. Local Blob retry links
+    // remain independent of the signed URL and are cleared when the route/session changes.
+    const result=await fetcher(url.href,{method:'GET',cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer'});
+    if(!result.ok)throw Error('File unavailable');
+    const size=Number(result.headers.get('content-length')||0);
+    if(size>10485760)throw Error('File unavailable');
+    const blob=await result.blob();
+    if(!blob.size||blob.size>10485760)throw Error('File unavailable');
+    return blob;
   }
   function fileExtension(file){
     return ({'application/pdf':'.pdf','image/png':'.png','image/jpeg':'.jpg','image/webp':'.webp','image/gif':'.gif','text/plain':'.txt','text/csv':'.csv','application/zip':'.zip','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'.docx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'.xlsx'})[(file.type||'').split(';')[0].toLowerCase()]||'.bin';
@@ -1442,7 +1460,7 @@
     const download=action(parent,'تنزيل المرفق',async function(){
       this.disabled=true;
       try{
-        const file=ok(await client().storage.from(requestFilesBucket).download(uid+'/'+row.id));
+        const file=await downloadPrivateAttachment(requestFilesBucket,uid+'/'+row.id);
         if(!parent.isConnected||!recoveredSession||!['#member-hub','#member-services-admin'].includes(location.hash))return;
         saveDownload(file,'albarham-request-'+row.id+fileExtension(file),parent);
       }catch(e){alert('المرفق غير متاح أو لم يكتمل رفعه. تحقق من صلاحية الوصول.');}
@@ -1743,8 +1761,7 @@
               if (x.attachment_path) action(item, 'تنزيل المرفق', async function() {
                 this.disabled = true;
                 try {
-                  var file = ok(await client().storage.from('family-archive').download(x
-                  .attachment_path));
+                  var file = await downloadPrivateAttachment('family-archive',x.attachment_path);
                   if(!item.isConnected||!recoveredSession||location.hash!=='#member-hub')return;
                   saveDownload(file,x.title+fileExtension(file),item);
                 } catch (e) {
@@ -3099,7 +3116,7 @@
   }
   function startCode(){
     recoveryEmail=selectedRecoveryEmail();codeEmail.textContent='البريد: '+recoveryEmail;codeInput.value='';
-    setRecoveryStep(2,'إذا كان الحساب موجودًا، ستصلك رسالة الاستعادة. أدخل الرمز منها، أو استخدم رابط الاستعادة إن ورد في الرسالة.');
+    setRecoveryStep(2,'إذا كان البريد مسجلاً لدينا، فستصلك رسالة قريبًا. أدخل رمز الاستعادة منها، أو استخدم رابط الاستعادة إن ورد فيها.');
     codeInput.focus();
   }
   function bindRecovery(form,button,handler){
@@ -3618,7 +3635,8 @@
     const links = section(parent, 'استكمال إعدادات الحماية');
     for (const [name, url] of [
       ['Cloudflare — لوحة إدارة Worker وWAF وTurnstile', 'https://dash.cloudflare.com/'],
-      ['Cloudflare — الموقع المنشور المحمي بالترويسات', 'https://barham-ps-github-io.m0had-b0rh0m.workers.dev/'],
+      ['Cloudflare — نسخة Pages المحمية بالترويسات', 'https://barham-ps.pages.dev/'],
+      ['Cloudflare — نسخة Worker المحمية والتنبيهات الفورية', 'https://barham-ps-github-io.m0had-b0rh0m.workers.dev/'],
       ['Supabase — إعداد المصادقة', 'https://supabase.com/dashboard/project/vfxxghfmkmgdqrczeowx/auth/providers'],
       ['Supabase — مستشار الأمان', 'https://supabase.com/dashboard/project/vfxxghfmkmgdqrczeowx/advisors/security'],
       ['GitHub — إعدادات المستودع', 'https://github.com/barham-ps/barham-ps.github.io/settings'],
