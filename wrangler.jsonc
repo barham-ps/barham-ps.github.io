@@ -15,6 +15,9 @@
     }
   },
   "main": "worker/guard.mjs",
+  "triggers": {
+    "crons": ["0 16 * * *"]
+  },
   "ratelimits": [
     {
       "name": "ABUSE_LIMIT",
