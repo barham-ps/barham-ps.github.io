@@ -103,3 +103,6 @@ body.demo{background:radial-gradient(ellipse at 12% 0%,#d4e5ea 0,transparent 50%
 @media print{@page{size:A4 landscape;margin:10mm}}
 
 .display-privacy{padding:1rem;border:1px solid currentColor;border-radius:.8rem;margin:.8rem 0}.display-privacy p{line-height:1.8}.display-privacy button{min-height:44px}
+
+/* Humanitarian correspondence only; no public homepage changes. */
+.mail-center{margin-top:1.25rem;padding:1rem;border:1px solid #7798ac;border-radius:1rem}.mail-center>label{display:block;margin:.8rem 0}.mail-center select[multiple]{width:100%;min-height:9rem;max-width:100%;padding:.5rem}.mail-center input[type=file]{width:100%;max-width:100%;padding:.5rem}.mail-confirm{display:flex!important;align-items:flex-start;gap:.65rem;line-height:1.8}.mail-confirm input{flex-shrink:0;margin-top:.35rem}.mail-results{max-height:15rem;overflow:auto;overflow-wrap:anywhere}.mail-center button{min-height:44px}.mail-center #gmail-progress:empty{display:none}
