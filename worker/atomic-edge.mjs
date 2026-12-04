@@ -15,7 +15,7 @@ export function classifyAtomic(path, ua) {
 // Telegram descriptions, response bodies, fetch URLs, secrets or exception text.
 function alertOutcome(event, status, code, httpStatus=0){
   const log=status==="failed"?console.warn:console.info;
-  log("atomic_notification_status",status,code,httpStatus,event.trace);
+  log(event.channel==="daily"?"daily_notification_status":"atomic_notification_status",status,code,httpStatus,event.trace);
   return status;
 }
 
@@ -33,7 +33,7 @@ function telegramErrorCode(status, result){
   return "telegram_rejected";
 }
 
-export async function deliverAtomicAlert(env, event, fetcher=fetch) {
+async function deliverTelegram(env,event,text,rateKey,fetcher) {
   // Fail closed for notifications if limit/secrets are unavailable; never weaken request denial.
   const token=String(env.TELEGRAM_BOT_TOKEN||"").trim();
   const chatId=String(env.TELEGRAM_CHAT_ID||"").trim();
@@ -43,15 +43,11 @@ export async function deliverAtomicAlert(env, event, fetcher=fetch) {
   if(!/^\d+:[A-Za-z0-9_-]+$/.test(token))return alertOutcome(event,"failed","token_format");
   if(!/^-?\d+$/.test(chatId))return alertOutcome(event,"failed","chat_id_format");
   try{
-    if(!(await env.ATOMIC_ALERT_LIMIT.limit({key:"atomic-event-budget"})).success)return alertOutcome(event,"throttled","local_rate_limit");
+    if(!(await env.ATOMIC_ALERT_LIMIT.limit({key:rateKey})).success)return alertOutcome(event,"throttled","local_rate_limit");
   }catch{return alertOutcome(event,"failed","rate_limit_error");}
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),5000);
   try{
-    // Send fixed event categories, UTC time and random trace only. No raw IP, UA, query,
-    // credentials, user IDs or arbitrary attacker-controlled path fragments leave the edge.
-    const text=["ATOMIC-EDGE ALERT",event.reason,event.category,
-      "UTC: "+event.time,"Trace: "+event.trace].join("\n");
     const url="https://api.telegram.org/bot"+token+"/sendMessage";
     // Manual mode works on this Worker compatibility date and never follows redirects.
     const response=await fetcher(url,{method:"POST",redirect:"manual",signal:controller.signal,
@@ -63,6 +59,18 @@ export async function deliverAtomicAlert(env, event, fetcher=fetch) {
     return alertOutcome(event,"delivered","telegram_accepted",response.status);
   }catch{return alertOutcome(event,"failed",controller.signal.aborted?"transport_timeout":"transport_error");}
   finally{clearTimeout(timeout);}
+}
+
+// Keep the previously deployed immediate incident message and its separate rate budget.
+export function deliverAtomicAlert(env,event,fetcher=fetch){
+  const text=["ATOMIC-EDGE ALERT",event.reason,event.category,
+    "UTC: "+event.time,"Trace: "+event.trace].join("\n");
+  return deliverTelegram(env,{trace:event.trace},text,"atomic-event-budget",fetcher);
+}
+
+// Used exclusively by the scheduled health task. Never consumes the incident budget.
+export function deliverDailyReport(env,text,trace,fetcher=fetch){
+  return deliverTelegram(env,{trace,channel:"daily"},text,"daily-report-budget",fetcher);
 }
 
 export function queueAtomicAlert(env,ctx,classification){

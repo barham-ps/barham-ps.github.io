@@ -77,3 +77,88 @@ test("form guard blocks filled traps and rapid synthetic dispatch, not genuine u
  now=3000;trap.value="filled";assert.equal(submit(true).blocked,true);assert.equal(trap.value,"");assert.equal(submit(false).blocked,false);
  assert.equal(trap.hidden,true);assert.equal(trap.tabIndex,-1);
 });
+
+test("daily scheduled report checks every public page, local guard and headers; incident alert is unchanged",async(t)=>{
+ const headers={
+  "content-type":"text/html; charset=utf-8",
+  "content-security-policy":"default-src 'self'; object-src 'none'; frame-ancestors 'none'",
+  "strict-transport-security":"max-age=31536000",
+  "x-frame-options":"DENY","x-content-type-options":"nosniff",
+  "referrer-policy":"no-referrer","permissions-policy":"camera=(), microphone=(), geolocation=()",
+  "cross-origin-opener-policy":"same-origin","cross-origin-resource-policy":"same-origin",
+  "content-security-policy-report-only":"require-trusted-types-for 'script'; report-uri /__security/csp",
+  "cache-control":"no-store"
+ };
+ const messages=[],probes=[],keys=[],logs=[];
+ t.mock.method(console,"info",(...args)=>logs.push(args));
+ t.mock.method(globalThis,"fetch",async(url,options)=>{
+  const u=new URL(url);
+  assert.equal(options.redirect,"manual");
+  if(u.hostname==="api.telegram.org"){
+   assert.equal(options.method,"POST");
+   assert.equal(u.pathname,"/bot12345678:private-test-token/sendMessage");
+   messages.push(JSON.parse(options.body));
+   return Response.json({ok:true});
+  }
+  assert.equal(u.origin,"https://barham-ps.github.io");
+  assert.equal(options.method,"HEAD");
+  probes.push(u.pathname);
+  const type=u.pathname.endsWith(".css")?"text/css":u.pathname.endsWith(".js")?"application/javascript":"text/html";
+  return new Response(null,{status:200,headers:{"content-type":type}});
+ });
+ const env={ASSETS:{fetch:async request=>{assert.equal(new URL(request.url).pathname,"/");return new Response(null,{status:200,headers});}},
+  ABUSE_LIMIT:{limit:async({key})=>{keys.push(key);return {success:true};}},
+  ATOMIC_ALERT_LIMIT:{limit:async({key})=>{keys.push(key);return {success:true};}},
+  TELEGRAM_BOT_TOKEN:"12345678:private-test-token",TELEGRAM_CHAT_ID:"12345678"};
+ const scheduledTime=Date.parse("2026-12-04T16:00:00Z");
+ await guard.scheduled({cron:"different",scheduledTime},env,{});
+ assert.equal(messages.length,0);
+ await guard.scheduled({cron:"0 16 * * *",scheduledTime},env,{});
+ assert.equal(probes.length,16);
+ assert.equal(new Set(probes).size,16);
+ assert.equal(messages.length,1);
+ assert.match(messages[0].text,/التقرير الأمني اليومي/);
+ assert.match(messages[0].text,/اجتازت جميع البنود المفحوصة/);
+ assert.equal((messages[0].text.match(/— ✅ نجاح/g)||[]).length,33);
+ assert.match(messages[0].text,/الإجمالي: 33/);
+ assert.doesNotMatch(messages[0].text,/private-test-token|12345678/);
+ assert.ok(messages[0].text.length<4096);
+ assert.ok(keys.includes("daily-report-budget"));
+ assert.ok(!keys.includes("atomic-event-budget"));
+ assert.ok(!logs.some(x=>x[0]==="atomic_event"));
+ assert.ok(logs.some(x=>x[0]==="daily_notification_status"&&x[1]==="delivered"));
+ const pending=[];
+ const r=await guard.fetch(new Request("https://portal.invalid/__security/canary"),env,{waitUntil:p=>pending.push(p)});
+ await Promise.all(pending);
+ assert.equal(r.status,403);
+ assert.equal(messages.length,2);
+ assert.match(messages[1].text,/^ATOMIC-EDGE ALERT\nHONEYPOT_PATH_TRIGGERED\n\/__security\/canary\nUTC: .+\nTrace: [a-f0-9-]+$/);
+ assert.ok(keys.includes("atomic-event-budget"));
+ assert.ok(logs.some(x=>x[0]==="atomic_event"));
+ assert.ok(logs.some(x=>x[0]==="atomic_notification_status"&&x[1]==="delivered"));
+});
+
+test("daily report shows failures rather than hiding them; failed Telegram delivery fails the scheduled task",async(t)=>{
+ const messages=[];
+ t.mock.method(console,"info",()=>{});
+ t.mock.method(console,"warn",()=>{});
+ let rejectTelegram=false;
+ t.mock.method(globalThis,"fetch",async(url,options)=>{
+  if(new URL(url).hostname==="api.telegram.org"){
+   messages.push(JSON.parse(options.body).text);
+   return Response.json({ok:!rejectTelegram},{status:rejectTelegram?401:200});
+  }
+  return new Response(null,{status:503});
+ });
+ const env={ASSETS:{fetch:async()=>new Response(null,{status:503})},
+  ABUSE_LIMIT:{limit:async()=>({success:true})},ATOMIC_ALERT_LIMIT:{limit:async()=>({success:true})},
+  TELEGRAM_BOT_TOKEN:"12345678:private-test-token",TELEGRAM_CHAT_ID:"12345678"};
+ const controller={cron:"0 16 * * *",scheduledTime:Date.parse("2026-12-04T16:00:00Z")};
+ await guard.scheduled(controller,env,{});
+ assert.match(messages[0],/الموقع العام \/ الرئيسية — ❌ فشل/);
+ assert.match(messages[0],/سياسة المحتوى CSP — ❌ فشل/);
+ assert.match(messages[0],/النتيجة: ❌ فشل/);
+ assert.match(messages[0],/صدّ محاولة تجريبية \(داخلي\) — ✅ نجاح/);
+ rejectTelegram=true;
+ await assert.rejects(()=>guard.scheduled(controller,env,{}),/daily_report_delivery_failed/);
+});

@@ -61,3 +61,10 @@ Scope: owned GitHub Pages portal and separate Cloudflare Worker, with Supabase A
 - Do not impose three-second tarpits on production; promptly deny and rate-limit to conserve resources. Existing sensitive paths retain uniform 404; synthetic/new decoys return 403. Existing unauthorized methods remain 405 and CSP report POST remains supported.
 - Browser guard is defense-in-depth, not a proof of prevention: CSP applies before script execution, whereas MutationObserver runs afterward. Global prototype freezing, nonce generation without matching HTML, and forced top-window navigation would break or misrepresent the portal. Existing strict CSP and safer framing fallback retained.
 - Run `node scripts/atomic-verify.mjs` only after deployment; it performs three bounded requests against the owned Worker, never reads private bodies, and reports headers, synthetic canary and denial. Confirm delivery in the owner Telegram chat separately.
+
+### Daily Arabic operational report
+- Cloudflare Cron Trigger `0 16 * * *` (16:00 UTC; 18:00 Palestine winter time, 19:00 summer time).
+- Checks 11 public page URLs, 5 public asset URLs, the deployed Worker asset binding, security response headers, internal denial paths and rate-limit readiness. Fixed, read-only probes; no private data, accounts or arbitrary targets are scanned.
+- Synthetic internal guard probes do not emit incident messages. The existing immediate ATOMIC notification format and event rate-budget are unchanged; the daily report uses a distinct rate-limit key and log marker.
+- Reports show individual success/failure and an aggregate result in Arabic. A Telegram API acceptance is logged separately from the audit result. Failed delivery produces a failed scheduled invocation; no credentials, recipient IDs or response bodies are logged.
+- This is operational monitoring, not a comprehensive penetration test or proof that all vulnerabilities are absent.

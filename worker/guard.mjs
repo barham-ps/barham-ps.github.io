@@ -1,5 +1,6 @@
 // Defense in depth for all edge requests; retain static asset handler and existing controls.
 import {classifyAtomic,queueAtomicAlert} from "./atomic-edge.mjs";
+import {runScheduledDailyReport,DAILY_CRON} from "./daily-health.mjs";
 const SECRET_PATH = /^\/(?:\.git(?:\/|$)|\.github(?:\/|$)|\.env(?:[./]|$)|database(?:\/|$)|scripts(?:\/|$)|tests(?:\/|$)|supabase(?:\/|$)|worker(?:\/|$)|backups(?:\/|$)|compliance(?:\/|$)|isms(?:\/|$)|dist(?:\/|$)|node_modules(?:\/|$)|vendor(?:\/|$)|wp-admin(?:\/|$)|wp-login\.php(?:\/|$))/i;
 const DEVELOPMENT_FILE = /(?:^|\/)(?:_config\.yml|_headers|wrangler\.jsonc|vercel\.json|package(?:-lock)?\.json)(?:\/|$)|\.(?:sql|sh|py|cjs|mjs|ts|md|toml|ya?ml|bak|backup|old|dump)(?:\/|$)/i;
 const PUBLIC_DISCLOSURE = "/.well-known/security.txt";
@@ -84,8 +85,9 @@ async function receiveCspReport(request, env) {
   } catch { return blocked(400,"report-invalid"); }
 }
 
-export default {
-  async fetch(request, env, ctx) {
+// The notifier can be replaced only by our scheduled in-process probe. External HTTP
+// requests always use the original event notifier, regardless of headers or query params.
+async function handleRequest(request,env,ctx,notify=queueAtomicAlert){
     let path;
     try { path=pathOf(request.url); } catch { return blocked(400,"rejected"); }
     if (path === REPORT_PATH) return receiveCspReport(request,env);
@@ -99,7 +101,7 @@ export default {
         if (env.ABUSE_LIMIT && !(await env.ABUSE_LIMIT.limit({key:source})).success) return blocked(429,"limited");
       } catch {}
       if(atomic){
-        const trace=queueAtomicAlert(env,ctx,atomic);
+        const trace=notify(env,ctx,atomic);
         // Retain uniform 404 for sensitive decoys; explicit 403 for synthetic canary/new decoys.
         return blocked(sensitive(path)?404:403,sensitive(path)?"path-blocked":"atomic-blocked",trace);
       }
@@ -114,5 +116,13 @@ export default {
       return response;
     }
     catch { return blocked(503,"unavailable"); }
+}
+export default {
+  fetch(request,env,ctx){return handleRequest(request,env,ctx);},
+  async scheduled(controller,env,ctx){
+    if(controller.cron!==DAILY_CRON)return;
+    // No public endpoint, no attacker-supplied probe URL, no synthetic incident warning.
+    const probe=(request)=>handleRequest(request,env,undefined,()=>crypto.randomUUID());
+    await runScheduledDailyReport(env,probe,controller.scheduledTime);
   }
 };
