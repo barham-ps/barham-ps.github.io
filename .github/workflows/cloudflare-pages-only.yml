@@ -1,0 +1,82 @@
+name: Deploy isolated Cloudflare Pages release
+on:
+  push:
+    branches: [cloudflare-only]
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-pages-only-production
+  cancel-in-progress: false
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build and validate public assets
+        run: sh scripts/build-pages.sh
+      - name: Run regression tests
+        run: node --test tests/security.test.cjs tests/family-admin.test.cjs tests/upgrade.test.cjs tests/worker-guard.test.mjs tests/atomic.test.mjs
+      - name: Deploy only the existing Cloudflare Pages project
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -eu
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is not configured in GitHub Actions."
+            exit 1
+          fi
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            # Discover the account only when the scoped token can see exactly one.
+            # Never print API response bodies, account details, or the token.
+            CLOUDFLARE_ACCOUNT_ID=$(python3 - <<'PY'
+          import json, os, re, sys, urllib.request
+          try:
+              request = urllib.request.Request(
+                  "https://api.cloudflare.com/client/v4/accounts?per_page=5",
+                  headers={"Authorization": "Bearer " + os.environ["CLOUDFLARE_API_TOKEN"],
+                           "Accept": "application/json"})
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  data = json.load(response)
+              accounts = data.get("result")
+              if not data.get("success") or not isinstance(accounts, list) or len(accounts) != 1:
+                  raise ValueError("account is not uniquely discoverable")
+              if data.get("result_info", {}).get("total_count", 1) != 1:
+                  raise ValueError("account is not uniquely discoverable")
+              account_id = accounts[0].get("id", "")
+              if not re.fullmatch(r"[0-9a-fA-F]{32}", account_id):
+                  raise ValueError("unexpected account identifier")
+              print(account_id)
+          except Exception:
+              print("::error::Cannot discover exactly one authorized Cloudflare account. Configure CLOUDFLARE_ACCOUNT_ID as a GitHub Actions secret.", file=sys.stderr)
+              sys.exit(1)
+          PY
+            )
+            echo "::add-mask::$CLOUDFLARE_ACCOUNT_ID"
+            export CLOUDFLARE_ACCOUNT_ID
+          fi
+          mkdir -p "$RUNNER_TEMP/cloudflare-pages"
+          cp -a dist/. "$RUNNER_TEMP/cloudflare-pages/"
+          cd "$RUNNER_TEMP/cloudflare-pages"
+          npx --yes wrangler@4.168.0 pages deploy . --project-name barham-ps --branch main
+      - name: Verify public Pages release
+        run: |
+          python3 - <<'PY'
+          import urllib.request, time
+          url = "https://barham-ps.pages.dev/"
+          marker = b'data-cloudflare-release="cf-services-2026-12-04"'
+          for attempt in range(8):
+              try:
+                  req = urllib.request.Request(url, headers={"Cache-Control":"no-cache", "User-Agent":"PortalReleaseMonitor/1.0"})
+                  with urllib.request.urlopen(req, timeout=20) as r:
+                      assert marker in r.read()
+                  print("Cloudflare Pages production marker verified")
+                  break
+              except Exception:
+                  if attempt == 7:
+                      raise
+                  time.sleep(15)
+          PY

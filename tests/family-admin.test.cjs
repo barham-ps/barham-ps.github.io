@@ -17,7 +17,7 @@ test('both administration URLs expose the current registry and omit code managem
 
 function setup(admin=true){
   const elements=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,{
-    hidden:true,checked:false,textContent:'',value:'',reset(){},scrollIntoView(){},classList:{toggle(){}},
+    hidden:true,checked:false,textContent:'',value:'',setAttribute(){},reset(){},scrollIntoView(){},classList:{toggle(){}},
     querySelectorAll(){return[]},append(){},replaceChildren(){this.rows=[]},
     insertRow(){const row=[];this.rows.push(row);return{insertCell(){const c={append(){}};row.push(c);return c;}}}
   }]));
@@ -61,8 +61,13 @@ test('admin shows current totals, saves current settings, closes service and dow
   assert.equal(prints(),0);assert.match(downloads[0],/\.pdf$/);assert.equal(pdfRows()[0][2],'001230123');assert.equal(pdfRows()[0][3],'0590004567');
   assert.ok(calls.some(([n,a])=>n==='family_identity_admin_private_report'&&a.p_confirm===true&&a.p_kind==='pdf'));
   await e.get('load-detail').onclick();await tick();
+  assert.equal(e.get('detail-rows').rows[0][2].textContent,'•••••0123');
+  assert.equal(e.get('detail-rows').rows[0][3].textContent,'•••••4567');
+  await e.get('toggle-identifiers').onclick();
   assert.equal(e.get('detail-rows').rows[0][2].textContent,'001230123');
   assert.equal(e.get('detail-rows').rows[0][3].textContent,'0590004567');
+  await e.get('toggle-identifiers').onclick();
+  assert.equal(e.get('detail-rows').rows[0][2].textContent,'•••••0123');
   assert.equal(e.get('detail-rows').rows.length,7);
   assert.equal(e.get('details').hidden,false);
   assert.equal(e.get('report-certification').hidden,false);
