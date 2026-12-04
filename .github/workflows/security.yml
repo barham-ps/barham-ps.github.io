@@ -22,6 +22,8 @@ jobs:
       - name: Validate portal JavaScript and security policy
         run: |
           node --check portal.js
+          node --check atomic-guard.js
+          node --test tests/atomic.test.mjs
           node --check runtime.js
           node --check genealogy/tree.js
           node --check genealogy/explorer.js

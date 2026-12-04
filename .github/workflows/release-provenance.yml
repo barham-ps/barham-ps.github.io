@@ -27,16 +27,24 @@ jobs:
           sh scripts/build-pages.sh
           tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf "$RUNNER_TEMP/portal-second.tar" -C dist .
           cmp "$RUNNER_TEMP/portal.tar" "$RUNNER_TEMP/portal-second.tar"
+          python3 scripts/release_inventory.py dist > "$RUNNER_TEMP/SHA256SUMS"
+          (cd dist && sha256sum -c "$RUNNER_TEMP/SHA256SUMS")
           sha256sum "$RUNNER_TEMP/portal.tar"
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
-          subject-path: ${{ runner.temp }}/portal.tar
+          subject-path: |
+            ${{ runner.temp }}/portal.tar
+            ${{ runner.temp }}/SHA256SUMS
       - name: Verify signed build provenance
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh attestation verify "$RUNNER_TEMP/portal.tar" --repo "$GITHUB_REPOSITORY" --source-ref refs/heads/main
+        run: |
+          gh attestation verify "$RUNNER_TEMP/portal.tar" --repo "$GITHUB_REPOSITORY" --source-ref refs/heads/main
+          gh attestation verify "$RUNNER_TEMP/SHA256SUMS" --repo "$GITHUB_REPOSITORY" --source-ref refs/heads/main
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: verified-public-release
-          path: ${{ runner.temp }}/portal.tar
+          path: |
+            ${{ runner.temp }}/portal.tar
+            ${{ runner.temp }}/SHA256SUMS
           retention-days: 30

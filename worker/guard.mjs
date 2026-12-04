@@ -1,9 +1,10 @@
-// Defense in depth for sensitive and unmatched routes. Public assets remain asset-first.
+// Defense in depth for all edge requests; retain static asset handler and existing controls.
+import {classifyAtomic,queueAtomicAlert} from "./atomic-edge.mjs";
 const SECRET_PATH = /^\/(?:\.git(?:\/|$)|\.github(?:\/|$)|\.env(?:[./]|$)|database(?:\/|$)|scripts(?:\/|$)|tests(?:\/|$)|supabase(?:\/|$)|worker(?:\/|$)|backups(?:\/|$)|compliance(?:\/|$)|isms(?:\/|$)|dist(?:\/|$)|node_modules(?:\/|$)|vendor(?:\/|$)|wp-admin(?:\/|$)|wp-login\.php(?:\/|$))/i;
 const DEVELOPMENT_FILE = /(?:^|\/)(?:_config\.yml|_headers|wrangler\.jsonc|vercel\.json|package(?:-lock)?\.json)(?:\/|$)|\.(?:sql|sh|py|cjs|mjs|ts|md|toml|ya?ml|bak|backup|old|dump)(?:\/|$)/i;
 const PUBLIC_DISCLOSURE = "/.well-known/security.txt";
 
-function blocked(status, label) {
+function blocked(status, label, atomicTrace) {
   const headers = new Headers({
     "Cache-Control":"no-store",
     "X-Content-Type-Options":"nosniff",
@@ -11,8 +12,10 @@ function blocked(status, label) {
     "Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "Referrer-Policy":"no-referrer",
     "Strict-Transport-Security":"max-age=31536000",
-    "X-Family-Guard":label
+    "X-Family-Guard":label,
+    "X-Atomic-Shield":atomicTrace?"ENGAGED":"ACTIVE"
   });
+  if(atomicTrace)headers.set("X-Atomic-Trace",atomicTrace);
   if (status === 405) headers.set("Allow",label==="report-method"?"POST":"GET, HEAD");
   if (status === 429 || status === 503) headers.set("Retry-After","60");
   return new Response(null,{status,headers});
@@ -82,21 +85,34 @@ async function receiveCspReport(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     let path;
     try { path=pathOf(request.url); } catch { return blocked(400,"rejected"); }
     if (path === REPORT_PATH) return receiveCspReport(request,env);
     if (!["GET","HEAD"].includes(request.method)) return blocked(405,"method-blocked");
     if (path === "/security-firewall-check") return blocked(204,"active");
-    if (sensitive(path)) {
+    const atomic=classifyAtomic(path,request.headers.get("User-Agent"));
+    if (sensitive(path)||atomic) {
       // Per-location rate limiter. A missing or failed limiter never opens a protected path.
       try {
         const source=request.headers.get("CF-Connecting-IP") || "missing-edge-source";
         if (env.ABUSE_LIMIT && !(await env.ABUSE_LIMIT.limit({key:source})).success) return blocked(429,"limited");
       } catch {}
+      if(atomic){
+        const trace=queueAtomicAlert(env,ctx,atomic);
+        // Retain uniform 404 for sensitive decoys; explicit 403 for synthetic canary/new decoys.
+        return blocked(sensitive(path)?404:403,sensitive(path)?"path-blocked":"atomic-blocked",trace);
+      }
       return blocked(404,"path-blocked");
     }
-    try { return await env.ASSETS.fetch(request); }
+    try {
+      const original=await env.ASSETS.fetch(request);
+      const response=new Response(original.body,original);
+      response.headers.set("X-Atomic-Shield","ACTIVE");
+      response.headers.delete("X-Powered-By");
+      response.headers.delete("Server");
+      return response;
+    }
     catch { return blocked(503,"unavailable"); }
   }
 };
