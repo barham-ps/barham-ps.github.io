@@ -17,7 +17,7 @@ test("ATOMIC decoys match exact path boundaries and scanner tokens",()=>{
 test("Telegram is disabled unless secrets and rate binding are ready; payload is fixed",async()=>{
  const event={reason:"HONEYPOT_PATH_TRIGGERED",category:"/__security/canary",time:"2026-12-04T00:00:00Z",trace:"example"};
  let sent=0;
- const fetcher=async(url,options)=>{sent++;assert.equal(new URL(url).hostname,"api.telegram.org");assert.equal(options.redirect,"error");const data=JSON.parse(options.body);assert.equal(data.chat_id,"12345678");assert.match(data.text,/HONEYPOT_PATH_TRIGGERED/);assert.doesNotMatch(data.text,/example-ip|example-agent|private-query/);return Response.json({ok:true});};
+ const fetcher=async(url,options)=>{sent++;assert.equal(new URL(url).hostname,"api.telegram.org");assert.equal(options.redirect,"manual");const data=JSON.parse(options.body);assert.equal(data.chat_id,"12345678");assert.match(data.text,/HONEYPOT_PATH_TRIGGERED/);assert.doesNotMatch(data.text,/example-ip|example-agent|private-query/);return Response.json({ok:true});};
  assert.equal(await deliverAtomicAlert({},event,fetcher),"unconfigured");
  const env={TELEGRAM_BOT_TOKEN:"12345678:test-token",TELEGRAM_CHAT_ID:"12345678",ATOMIC_ALERT_LIMIT:{limit:async()=>({success:false})}};
  assert.equal(await deliverAtomicAlert(env,event,fetcher),"throttled");
@@ -46,6 +46,7 @@ test("Telegram diagnostics distinguish configuration, rejected recipient and del
  await attempt({},Response.json({ok:false,description:"Forbidden: bot can't initiate conversation with a user"},{status:403}),"start_required","failed",403);
  await attempt({},new Error("private-test-token"),"transport_error");
  await attempt({},new Response("not JSON",{status:200}),"invalid_response","failed",200);
+ await attempt({},Response.redirect("https://other.invalid/",302),"telegram_redirect_rejected","failed",302);
  await attempt({TELEGRAM_BOT_TOKEN:"  "+env.TELEGRAM_BOT_TOKEN+"  ",TELEGRAM_CHAT_ID:"  "+env.TELEGRAM_CHAT_ID+" "},Response.json({ok:true}),"telegram_accepted","delivered",200);
  assert.doesNotMatch(JSON.stringify([...warn.mock.calls,...info.mock.calls].map(c=>c.arguments)),/private-test-token|do-not-log|12345678|Unauthorized/);
 });

@@ -53,8 +53,10 @@ export async function deliverAtomicAlert(env, event, fetcher=fetch) {
     const text=["ATOMIC-EDGE ALERT",event.reason,event.category,
       "UTC: "+event.time,"Trace: "+event.trace].join("\n");
     const url="https://api.telegram.org/bot"+token+"/sendMessage";
-    const response=await fetcher(url,{method:"POST",redirect:"error",signal:controller.signal,
+    // Manual mode works on this Worker compatibility date and never follows redirects.
+    const response=await fetcher(url,{method:"POST",redirect:"manual",signal:controller.signal,
       headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:chatId,text,disable_web_page_preview:true})});
+    if(response.status>=300&&response.status<400)return alertOutcome(event,"failed","telegram_redirect_rejected",response.status);
     const result=await response.json().catch(()=>null);
     if(!response.ok||result?.ok===false)return alertOutcome(event,"failed",telegramErrorCode(response.status,result),response.status);
     if(result?.ok!==true)return alertOutcome(event,"failed","invalid_response",response.status);
