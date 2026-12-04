@@ -104,6 +104,8 @@ jobs:
           test "$(openssl dgst -sha384 -binary "$work/qrcode.js" | openssl base64 -A)" = '3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU'
           node --check "$work/supabase.js"
           node --check "$work/qrcode.js"
+          cmp "$work/supabase.js" lib/supabase-2.119.2.js
+          cmp "$work/qrcode.js" lib/qrcode-1.0.0.min.js
           cd "$work"
           package=$(npm pack --ignore-scripts --silent @supabase/supabase-js@2.119.2)
           tar -xOf "$package" package/dist/umd/supabase.js > registry-sdk.js

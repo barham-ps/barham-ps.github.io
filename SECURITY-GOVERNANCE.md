@@ -21,3 +21,6 @@ Do not publish personal data, secrets, incident details or backup locations in t
 - CSP reporting: keep enforcement intact. Use a same-origin collector with strict size/rate limits, no raw request persistence, allowlisted directive names and aggregate counters. Do not enable reporting before collector deployment and abuse/privacy tests.
 - Incident: isolate affected component, revoke affected credentials, preserve evidence privately, restore verified release, assess notification obligations and document lessons.
 - Owner review monthly: record evidence, dates, gaps, owners and remediation privately. No certification claim without independent assessment.
+
+## Defensive control review (2026-12-04)
+See compliance/DEFENSIVE-40-REVIEW.md for the full numbered implementation and provider-verification matrix. The CSP collector is a Cloudflare-only bounded receiver; Trusted Types remains report-only. Verify live reporting and alert routing separately.

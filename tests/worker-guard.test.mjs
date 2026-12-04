@@ -59,3 +59,25 @@ test('asset binding failures return a non-cacheable generic response',async()=>{
  assert.equal(r.headers.get('Cache-Control'),'no-store');
  assert.equal(r.headers.get('Retry-After'),'60');
 });
+
+test('CSP collector bounds and sanitizes untrusted reports',async()=>{
+ const x=setup();
+ const send=(body,headers={})=>guard.fetch(new Request('https://portal.invalid/__security/csp',{
+   method:'POST',headers:{'Content-Type':'application/csp-report','CF-Connecting-IP':'192.0.2.1',...headers},body}),x.env);
+ const report=JSON.stringify({'csp-report':{'effective-directive':'script-src','document-uri':'https://private.invalid/secret','script-sample':'private'}});
+ assert.equal((await send(report)).status,204);
+ assert.equal((await send(report,{'Origin':'https://other.invalid'})).status,403);
+ assert.equal((await send(report,{'Content-Type':'text/plain'})).status,415);
+ assert.equal((await send('x'.repeat(8193))).status,413);
+ assert.equal((await send('{"csp-report":{"effective-directive":"unknown"}}')).status,400);
+ assert.equal((await send('bad json')).status,400);
+ assert.equal((await x.probe('/__security/csp')).headers.get('Allow'),'POST');
+ assert.ok(!x.calls.some(y=>y[0]==='asset'));
+});
+test('CSP report collector fails closed if rate limiter is missing or exhausted',async()=>{
+ const x=setup(false);
+ const req=()=>new Request('https://portal.invalid/__security/csp',{method:'POST',headers:{'Content-Type':'application/csp-report'},body:'{}'});
+ assert.equal((await guard.fetch(req(),x.env)).status,429);
+ delete x.env.ABUSE_LIMIT;
+ assert.equal((await guard.fetch(req(),x.env)).status,503);
+});

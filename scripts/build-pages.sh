@@ -5,6 +5,8 @@ mkdir -p dist
 python3 scripts/validate_public_build.py --allow-incomplete dist
 cp index.html portal.js runtime.js footer.js portal.css icon.svg app-icon-192.png app-icon-512.png favicon.png barham-emblem.webp manifest.webmanifest sw.js security-config.js captcha.js _headers dist/
 cp robots.txt sitemap.xml public.css 404.html route-entry.js dist/
+mkdir -p dist/lib
+cp lib/supabase-2.119.2.js lib/qrcode-1.0.0.min.js lib/*-LICENSE.txt dist/lib/
 mkdir -p dist/fonts
 cp fonts/royal.css fonts/*.woff2 fonts/*OFL.txt dist/fonts/
 for page in about history membership en en/history en/membership news verify; do

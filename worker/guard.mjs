@@ -13,7 +13,7 @@ function blocked(status, label) {
     "Strict-Transport-Security":"max-age=31536000",
     "X-Family-Guard":label
   });
-  if (status === 405) headers.set("Allow","GET, HEAD");
+  if (status === 405) headers.set("Allow",label==="report-method"?"POST":"GET, HEAD");
   if (status === 429 || status === 503) headers.set("Retry-After","60");
   return new Response(null,{status,headers});
 }
@@ -42,10 +42,50 @@ function sensitive(path) {
     path.split("/").some(part => part.startsWith("."));
 }
 
+
+// The browser report is untrusted and can contain personal URLs or script samples.
+// Accept only a small bounded body; emit a fixed event + allowlisted directive, never the body.
+const REPORT_PATH = "/__security/csp";
+const REPORT_DIRECTIVES = new Set(["default-src","script-src","script-src-elem","script-src-attr",
+  "style-src","style-src-elem","style-src-attr","img-src","connect-src","font-src","frame-src",
+  "frame-ancestors","object-src","base-uri","form-action","worker-src","manifest-src",
+  "trusted-types","require-trusted-types-for"]);
+async function receiveCspReport(request, env) {
+  if (request.method !== "POST") return blocked(405,"report-method");
+  const type=(request.headers.get("Content-Type")||"").split(";")[0].trim().toLowerCase();
+  if (type!=="application/csp-report") return blocked(415,"report-type");
+  const origin=request.headers.get("Origin");
+  if (origin && origin!==new URL(request.url).origin) return blocked(403,"report-origin");
+  try {
+    if (!env.ABUSE_LIMIT) return blocked(503,"report-unavailable");
+    const source=request.headers.get("CF-Connecting-IP") || "missing-edge-source";
+    if (!(await env.ABUSE_LIMIT.limit({key:"csp:"+source})).success) return blocked(429,"report-limited");
+    const max=8192;
+    if (Number(request.headers.get("Content-Length"))>max) return blocked(413,"report-size");
+    if (!request.body) return blocked(400,"report-invalid");
+    const reader=request.body.getReader();
+    const decoder=new TextDecoder();let count=0,raw="";
+    for (;;) {
+      const {value,done}=await reader.read();
+      if (done) break;
+      count+=value.byteLength;
+      if (count>max) { await reader.cancel(); return blocked(413,"report-size"); }
+      raw+=decoder.decode(value,{stream:true});
+    }
+    raw+=decoder.decode();
+    const report=JSON.parse(raw)?.["csp-report"];
+    const directive=report?.["effective-directive"];
+    if (!REPORT_DIRECTIVES.has(directive)) return blocked(400,"report-invalid");
+    console.info("portal_csp_violation",directive,report.disposition==="report"?"report-only":"enforced");
+    return blocked(204,"report-received");
+  } catch { return blocked(400,"report-invalid"); }
+}
+
 export default {
   async fetch(request, env) {
     let path;
     try { path=pathOf(request.url); } catch { return blocked(400,"rejected"); }
+    if (path === REPORT_PATH) return receiveCspReport(request,env);
     if (!["GET","HEAD"].includes(request.method)) return blocked(405,"method-blocked");
     if (path === "/security-firewall-check") return blocked(204,"active");
     if (sensitive(path)) {
