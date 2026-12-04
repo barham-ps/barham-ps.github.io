@@ -1,11 +1,13 @@
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js https://challenges.cloudflare.com https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline' https://hcaptcha.com https://*.hcaptcha.com; font-src 'self'; img-src 'self' data: blob: https://vfxxghfmkmgdqrczeowx.supabase.co; connect-src 'self' https://challenges.cloudflare.com https://api.pwnedpasswords.com https://api.github.com https://vfxxghfmkmgdqrczeowx.supabase.co wss://vfxxghfmkmgdqrczeowx.supabase.co https://hcaptcha.com https://*.hcaptcha.com; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self'; frame-src https://challenges.cloudflare.com https://hcaptcha.com https://*.hcaptcha.com; manifest-src 'self'; upgrade-insecure-requests; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline' https://hcaptcha.com https://*.hcaptcha.com; font-src 'self'; img-src 'self' data: blob: https://vfxxghfmkmgdqrczeowx.supabase.co; connect-src 'self' https://challenges.cloudflare.com https://api.pwnedpasswords.com https://api.github.com https://vfxxghfmkmgdqrczeowx.supabase.co wss://vfxxghfmkmgdqrczeowx.supabase.co https://hcaptcha.com https://*.hcaptcha.com; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self'; frame-src https://challenges.cloudflare.com https://hcaptcha.com https://*.hcaptcha.com; manifest-src 'self'; upgrade-insecure-requests; frame-ancestors 'none'; report-uri /__security/csp
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), publickey-credentials-get=(self), publickey-credentials-create=(self), payment=(), usb=(), serial=(), hid=(), display-capture=(), accelerometer=(), gyroscope=(), magnetometer=()
   Strict-Transport-Security: max-age=31536000
   Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Content-Security-Policy-Report-Only: require-trusted-types-for 'script'; report-uri /__security/csp
 /index.html
   Cache-Control: no-store
 /

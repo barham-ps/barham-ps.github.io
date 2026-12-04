@@ -16,6 +16,7 @@
       "/wp-admin/*",
       "/wp-login.php",
       "/security-firewall-check",
+      "/__security/csp",
       "/tests",
       "/tests/*",
       "/compliance",

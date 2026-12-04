@@ -34,6 +34,7 @@ on:
       - 'martyrs/**'
       - 'trust/**'
       - 'fonts/**'
+      - 'lib/**'
       - 'families/**'
 permissions:
   contents: read

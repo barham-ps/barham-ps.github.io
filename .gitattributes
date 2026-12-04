@@ -1,0 +1,2 @@
+# Preserve exact upstream browser dependency bytes for SRI.
+lib/*.js -text

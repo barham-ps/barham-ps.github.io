@@ -111,7 +111,7 @@ test('CAPTCHA disabled fixture and active Turnstile token lifecycle', async () =
 });
 
 test('pinned external libraries carry SRI and anonymous CORS', () => {
-  assert.match(html, /supabase-js@2\.119\.2\/dist\/umd\/supabase\.js" integrity="sha384-[A-Za-z0-9+/]{64}" crossorigin="anonymous"/);
+  assert.match(html, /lib\/supabase-2\.119\.2\.js" integrity="sha384-[A-Za-z0-9+/]{64}" crossorigin="anonymous"/);
   assert.match(js, /script\.integrity = 'sha384-[A-Za-z0-9+/]{64}'/);
   assert.match(js, /script\.crossOrigin = 'anonymous'/);
 });
@@ -824,4 +824,18 @@ test('static routing only forwards known same-origin paths and UUID fragments',(
   assert.equal(route('/other/'),undefined);
   assert.equal(route('/news/../../admin'),undefined);
   assert.equal(route('//evil.invalid'),undefined);
+});
+
+test('local browser dependencies retain pinned SHA-384 and all HTML uses local scripts',()=>{
+ const crypto=require('node:crypto');
+ for(const [name,hash] of [
+  ['supabase-2.119.2.js','A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ'],
+  ['qrcode-1.0.0.min.js','3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU']
+ ])assert.equal(crypto.createHash('sha384').update(fs.readFileSync('lib/'+name)).digest('base64'),hash);
+ for(const file of ['index.html','martyrs/index.html','families/index.html','families/admin/index.html','families/admin/identity.html']){
+  const source=fs.readFileSync(file,'utf8');
+  assert.match(source,/lib\/supabase-2\.119\.2\.js" integrity="sha384-/);
+  assert.doesNotMatch(source,/cdn\.jsdelivr\.net\/npm/);
+ }
+ assert.match(fs.readFileSync('_headers','utf8'),/report-uri \/__security\/csp/);
 });
