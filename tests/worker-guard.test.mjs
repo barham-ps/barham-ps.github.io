@@ -48,7 +48,7 @@ test('ambiguous or malformed paths fail closed without contacting the asset bind
  const x=setup();
  for(const path of ['/%ZZ','/%00','/%2525252525252eenv','/'+ 'a'.repeat(4096)]) {
   const r=await x.probe(path);assert.equal(r.status,400,path.slice(0,30));
-  assert.equal(r.headers.get('Strict-Transport-Security'),'max-age=31536000');
+  assert.equal(r.headers.get('Strict-Transport-Security'),'max-age=31536000; includeSubDomains; preload');
  }
  assert.equal(x.calls.length,0);
 });

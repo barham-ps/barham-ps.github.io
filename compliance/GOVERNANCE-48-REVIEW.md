@@ -64,7 +64,7 @@ Scope: owned GitHub Pages portal and separate Cloudflare Worker, with Supabase A
 
 ### Daily Arabic operational report
 - Cloudflare Cron Trigger `0 16 * * *` (16:00 UTC; 18:00 Palestine winter time, 19:00 summer time).
-- Checks 11 public page URLs, 5 public asset URLs, the deployed Worker asset binding, security response headers, internal denial paths and rate-limit readiness. Fixed, read-only probes; no private data, accounts or arbitrary targets are scanned.
+- Checks 11 public page URLs, 5 public asset URLs, the Cloudflare Pages mirror and its response headers, the deployed Worker asset binding, security response headers, internal denial paths and rate-limit readiness. Fixed, read-only probes; no private data, accounts or arbitrary targets are scanned.
 - Synthetic internal guard probes do not emit incident messages. The existing immediate ATOMIC notification format and event rate-budget are unchanged; the daily report uses a distinct rate-limit key and log marker.
 - Reports show individual success/failure and an aggregate result in Arabic. A Telegram API acceptance is logged separately from the audit result. Failed delivery produces a failed scheduled invocation; no credentials, recipient IDs or response bodies are logged.
 - This is operational monitoring, not a comprehensive penetration test or proof that all vulnerabilities are absent.

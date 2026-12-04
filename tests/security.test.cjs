@@ -347,11 +347,40 @@ test('request attachments are private, immutable and tied to a saved request',()
  assert.doesNotMatch(sql,/for update to authenticated/i);
  const helpers=js.slice(js.indexOf("const requestFilesBucket="),js.indexOf('async function loadHub'));
  assert.match(helpers,/upsert:false/);
- assert.match(helpers,/\.download\(uid\+'\/'\+row\.id\)/);
- assert.doesNotMatch(helpers,/getPublicUrl|createSignedUrl/);
+ assert.match(helpers,/downloadPrivateAttachment\(requestFilesBucket,uid\+'\/'\+row\.id\)/);
+ assert.doesNotMatch(helpers,/getPublicUrl/);
  const req=js.slice(js.indexOf("var req = section(work, 'الطلبات والمساهمات والشكاوى')"),js.indexOf('decorateHub(app,work);'));
  assert.ok(req.indexOf('const created=ok(await client()')<req.indexOf('await uploadRequestFile(created,uid,file)'));
  assert.match(req,/دون إعادة إرسال الطلب/);
+});
+
+test('private downloads use a 60-second authorized signed URL with exact origin and no persistence',async()=>{
+ const source=js.slice(js.indexOf('async function downloadPrivateAttachment'),js.indexOf('function fileExtension'));
+ const fn=vm.runInNewContext(source+';downloadPrivateAttachment',{URL});
+ const valid='https://vfxxghfmkmgdqrczeowx.supabase.co/storage/v1/object/sign/family-request-files/test?token=synthetic';
+ let signedRequests=0,fetches=0;
+ const store={from(bucket){assert.equal(bucket,'family-request-files');return {async createSignedUrl(path,ttl,opts){signedRequests++;assert.equal(path,'member/request');assert.equal(ttl,60);assert.equal(opts.download,true);return {data:{signedUrl:valid}};}};}};
+ const blob=await fn('family-request-files','member/request',store,async(url,opts)=>{
+  fetches++;assert.equal(url,valid);assert.equal(opts.redirect,'error');assert.equal(opts.cache,'no-store');assert.equal(opts.credentials,'omit');assert.equal(opts.referrerPolicy,'no-referrer');
+  return new Response('test',{headers:{'content-type':'application/pdf'}});
+ });
+ assert.equal(blob.size,4);assert.equal(signedRequests,1);assert.equal(fetches,1);
+ await assert.rejects(()=>fn('family-public-content','member/request',store,()=>{throw Error('unexpected fetch');}));
+ const unsafe={from:()=>({createSignedUrl:async()=>({data:{signedUrl:'https://other.invalid/storage/v1/object/sign/test?token=synthetic'}})})};
+ await assert.rejects(()=>fn('family-request-files','member/request',unsafe,()=>{throw Error('unexpected fetch');}),/File unavailable/);
+ assert.match(js,/downloadPrivateAttachment\('family-archive',x\.attachment_path\)/);
+ assert.doesNotMatch(source,/localStorage|sessionStorage|console\.|getPublicUrl/);
+});
+test('Cloudflare Pages mirrors the primary site without an artificial ATOMIC header',()=>{
+ const headers=fs.readFileSync('_headers','utf8');
+ assert.match(headers,/Strict-Transport-Security: max-age=31536000; includeSubDomains; preload/);
+ assert.match(headers,/Referrer-Policy: no-referrer/);
+ assert.doesNotMatch(headers,/X-Atomic-Shield:/i);
+ assert.match(html,/<link rel="canonical" href="https:\/\/barham-ps\.github\.io\/"/);
+ assert.match(html,/رقم إصدار السياسة:.*2026-11-26.*datetime="2026-12-04"/);
+ const edge=fs.readFileSync('supabase/functions/scan-request-attachment/index.ts','utf8');
+ for(const origin of ['https://barham-ps.github.io','https://barham-ps-github-io.m0had-b0rh0m.workers.dev','https://barham-ps.pages.dev'])assert.ok(edge.includes('"'+origin+'"'));
+ assert.doesNotMatch(edge,/Access-Control-Allow-Origin"\]\s*=\s*"\*"/);
 });
 
 test('private member directory uses admin-gated paged RPC and contains requested fields',()=>{
