@@ -431,7 +431,7 @@
   var adminDirectory=make('div',admin);adminDirectory.className='card member-directory';adminDirectory.hidden=true;
   var directoryEpoch=0;
   var adminReports=make('div',admin);adminReports.className='card';adminReports.hidden=true;
-  var adminIntro=make('p',admin,'اختر المهمة التي تريد إنجازها، أو ابحث عن القسم مباشرة.');adminIntro.className='admin-guide';adminIntro.hidden=true;
+  var adminIntro=make('p',admin,'مركز الإدارة الرسمي للبوابة المعتمدة من آل برهم. اختر المهمة أو ابحث عن القسم مباشرة. استخدم الصلاحيات الممنوحة لك فقط، وحافظ على سرية السجلات والوثائق والتقارير المصدّرة.');adminIntro.className='admin-guide';adminIntro.hidden=true;
   admin.insertBefore(adminIntro,adminNavigation);admin.insertBefore(adminMsg,adminIntro);adminMsg.className='admin-status';
 
   var cms = make('div', admin); cms.className='card'; cms.hidden=true;

@@ -19,9 +19,20 @@
     <div class="public-actions"><a class="action" href="../#privacy">سياسة الخصوصية وحقوقك</a><a class="secondary-action" href="../#contact">التواصل الآمن مع الإدارة</a></div>
   </div>
   <nav class="trust-nav" aria-label="أقسام مركز الثقة">
-    <a href="#protections">تقنيات الحماية</a><a href="#evidence">أدلة التحقق</a><a href="#standards">المعايير العالمية</a><a href="#roadmap">التحسين المستمر</a><a href="#report">الإبلاغ المسؤول</a>
+    <a href="#hosting">المنصة الرسمية والاستضافة</a><a href="#protections">تقنيات الحماية</a><a href="#evidence">أدلة التحقق</a><a href="#standards">المعايير العالمية</a><a href="#roadmap">التحسين المستمر</a><a href="#report">الإبلاغ المسؤول</a>
   </nav>
 
+  <section id="hosting" class="trust-section" aria-labelledby="hosting-heading">
+    <span class="public-kicker">الهوية المؤسسية · Official Digital Portal</span>
+    <h2 id="hosting-heading">الموقع الرسمي المعتمد للعائلة وبنيته التشغيلية</h2>
+    <p>تمثل البوابة المرجع الإلكتروني الرسمي الذي تعتمده إدارة آل برهم لخدماتها الرقمية. تتولى الإدارة مراجعة العضويات والمحتوى والطلبات والوثائق، وتحديد الصلاحيات ومتابعة حقوق الخصوصية.</p>
+    <div class="trust-grid">
+      <section class="trust-control"><span class="trust-label">الاستضافة الرئيسية والمرجع الرسمي</span><h3>GitHub Pages</h3><p><a href="https://barham-ps.github.io/">barham-ps.github.io</a> هو العنوان الأساسي المعتمد للبوابة، ومرجع الروابط الرسمية والشهادات والفهرسة. تُدار الشفرة والإصدارات عبر GitHub، وتُراجع بواسطة فحوص GitHub Actions.</p></section>
+      <section class="trust-control"><span class="trust-label">نسخة نشر إضافية</span><h3>Cloudflare Pages</h3><p><a href="https://barham-ps.pages.dev/">barham-ps.pages.dev</a> نسخة إضافية من المصدر نفسه، وليست بديلًا عن المرجع الرئيسي. تضيف ترويسات HTTP الأمنية المهيأة لها. لا يمر اتصال GitHub Pages تلقائيًا عبر هذه الطبقة.</p></section>
+      <section class="trust-control"><span class="trust-label">الخدمات الخلفية</span><h3>Supabase · PostgreSQL</h3><p>تتولى المصادقة وقاعدة البيانات والتخزين الخاص وسياسات الوصول. لا تُنشر سجلات الأعضاء الخاصة مع ملفات الواجهة العامة.</p></section>
+      <section class="trust-control"><span class="trust-label">المراقبة والاستجابة</span><h3>Cloudflare Workers · ATOMIC / AEGIS</h3><p>يضم المشروع مسار Worker مستقل لضوابط حركة الطلبات والتقارير الأمنية، ومجموعة AEGIS للفحوص الآلية وسلامة الإصدار. لا يعني ذلك أن Worker يحمي طلبات النطاقين الآخرين مباشرة.</p></section>
+    </div>
+  </section>
   <section id="protections" class="trust-section" aria-labelledby="protections-heading">
     <span class="public-kicker">دفاع متعدد الطبقات · Defense in Depth</span>
     <h2 id="protections-heading">تقنيات الأمن الحديثة لدينا</h2>
@@ -31,10 +42,14 @@
       <section class="trust-control"><span class="trust-label">حماية الهوية</span><h3>MFA · TOTP</h3><p>مصادقة متعددة العوامل للعمليات الإدارية المقيّدة، وحاجز التحقق للعضو الذي فعّلها عند الوصول للخدمات الخاصة المشمولة. تُراجع الجلسة وهوية الحساب من جهة الخادم.</p></section>
       <section class="trust-control"><span class="trust-label">عزل البيانات</span><h3>RLS · Least Privilege</h3><p>سياسات على مستوى صفوف قاعدة البيانات، وفصل دور العضو عن الإدارة، وتقييد المراسلات والسجلات الخاصة بحسب مالك السجل والصلاحية؛ لا نعتمد على إخفاء الأزرار وحده.</p><a href="https://supabase.com/docs/guides/database/postgres/row-level-security" target="_blank" rel="noopener noreferrer">عن تقنية RLS</a></section>
       <section class="trust-control"><span class="trust-label">حماية المستندات</span><h3>Private Storage · Signed URLs</h3><p>تخزين غير عام للملفات وروابط تنزيل موقّعة للمرفقات الخاصة صالحة لمدة ٦٠ ثانية، بعد تحقق صلاحية المستخدم. تخضع مرفقات الطلبات للحجر قبل السماح بتنزيلها؛ تحقق عمل محرك الفحص الفعلي جزء من المتابعة التشغيلية.</p></section>
-      <section class="trust-control"><span class="trust-label">مكافحة الإساءة</span><h3>Cloudflare Turnstile · Rate Limits</h3><p>حماية من الطلبات الآلية في مسارات المصادقة وتقييد بعض الطلبات المفرطة. تعمل نسخة Cloudflare بضوابط اعتراض إضافية وترويسات أمان؛ لا تعادل هذه الضوابط ضمان وجود جدار WAF مُدار شامل لكل النطاقات.</p><a href="https://developers.cloudflare.com/turnstile/" target="_blank" rel="noopener noreferrer">عن Turnstile</a></section>
+      <section class="trust-control"><span class="trust-label">مكافحة الإساءة</span><h3>Cloudflare Turnstile · Rate Limits</h3><p>حماية من الطلبات الآلية في مسارات المصادقة وتقييد بعض الطلبات المفرطة. أكدت مراجعة ٤ ديسمبر تفعيل Turnstile من جهة المصادقة، وضبط ميزانية التسجيل والدخول على خمس طلبات لكل خمس دقائق لكل عنوان IP. تطبق طبقة Worker المستقلة قيودًا إضافية؛ ولا تعني هذه الضوابط وجود WAF مُدار شامل على جميع النطاقات.</p><a href="https://developers.cloudflare.com/turnstile/" target="_blank" rel="noopener noreferrer">عن Turnstile</a></section>
       <section class="trust-control"><span class="trust-label">حماية المتصفح</span><h3>CSP · SRI · Security Headers</h3><p>سياسة أمن المحتوى تقيّد مصادر التحميل. تُثبّت إصدارات مكتبات خارجية أساسية وتتحقق سلامة ملفاتها، وتضبط نسخة <a href="https://barham-ps.pages.dev/" rel="noopener noreferrer" target="_blank">Cloudflare Pages</a> الترويسات على مستوى الاستجابة. يبقى <a href="https://barham-ps.github.io/">GitHub Pages</a> العنوان الرسمي، وتعمل التنبيهات الفورية في نسخة Worker المخصصة.</p></section>
       <section class="trust-control"><span class="trust-label">كلمات المرور</span><h3>Pwned Passwords</h3><p>فحص كلمات المرور الجديدة في المتصفح للتحقق من ظهورها في تسريبات معروفة دون إرسال الكلمة أو بصمتها كاملة. هذا الفحص ليس بديلًا لتفعيل المنع على خادم المصادقة.</p></section>
       <section class="trust-control"><span class="trust-label">التطوير الآمن</span><h3>CodeQL · Gitleaks · Trivy · ZAP</h3><p>تحليل الشفرة، ورصد الأسرار، وفحص الاعتماديات والإعدادات، والفحص السلبي لنسخة معزولة. ويضاف جرد المكونات CycloneDX SBOM، وتقييم ممارسات المستودع OpenSSF Scorecard.</p><a href="https://github.com/barham-ps/barham-ps.github.io/actions/workflows/advanced-security.yml" target="_blank" rel="noopener noreferrer">سجل فحوص سلسلة التوريد</a></section>
+      <section class="trust-control"><span class="trust-label">إدارة الحوادث</span><h3>ATOMIC · AEGIS · Operational Monitoring</h3><p>أضيفت فحوص الحوكمة والمرونة وسلامة ملفات النشر، وإعداد تقرير أمني عربي يومي عبر قناة Telegram إدارية، وتنبيهات للأحداث المخصصة في Worker. تُراجع نتائج التشغيل ووصول التقارير بصورة منفصلة، دون نشر سجلات الأعضاء.</p></section>
+      <section class="trust-control"><span class="trust-label">سلامة الإصدارات</span><h3>SHA-256 · SRI · SBOM</h3><p>بصمات تحقق للملفات المنشورة، وتثبيت مكتبات الواجهة محليًا، وفحوص لسلسلة التوريد، وأدلة إصدار موقّعة. تتضمن خطة الاستمرارية اختبارات الاستعادة المعزولة؛ ولا تثبت وحدها وجود نسخة إنتاج احتياطية مكتملة.</p></section>
+      <section class="trust-control"><span class="trust-label">تجربة المستخدم والخصوصية</span><h3>PWA · Public Search</h3><p>بوابة قابلة للتثبيت على الأجهزة المدعومة، وبحث في المواد العامة المنشورة، وتحسينات للهواتف وإتاحة الاستخدام. عامل الخدمة لا يخزّن بيانات الحساب الخاصة؛ وإشعارات الأخبار العامة الاختيارية تعمل عند فتح الصفحة واتصالها.</p></section>
+      <section class="trust-control"><span class="trust-label">ضوابط خاصة بالاستضافة</span><h3>HSTS · CSP · COOP · CORP</h3><p>ترويسات حماية إضافية على Cloudflare Pages، مع حظر أذونات غير لازمة وتقييد الإحالة. تتضمن الإعدادات تقارير Trusted Types دون فرضها، ولا تعني إدراج النطاق في قائمة HSTS preload. على GitHub Pages تبقى سياسة CSP والإحالة ضمن HTML بحسب قدرات الاستضافة.</p></section>
     </div>
   </section>
 
@@ -42,21 +57,22 @@
     <span class="public-kicker">أدلة قابلة للتحقق · Verified Evidence</span>
     <h2 id="evidence-heading">أمانٌ تدعمه الأدلة، لا الشعارات</h2>
     <div class="trust-metrics" aria-label="نتائج مراجعة إعدادات قاعدة البيانات">
-      <div><strong><bdi>٢٠ / ٢٠</bdi></strong><span>جدولًا تحت حماية RLS</span></div>
+      <div><strong><bdi>١٥ / ١٥</bdi></strong><span>جدولًا في المخطط العام تحت حماية RLS</span></div>
       <div><strong><bdi>٥ / ٥</bdi></strong><span>مخازن ملفات غير عامة</span></div>
     </div>
-    <p>بتاريخ ٢٦ نوفمبر ٢٠٢٦، تحققت مراجعة إدارية مباشرة من إعدادات الجداول ومخازن الملفات دون قراءة سجلات الأعضاء. كما تحققت من سياسات ملكية المراسلات، ومن حاجز الجلسة والتحقق متعدد العوامل للمراسلات الخاصة.</p>
+    <p>بتاريخ ٤ ديسمبر ٢٠٢٦، وثقت مراجعة الإعدادات أن جميع الجداول الـ١٥ في المخطط العام مشمولة بسياسات RLS، وأن مخازن الملفات الخمسة غير عامة، دون تصدير بيانات الأعضاء. يختلف نطاق هذا الإحصاء عن إحصاء قاعدة البيانات التاريخي؛ فهو لا يشمل المخططات الأخرى.</p>
     <p>سبق نجاح اختبار عزل حسابين اصطناعيين ورفض وصول غير المخوّل إلى بيانات خاصة وعمليات إدارية، مع التراجع عن معاملة الاختبار. هذا ليس اختبار اختراق مستقلًا ولا اختبار دخول فعلي بحسابات الأعضاء.</p>
     <h3>سجلات الفحص والمراقبة</h3>
     <p>يُفحص سجل الشفرة التاريخي وملفات النشر الحالية بحثًا عن الأسرار؛ وتُراجع القيم غير السرية وفق نطاق محدد، وتبقى أي مطابقة غير مصنفة أو خطأ فني سببًا لفشل الفحص. راجع نتيجة التشغيل الفعلية، لا مجرد وجود الأداة.</p>
-    <p>نجحت مهام أمن البوابة، وفحص سلسلة التوريد، ومراقبة الاتصال والتوافر في الإصدار V95 بتاريخ ٢٦ نوفمبر ٢٠٢٦. تعرض روابط السجلات حالة كل تشغيل؛ لا تُحسب الفحوص الفاشلة أو المفقودة نجاحًا، ولا يضمن نجاح نسخة سابقة سلامة نسخة لاحقة.</p>
+    <p>في إصدار ٤ ديسمبر ٢٠٢٦ (8835c6de)، سُجّل نجاح مهام أمن البوابة، وفحص سلسلة التوريد، ومراقبة التوافر والاتصال، وفحوص AEGIS، والجاهزية، وأدلة الإصدار، واختبارات المتصفح، ونشر GitHub Pages وCloudflare. تعرض روابط السجلات حالة كل تشغيل؛ لا تُحسب الفحوص الفاشلة أو المفقودة نجاحًا، ولا يضمن نجاح نسخة سابقة سلامة نسخة لاحقة.</p>
     <div class="public-actions">
       <a class="action" href="https://github.com/barham-ps/barham-ps.github.io/actions/workflows/security.yml" target="_blank" rel="noopener noreferrer">فحوص الأمن والشفرة</a>
-      <a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/runs/45877913088" target="_blank" rel="noopener noreferrer">نتيجة أمن V95</a>
+      <a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/runs/47373639078" target="_blank" rel="noopener noreferrer">نتيجة الأمن · ٤ ديسمبر</a>
       <a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/workflows/production-monitor.yml" target="_blank" rel="noopener noreferrer">مراقبة التوافر والاتصال</a>
       <a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/workflows/scorecard.yml" target="_blank" rel="noopener noreferrer">OpenSSF Scorecard</a>
       <a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/workflows/browser-upgrade.yml" target="_blank" rel="noopener noreferrer">اختبار المتصفحات والأداء</a>
     </div>
+    <div class="public-actions"><a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/runs/47373637396">AEGIS Defense</a><a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/runs/47373638492">سلامة الإصدار وأدلته</a><a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/runs/47373634682">نشر GitHub Pages</a><a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/runs/47373638594">نشر Cloudflare</a></div>
     <h3>تحقق بنفسك من خدمات مستقلة</h3>
     <p>هذه الجهات ليست جهات اعتماد للبوابة؛ تعرض قياسات ونتائج يمكن أن تتغير. لا تمرر الصفحة إليها بيانات الأعضاء.</p>
     <div class="public-actions">
@@ -96,7 +112,7 @@
     <p>استخدم كلمة مرور فريدة، وفعّل التحقق الثنائي، وتأكد من النطاق قبل تسجيل الدخول. لا تشارك كلمات المرور أو رموز التحقق أو ملفات الهوية. إن لاحظت ثغرة أو نشاطًا مريبًا، أرسل بلاغًا خاصًا دون نشر بيانات الأعضاء أو اختبار حساباتهم.</p>
     <div class="public-actions"><a class="action" href="../#contact">التواصل مع إدارة العائلة</a><a class="secondary-action" href="../.well-known/security.txt">الإبلاغ الأمني RFC 9116</a><a class="secondary-action" href="../security.txt">رابط الإبلاغ البديل</a><a class="secondary-action" href="../#privacy">حقوق الخصوصية</a></div>
   </section>
-  <p class="trust-updated"><small>آخر مراجعة: <time datetime="2026-12-01">١ ديسمبر ٢٠٢٦</time> · إدارة البوابة العائلية الرسمية — آل برهم</small></p>
+  <p class="trust-updated"><small>آخر مراجعة: <time datetime="2026-12-04">٤ ديسمبر ٢٠٢٦</time> · إدارة البوابة العائلية الرسمية — آل برهم</small></p>
 </article></main>
 <footer><a href="../">العودة إلى البوابة</a> · <a href="../#privacy">الخصوصية</a> · <a href="../#contact">التواصل</a></footer>
 </body></html>

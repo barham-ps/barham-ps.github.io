@@ -101,7 +101,8 @@ const base='http://127.0.0.1:8765/';
    for(const slug of ['about','history','membership','en','en/history','en/membership','trust']){
     await open(slug+'/');await visible('h1');await noOverflow(slug);
    }
-   assert.equal(await page.locator('.trust-control').count(),8);
+   assert.equal(await page.locator('#hosting .trust-control').count(),4);
+   assert.equal(await page.locator('#protections .trust-control').count(),12);
    assert.equal(await page.locator('.trust-metrics>div').count(),2);
    await page.locator('.trust-nav a[href="#standards"]').click();await visible('#standards');await noOverflow('trust standards');
    await open('martyrs/');await visible('[data-family-theme]');assert.equal(await page.locator('html').getAttribute('data-theme'),'light');await visible('#gaza');await visible('#memorial-search');
