@@ -58,10 +58,34 @@ jobs:
             echo "::add-mask::$CLOUDFLARE_ACCOUNT_ID"
             export CLOUDFLARE_ACCOUNT_ID
           fi
+          python3 - <<'PY'
+          import json, os, sys, urllib.request
+          endpoint = "https://api.cloudflare.com/client/v4/accounts/" + os.environ["CLOUDFLARE_ACCOUNT_ID"] + "/pages/projects/barham-ps"
+          headers = {"Authorization": "Bearer " + os.environ["CLOUDFLARE_API_TOKEN"], "Content-Type": "application/json"}
+          def call(method, body=None):
+              request = urllib.request.Request(endpoint, method=method, headers=headers, data=json.dumps(body).encode() if body else None)
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  result = json.load(response)
+              if not result.get("success") or result["result"].get("name") != "barham-ps":
+                  raise RuntimeError("Unexpected Pages project response")
+              return result["result"]
+          try:
+              project = call("GET")
+              if project.get("production_branch") != "cloudflare-only":
+                  if project.get("production_branch") != "main":
+                      raise RuntimeError("Unexpected production branch; refusing to change it")
+                  call("PATCH", {"production_branch":"cloudflare-only"})
+              if call("GET").get("production_branch") != "cloudflare-only":
+                  raise RuntimeError("Production branch change could not be verified")
+              print("Cloudflare Pages isolated production branch verified")
+          except Exception:
+              print("::error::Unable to verify the isolated Pages production branch. Existing deployment was not modified by this job.", file=sys.stderr)
+              sys.exit(1)
+          PY
           mkdir -p "$RUNNER_TEMP/cloudflare-pages"
           cp -a dist/. "$RUNNER_TEMP/cloudflare-pages/"
           cd "$RUNNER_TEMP/cloudflare-pages"
-          npx --yes wrangler@4.168.0 pages deploy . --project-name barham-ps --branch main
+          npx --yes wrangler@4.168.0 pages deploy . --project-name barham-ps --branch cloudflare-only
       - name: Verify public Pages release
         run: |
           python3 - <<'PY'
