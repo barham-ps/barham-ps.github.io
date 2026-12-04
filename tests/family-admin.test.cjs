@@ -136,3 +136,13 @@ test('complete private Excel and recipient Excel preserve identifiers and have s
  assert.match(html,/report-seal\.svg/);
  assert.match(institution,/org@example.invalid/);
 });
+
+
+test('Gmail outreach stays inside authenticated administrative area and requires explicit confirmation',()=>{
+ for(const id of ['gmail-status','gmail-connect','gmail-recipients','gmail-files','gmail-confirm','gmail-send','gmail-results'])assert.ok(html.includes('id="'+id+'"'));
+ assert.match(script,/ids\.length>100/);assert.match(script,/generalOnly:true/);assert.match(script,/mailHandle/);
+ assert.match(script,/functions\/v1\/relief-gmail/);
+ assert.doesNotMatch(script,/RELIEF_GMAIL_CLIENT_SECRET|RELIEF_GMAIL_TOKEN_KEY/);
+ const gateway=read('supabase/functions/relief-gmail/index.ts');
+ assert.match(gateway,/claims\.aal!=="aal2"/);assert.match(gateway,/family_identity_admin_institutions/);assert.match(gateway,/g\.email!==SENDER/);assert.match(gateway,/https:\/\/www\.googleapis\.com\/auth\/gmail\.send/);assert.match(gateway,/generalOnly!==true/);assert.match(gateway,/p\.ids\.length>4/);
+});
