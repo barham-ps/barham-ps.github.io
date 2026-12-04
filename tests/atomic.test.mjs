@@ -17,14 +17,37 @@ test("ATOMIC decoys match exact path boundaries and scanner tokens",()=>{
 test("Telegram is disabled unless secrets and rate binding are ready; payload is fixed",async()=>{
  const event={reason:"HONEYPOT_PATH_TRIGGERED",category:"/__security/canary",time:"2026-12-04T00:00:00Z",trace:"example"};
  let sent=0;
- const fetcher=async(url,options)=>{sent++;assert.equal(new URL(url).hostname,"api.telegram.org");assert.equal(options.redirect,"error");const data=JSON.parse(options.body);assert.equal(data.chat_id,"test-chat");assert.match(data.text,/HONEYPOT_PATH_TRIGGERED/);assert.doesNotMatch(data.text,/example-ip|example-agent|private-query/);return Response.json({ok:true});};
+ const fetcher=async(url,options)=>{sent++;assert.equal(new URL(url).hostname,"api.telegram.org");assert.equal(options.redirect,"error");const data=JSON.parse(options.body);assert.equal(data.chat_id,"12345678");assert.match(data.text,/HONEYPOT_PATH_TRIGGERED/);assert.doesNotMatch(data.text,/example-ip|example-agent|private-query/);return Response.json({ok:true});};
  assert.equal(await deliverAtomicAlert({},event,fetcher),"unconfigured");
- const env={TELEGRAM_BOT_TOKEN:"test-token",TELEGRAM_CHAT_ID:"test-chat",ATOMIC_ALERT_LIMIT:{limit:async()=>({success:false})}};
+ const env={TELEGRAM_BOT_TOKEN:"12345678:test-token",TELEGRAM_CHAT_ID:"12345678",ATOMIC_ALERT_LIMIT:{limit:async()=>({success:false})}};
  assert.equal(await deliverAtomicAlert(env,event,fetcher),"throttled");
  assert.equal(sent,0);
  env.ATOMIC_ALERT_LIMIT.limit=async()=>({success:true});
  assert.equal(await deliverAtomicAlert(env,{...event,ip:"example-ip",ua:"example-agent",query:"private-query"},fetcher),"delivered");
  assert.equal(sent,1);
+});
+test("Telegram diagnostics distinguish configuration, rejected recipient and delivery without leaking secrets",async(t)=>{
+ const trace="sanitized-trace";
+ const event={reason:"HONEYPOT_PATH_TRIGGERED",category:"/__security/canary",time:"2026-12-04T00:00:00Z",trace};
+ const env={TELEGRAM_BOT_TOKEN:"12345678:private-test-token",TELEGRAM_CHAT_ID:"12345678",ATOMIC_ALERT_LIMIT:{limit:async()=>({success:true})}};
+ const warn=t.mock.method(console,"warn",()=>{});
+ const info=t.mock.method(console,"info",()=>{});
+ const attempt=async(overrides,response,code,status="failed",httpStatus=0)=>{
+   const fetcher=async()=>{if(response instanceof Error)throw response;return response;};
+   assert.equal(await deliverAtomicAlert({...env,...overrides},event,fetcher),status);
+   const calls=(status==="failed"?warn:info).mock.calls;
+   assert.deepEqual(calls.at(-1).arguments,["atomic_notification_status",status,code,httpStatus,trace]);
+ };
+ await attempt({TELEGRAM_CHAT_ID:"@example_bot"},null,"chat_id_format");
+ await attempt({TELEGRAM_BOT_TOKEN:"not-a-token"},null,"token_format");
+ await attempt({},Response.json({ok:false,description:"Bad Request: chat not found",secret:"do-not-log"},{status:400}),"chat_not_found","failed",400);
+ await attempt({},Response.json({ok:false,description:"Unauthorized"},{status:401}),"token_rejected","failed",401);
+ await attempt({},Response.json({ok:false,description:"Forbidden: bot was blocked by the user"},{status:403}),"bot_blocked","failed",403);
+ await attempt({},Response.json({ok:false,description:"Forbidden: bot can't initiate conversation with a user"},{status:403}),"start_required","failed",403);
+ await attempt({},new Error("private-test-token"),"transport_error");
+ await attempt({},new Response("not JSON",{status:200}),"invalid_response","failed",200);
+ await attempt({TELEGRAM_BOT_TOKEN:"  "+env.TELEGRAM_BOT_TOKEN+"  ",TELEGRAM_CHAT_ID:"  "+env.TELEGRAM_CHAT_ID+" "},Response.json({ok:true}),"telegram_accepted","delivered",200);
+ assert.doesNotMatch(JSON.stringify([...warn.mock.calls,...info.mock.calls].map(c=>c.arguments)),/private-test-token|do-not-log|12345678|Unauthorized/);
 });
 test("edge prevents decoy from reaching assets and retains existing method policy",async()=>{
  const base="https://portal.invalid";let assets=0;
