@@ -2018,6 +2018,3 @@ html[data-low-data=true] #v-home .family-welcome,html[data-low-data=true] .home-
 @media(max-width:360px){
   #v-search .card :is(input,select,button){inline-size:100%}
 }
-
-/* Cloudflare service navigation */
-.cloud-services{padding-block:1.4rem}.cloud-service-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.85rem;margin-block:.9rem}.cloud-service-grid>a{display:flex;flex-direction:column;gap:.6rem;padding:1rem;border:1px solid currentColor;border-radius:1rem;text-decoration:none;color:inherit;min-height:132px}.cloud-service-grid>a strong{font-size:1.05rem}.cloud-service-grid>a span{font-size:.9rem;line-height:1.65}.cloud-service-grid>a b{margin-top:auto;text-decoration:underline}.cloud-service-grid>a:focus-visible{outline:3px solid currentColor;outline-offset:3px}@media(max-width:800px){.cloud-service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:400px){.cloud-service-grid{grid-template-columns:1fr}}@media(prefers-reduced-data:reduce){.family-hero-emblem{filter:none!important;animation:none!important}}

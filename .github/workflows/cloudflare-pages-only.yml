@@ -89,15 +89,18 @@ jobs:
       - name: Verify public Pages release
         run: |
           python3 - <<'PY'
-          import urllib.request, time
-          url = "https://barham-ps.pages.dev/"
-          marker = b'data-cloudflare-release="cf-services-2026-12-04"'
+          import pathlib, urllib.request, time
+          base = "https://barham-ps.pages.dev"
+          def fetch(path):
+              req = urllib.request.Request(base + path, headers={"Cache-Control":"no-cache", "User-Agent":"PortalReleaseMonitor/1.0", "Accept-Encoding":"identity"})
+              with urllib.request.urlopen(req, timeout=20) as response:
+                  return response.read()
           for attempt in range(8):
               try:
-                  req = urllib.request.Request(url, headers={"Cache-Control":"no-cache", "User-Agent":"PortalReleaseMonitor/1.0"})
-                  with urllib.request.urlopen(req, timeout=20) as r:
-                      assert marker in r.read()
-                  print("Cloudflare Pages production marker verified")
+                  for route, filename in [("/", "index.html"), ("/portal.css?v=111", "portal.css")]:
+                      assert fetch(route) == pathlib.Path("dist", filename).read_bytes(), f"Release mismatch: {route}"
+                  assert b'id="register-step-0"' in fetch("/families/")
+                  print("Restored homepage and stylesheet verified; relief improvements intact")
                   break
               except Exception:
                   if attempt == 7:
