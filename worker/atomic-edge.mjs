@@ -11,23 +11,56 @@ export function classifyAtomic(path, ua) {
   return null;
 }
 
+// Log only a fixed outcome/code, numeric HTTP status and generated trace. Never log
+// Telegram descriptions, response bodies, fetch URLs, secrets or exception text.
+function alertOutcome(event, status, code, httpStatus=0){
+  const log=status==="failed"?console.warn:console.info;
+  log("atomic_notification_status",status,code,httpStatus,event.trace);
+  return status;
+}
+
+function telegramErrorCode(status, result){
+  // Allowlist known Telegram descriptions without ever emitting the actual response.
+  const desc=typeof result?.description==="string"?result.description.toLowerCase():"";
+  if(status===401||status===404)return "token_rejected";
+  if(desc.includes("chat not found"))return "chat_not_found";
+  if(desc.includes("can't initiate conversation")||desc.includes("cannot initiate conversation"))return "start_required";
+  if(desc.includes("bot was blocked"))return "bot_blocked";
+  if(status===403)return "recipient_forbidden";
+  if(status===429)return "telegram_rate_limited";
+  if(status===400)return "telegram_bad_request";
+  if(status>=500)return "telegram_unavailable";
+  return "telegram_rejected";
+}
+
 export async function deliverAtomicAlert(env, event, fetcher=fetch) {
   // Fail closed for notifications if limit/secrets are unavailable; never weaken request denial.
-  if(!env.TELEGRAM_BOT_TOKEN||!env.TELEGRAM_CHAT_ID||!env.ATOMIC_ALERT_LIMIT)return "unconfigured";
+  const token=String(env.TELEGRAM_BOT_TOKEN||"").trim();
+  const chatId=String(env.TELEGRAM_CHAT_ID||"").trim();
+  if(!token||!chatId||!env.ATOMIC_ALERT_LIMIT)return alertOutcome(event,"unconfigured","missing_binding");
+  // Private chat IDs and group IDs are numeric. Never use a phone number, @username,
+  // BotFather message or full URL as a credential/recipient.
+  if(!/^\d+:[A-Za-z0-9_-]+$/.test(token))return alertOutcome(event,"failed","token_format");
+  if(!/^-?\d+$/.test(chatId))return alertOutcome(event,"failed","chat_id_format");
   try{
-    if(!(await env.ATOMIC_ALERT_LIMIT.limit({key:"atomic-event-budget"})).success)return "throttled";
+    if(!(await env.ATOMIC_ALERT_LIMIT.limit({key:"atomic-event-budget"})).success)return alertOutcome(event,"throttled","local_rate_limit");
+  }catch{return alertOutcome(event,"failed","rate_limit_error");}
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),5000);
+  try{
     // Send fixed event categories, UTC time and random trace only. No raw IP, UA, query,
     // credentials, user IDs or arbitrary attacker-controlled path fragments leave the edge.
     const text=["ATOMIC-EDGE ALERT",event.reason,event.category,
       "UTC: "+event.time,"Trace: "+event.trace].join("\n");
-    const url="https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/sendMessage";
-    const response=await fetcher(url,{method:"POST",redirect:"error",signal:AbortSignal.timeout(5000),
-      headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text,disable_web_page_preview:true})});
-    if(!response.ok){console.warn("atomic_notification_failed");return "failed";}
-    const result=await response.json();
-    if(result?.ok!==true){console.warn("atomic_notification_failed");return "failed";}
-    return "delivered";
-  }catch{console.warn("atomic_notification_failed");return "failed";}
+    const url="https://api.telegram.org/bot"+token+"/sendMessage";
+    const response=await fetcher(url,{method:"POST",redirect:"error",signal:controller.signal,
+      headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:chatId,text,disable_web_page_preview:true})});
+    const result=await response.json().catch(()=>null);
+    if(!response.ok||result?.ok===false)return alertOutcome(event,"failed",telegramErrorCode(response.status,result),response.status);
+    if(result?.ok!==true)return alertOutcome(event,"failed","invalid_response",response.status);
+    return alertOutcome(event,"delivered","telegram_accepted",response.status);
+  }catch{return alertOutcome(event,"failed",controller.signal.aborted?"transport_timeout":"transport_error");}
+  finally{clearTimeout(timeout);}
 }
 
 export function queueAtomicAlert(env,ctx,classification){
