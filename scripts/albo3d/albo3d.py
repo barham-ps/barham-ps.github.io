@@ -41,6 +41,11 @@ import shutil
 import sys
 import threading
 import tempfile
+import stat
+try:
+    import fcntl
+except ImportError:  # Windows: single-writer only
+    fcntl = None
 import time
 import unicodedata
 from collections import deque
@@ -49,7 +54,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Optional
 from urllib.parse import parse_qsl, unquote_plus, urlencode, urlsplit
 
-__version__ = "1.0.1"
+__version__ = "2.0.0"
 __all__ = ["Albo3d", "Config", "AuditLog", "IntegrityGuard", "ProofOfWork",
            "RedTeam", "call_wsgi", "scan_text", "normalize"]
 
@@ -194,7 +199,7 @@ def scan_text(text: str, headerlike: bool = False) -> "dict[str, int]":
     if headerlike and re.search(r"[\r\n]", _deep_unquote(text)):
         hits["crlf-injection"] = 50
     n = normalize(text)
-    for rule in RULES:
+    for rule in tuple(RULES):
         if rule.pattern.search(n):
             hits[rule.name] = rule.weight
     return hits
@@ -228,14 +233,31 @@ class AuditLog:
 
     def write(self, **event) -> None:
         with self._lock:
-            rec = {"ts": round(self._clock(), 3), "prev": self._prev, **event}
-            rec["hash"] = hashlib.sha256((self._prev + self._dump(rec)).encode()).hexdigest()
             try:
-                with open(self.path, "a", encoding="utf-8") as f:
-                    f.write(self._dump(rec) + "\n")
-            except OSError:
-                return  # do not advance the chain for an unwritten record
-            self._prev = rec["hash"]
+                with open(self.path, "a+b") as f:
+                    regular = stat.S_ISREG(os.fstat(f.fileno()).st_mode)
+                    if fcntl is not None and regular:
+                        fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+                    prev = self._prev
+                    if regular:
+                        # Read the last complete record, from the end, while locked.
+                        pos = f.seek(0, os.SEEK_END)
+                        tail = b""
+                        while pos > 0:
+                            size = min(4096, pos)
+                            pos -= size
+                            f.seek(pos)
+                            tail = f.read(size) + tail
+                            if b"\n" in tail.rstrip(b"\n"):
+                                break
+                        prev = json.loads(tail.strip().splitlines()[-1])["hash"] if tail.strip() else self.GENESIS
+                    rec = {**event, "ts": round(self._clock(), 3), "prev": prev}
+                    rec["hash"] = hashlib.sha256((prev + self._dump(rec)).encode()).hexdigest()
+                    f.write((self._dump(rec) + "\n").encode())
+                    f.flush()
+                    self._prev = rec["hash"]
+            except (OSError, ValueError, KeyError, TypeError):
+                return  # no chain advance on failure
 
     @classmethod
     def verify(cls, path: str) -> "tuple[bool, Optional[int]]":
@@ -415,7 +437,7 @@ SECURITY_HEADERS = {
 }
 _REASONS = {200: "OK", 400: "Bad Request", 403: "Forbidden", 405: "Method Not Allowed",
             413: "Payload Too Large", 414: "URI Too Long", 429: "Too Many Requests",
-            431: "Request Header Fields Too Large", 500: "Internal Server Error"}
+            431: "Request Header Fields Too Large", 500: "Internal Server Error", 503: "Service Unavailable"}
 
 
 # ───────────────────────── الجدار الرئيسي ─────────────────────────
@@ -430,6 +452,7 @@ class Albo3d:
         self.pow = ProofOfWork(self.cfg)
         self._nets = [ipaddress.ip_network(a, strict=False) for a in self.cfg.allowlist]
         self._honey = tuple(h.lower() for h in self.cfg.honeypots)
+        self.extra_scanners: list[Callable] = []
 
     # ---- أدوات مساعدة ----
     def _client_ip(self, environ) -> str:
@@ -665,11 +688,12 @@ class Albo3d:
         cfg = self.cfg
         ip = self._client_ip(environ)
         incident = secrets.token_hex(5)
-        if self._allowlisted(ip):
+        bypass = self._allowlisted(ip)
+        if bypass and not self.extra_scanners:
             return self._forward(environ, start_response, ip, incident)
 
         wait = self.rep.banned_for(ip)
-        if wait > 0 and cfg.enforce:
+        if wait > 0 and cfg.enforce and not bypass:
             return self._respond(start_response, 403,
                                  {"error": "banned", "incident": incident,
                                   "message": "هذا العنوان محظور مؤقتًا"},
@@ -683,13 +707,13 @@ class Albo3d:
             if r is not None:
                 return r
 
-        if self._is_honeypot(self._path(environ)):
+        if not bypass and self._is_honeypot(self._path(environ)):
             r = self._hit(ip, incident, environ, start_response, 403, ["honeypot"], 100, factor)
             if r is not None:
                 return r
 
         cost = 1 + (4 if self.rep.score(ip) >= cfg.throttle_score * factor else 0)
-        if not self.bucket.take(ip, cost, factor):
+        if not bypass and not self.bucket.take(ip, cost, factor):
             r = self._hit(ip, incident, environ, start_response, 429, ["rate-limit"], 10, factor,
                           [("Retry-After", "2")])
             if r is not None:
@@ -719,12 +743,25 @@ class Albo3d:
                 self.rep.scale(ip, 0.5)
                 solved = True
 
-        hits = self._scan(environ, body)
+        # Trusted monitoring addresses bypass generic WAF, never the configured
+        # application-specific authentication and decoy checks.
+        hits = {} if bypass else self._scan(environ, body)
+        try:
+            for scanner in tuple(self.extra_scanners):
+                for name, weight in scanner(environ, body).items():
+                    hits[name] = max(hits.get(name, 0), weight)
+        except Exception as exc:
+            self.audit.write(event="scanner-error", incident=incident, error=type(exc).__name__)
+            if cfg.enforce:
+                return self._respond(start_response, 503, {"error": "security-unavailable", "incident": incident})
+        if bypass and not hits:
+            return self._forward(environ, start_response, ip, incident)
         pts = min(200, sum(hits.values()))
         score = self.rep.add(ip, pts) if pts else self.rep.score(ip)
         reasons = sorted(hits)
         banned = score >= cfg.block_score * factor
-        deny = pts >= cfg.deny_hit * factor
+        deny = pts >= cfg.deny_hit * factor or any(k.startswith(("sig-", "honeytoken:")) for k in hits)
+        banned = banned or any(k.startswith("honeytoken:") for k in hits)
 
         if banned or deny:
             self._log("ban" if banned else "deny", ip, incident, environ,
