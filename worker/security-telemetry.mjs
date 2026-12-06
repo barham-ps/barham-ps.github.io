@@ -1,0 +1,44 @@
+// Fixed-schema security telemetry. Never includes request URLs, IP addresses,
+// user agents, tokens, identity data or report samples. Optional private SIEM.
+const EVENTS = new Set(['malformed_request','blocked_method','blocked_path','canary','scanner','rate_limited','csp_violation','asset_unavailable']);
+const SEVERITY = Object.freeze({malformed_request:'low',blocked_method:'low',blocked_path:'medium',canary:'high',scanner:'medium',rate_limited:'medium',csp_violation:'medium',asset_unavailable:'high'});
+function endpoint(env) {
+  try {
+    const url = new URL(env.SECURITY_SIEM_URL || '');
+    // Only an operator-configured HTTPS collector; never a request-supplied URL.
+    if (url.protocol !== 'https:' || url.username || url.password || url.hash || url.search || url.port) return null;
+    if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(url.hostname) || url.hostname.endsWith('.local')) return null;
+    if (typeof env.SECURITY_SIEM_TOKEN !== 'string' || !/^[!-~]{32,512}$/.test(env.SECURITY_SIEM_TOKEN)) return null;
+    return url.href;
+  } catch { return null; }
+}
+export async function deliverSecurityEvent(env, event, fetcher=fetch) {
+  const url=endpoint(env);
+  if (!url || !env.SECURITY_EVENT_LIMIT) return 'unconfigured';
+  // Global per-location event budget, independent from denial/Telegram budgets.
+  try { if (!(await env.SECURITY_EVENT_LIMIT.limit({key:'siem-egress'})).success) return 'throttled'; }
+  catch { return 'limiter-failed'; }
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3000);
+  try {
+    const response=await fetcher(url,{method:'POST',redirect:'manual',signal:controller.signal,
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+env.SECURITY_SIEM_TOKEN},
+      body:JSON.stringify(event)});
+    if(response.body) await response.body.cancel().catch(()=>{});
+    return response.ok?'delivered':'rejected';
+  } catch { return 'unavailable'; } finally { clearTimeout(timer); }
+}
+export function recordSecurityEvent(env,ctx,kind) {
+  // Scheduled internal probes deliberately have no context and emit no incidents.
+  if (!ctx?.waitUntil || !EVENTS.has(kind)) return;
+  const event={schema:1,source:'barham-edge',kind,severity:SEVERITY[kind],id:crypto.randomUUID(),time:new Date().toISOString()};
+  const work=(async()=>{
+    // Limit log amplification as well as remote emissions. No customer request is blocked by a telemetry outage.
+    try {
+      if (!env.SECURITY_EVENT_LIMIT || !(await env.SECURITY_EVENT_LIMIT.limit({key:'local-event'})).success) return;
+      console.info('portal_security_event',JSON.stringify(event));
+      const result=await deliverSecurityEvent(env,event);
+      if(result!=='unconfigured') console.info('portal_security_delivery',result,event.id);
+    } catch { /* fail independently of application access */ }
+  })();
+  ctx.waitUntil(work);
+}
