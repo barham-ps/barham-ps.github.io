@@ -64,9 +64,9 @@ GRANT EXECUTE ON FUNCTION public.family_identity_logout(text) TO anon,authentica
 
 -- Enforce stronger new credentials without denying existing accounts.
 CREATE OR REPLACE FUNCTION family_identity_private.valid_new_pw(p text) RETURNS boolean
-LANGUAGE sql IMMUTABLE SET search_path='' AS $
+LANGUAGE sql IMMUTABLE SET search_path='' AS $$
  SELECT coalesce(family_identity_private.valid_pw(p) AND char_length(p)>=15,false)
-$;
+$$;
 REVOKE ALL ON FUNCTION family_identity_private.valid_new_pw(text) FROM PUBLIC,anon,authenticated,service_role;
 CREATE OR REPLACE FUNCTION public.family_identity_register(p_id text, p_name text, p_phone text, p_area text, p_size integer, p_password text, p_consent boolean)
  RETURNS jsonb
@@ -78,21 +78,7 @@ declare i bytea; ph bytea; k text; result_count integer;
 begin
  p_name:=regexp_replace(btrim(p_name),'[[:space:]]+',' ','g');
  if not (select registration_open from family_identity_private.settings where singleton) then return '{"ok":false}'::jsonb;end if;
- if not family_identity_private.valid_values(p_id,p_phone,p_area,p_size) or not family_identity_private.valid_new_pw(p_password) or p_consent is distinct from true or p_name is null or char_length(p_name) not between 7 and 120 or p_name ~ '[[:digit:][:punct:][:cntrl:]]' or p_name !~ '^[^[:space:]]+( [^[:space:]]+){3,}; no real records or session tokens are accessed.
-DO $$
-DECLARE prior boolean;
-BEGIN
- IF has_function_privilege('anon','public.family_identity_register_verified(text,text,text,text,integer,text,boolean,integer,text)','EXECUTE')
- OR has_function_privilege('authenticated','public.family_identity_register_verified(text,text,text,text,integer,text,boolean,integer,text)','EXECUTE')
- OR NOT has_function_privilege('service_role','public.family_identity_register_verified(text,text,text,text,integer,text,boolean,integer,text)','EXECUTE') THEN RAISE EXCEPTION 'Verified registration ACL failed'; END IF;
- SELECT captcha_required INTO STRICT prior FROM family_identity_private.settings WHERE singleton FOR UPDATE;
- UPDATE family_identity_private.settings SET captcha_required=true WHERE singleton;
- IF public.family_identity_register_v2(NULL,NULL,NULL,NULL,NULL,NULL,false,0) <> '{"ok":false}'::jsonb THEN RAISE EXCEPTION 'CAPTCHA direct gateway denied test failed'; END IF;
- UPDATE family_identity_private.settings SET captcha_required=prior WHERE singleton;
- IF family_identity_private.valid_new_pw(repeat('x',14)) OR NOT family_identity_private.valid_new_pw(repeat('x',15)) OR NOT family_identity_private.valid_pw(repeat('x',10)) THEN RAISE EXCEPTION 'New and existing password compatibility failed'; END IF;
- IF public.family_identity_logout('invalid-synthetic-token') <> '{"ok":true}'::jsonb THEN RAISE EXCEPTION 'Logout uniform response failed'; END IF;
-END $$;
- then return '{"ok":false}'::jsonb;end if;
+ if not family_identity_private.valid_values(p_id,p_phone,p_area,p_size) or not family_identity_private.valid_new_pw(p_password) or p_consent is distinct from true or p_name is null or char_length(p_name) not between 7 and 120 or p_name ~ '[[:digit:][:punct:][:cntrl:]]' or p_name !~ '^[^[:space:]]+( [^[:space:]]+){3,}$' then return '{"ok":false}'::jsonb;end if;
  if not family_identity_private.allow_attempt(p_id) then return '{"ok":false}'::jsonb;end if;
  k:=family_identity_private.key();i:=family_identity_private.fingerprint(p_id,'identity');ph:=family_identity_private.fingerprint(p_phone,'phone');
  insert into family_identity_private.records(identity_hash,phone_hash,encrypted_identity,encrypted_contact,persons,password_hash) values(i,ph,extensions.pgp_sym_encrypt(jsonb_build_object('id',p_id,'name',p_name)::text,k,'cipher-algo=aes256'),extensions.pgp_sym_encrypt(jsonb_build_object('phone',p_phone,'area',btrim(p_area))::text,k,'cipher-algo=aes256'),p_size,extensions.crypt(p_password,extensions.gen_salt('bf',12))) on conflict do nothing;
@@ -109,33 +95,7 @@ CREATE OR REPLACE FUNCTION public.family_identity_reset_password(p_id text, p_to
 AS $function$
 declare i bytea;
 begin
- if not coalesce(p_id ~ '^[0-9]{9}; no real records or session tokens are accessed.
-DO $$
-DECLARE prior boolean;
-BEGIN
- IF has_function_privilege('anon','public.family_identity_register_verified(text,text,text,text,integer,text,boolean,integer,text)','EXECUTE')
- OR has_function_privilege('authenticated','public.family_identity_register_verified(text,text,text,text,integer,text,boolean,integer,text)','EXECUTE')
- OR NOT has_function_privilege('service_role','public.family_identity_register_verified(text,text,text,text,integer,text,boolean,integer,text)','EXECUTE') THEN RAISE EXCEPTION 'Verified registration ACL failed'; END IF;
- SELECT captcha_required INTO STRICT prior FROM family_identity_private.settings WHERE singleton FOR UPDATE;
- UPDATE family_identity_private.settings SET captcha_required=true WHERE singleton;
- IF public.family_identity_register_v2(NULL,NULL,NULL,NULL,NULL,NULL,false,0) <> '{"ok":false}'::jsonb THEN RAISE EXCEPTION 'CAPTCHA direct gateway denied test failed'; END IF;
- UPDATE family_identity_private.settings SET captcha_required=prior WHERE singleton;
- IF public.family_identity_logout('invalid-synthetic-token') <> '{"ok":true}'::jsonb THEN RAISE EXCEPTION 'Logout uniform response failed'; END IF;
-END $$;
- and p_token ~ '^[0-9a-f]{48}; no real records or session tokens are accessed.
-DO $$
-DECLARE prior boolean;
-BEGIN
- IF has_function_privilege('anon','public.family_identity_register_verified(text,text,text,text,integer,text,boolean,integer,text)','EXECUTE')
- OR has_function_privilege('authenticated','public.family_identity_register_verified(text,text,text,text,integer,text,boolean,integer,text)','EXECUTE')
- OR NOT has_function_privilege('service_role','public.family_identity_register_verified(text,text,text,text,integer,text,boolean,integer,text)','EXECUTE') THEN RAISE EXCEPTION 'Verified registration ACL failed'; END IF;
- SELECT captcha_required INTO STRICT prior FROM family_identity_private.settings WHERE singleton FOR UPDATE;
- UPDATE family_identity_private.settings SET captcha_required=true WHERE singleton;
- IF public.family_identity_register_v2(NULL,NULL,NULL,NULL,NULL,NULL,false,0) <> '{"ok":false}'::jsonb THEN RAISE EXCEPTION 'CAPTCHA direct gateway denied test failed'; END IF;
- UPDATE family_identity_private.settings SET captcha_required=prior WHERE singleton;
- IF public.family_identity_logout('invalid-synthetic-token') <> '{"ok":true}'::jsonb THEN RAISE EXCEPTION 'Logout uniform response failed'; END IF;
-END $$;
-,false) or not family_identity_private.valid_new_pw(p_password) then return '{"ok":false}'::jsonb; end if;
+ if not coalesce(p_id ~ '^[0-9]{9}$' and p_token ~ '^[0-9a-f]{48}$',false) or not family_identity_private.valid_new_pw(p_password) then return '{"ok":false}'::jsonb; end if;
  if not family_identity_private.allow_attempt(p_id) then return '{"ok":false}'::jsonb; end if;
  i:=family_identity_private.fingerprint(p_id,'identity');
  perform 1 from family_identity_private.records where identity_hash=i for update;
@@ -149,29 +109,16 @@ end $function$
 ;
 -- Monotonic fixed window: delayed transactions cannot rewind a rate bucket.
 CREATE OR REPLACE FUNCTION family_identity_private.allow_attempt(p_identity text) RETURNS boolean
-LANGUAGE plpgsql SET search_path='' AS $
+LANGUAGE plpgsql SET search_path='' AS $$
 DECLARE b integer; n integer; stamp timestamptz:=date_trunc('minute',clock_timestamp());
 BEGIN
- IF NOT coalesce(p_identity ~ '^[0-9]{9}; no real records or session tokens are accessed.
-DO $$
-DECLARE prior boolean;
-BEGIN
- IF has_function_privilege('anon','public.family_identity_register_verified(text,text,text,text,integer,text,boolean,integer,text)','EXECUTE')
- OR has_function_privilege('authenticated','public.family_identity_register_verified(text,text,text,text,integer,text,boolean,integer,text)','EXECUTE')
- OR NOT has_function_privilege('service_role','public.family_identity_register_verified(text,text,text,text,integer,text,boolean,integer,text)','EXECUTE') THEN RAISE EXCEPTION 'Verified registration ACL failed'; END IF;
- SELECT captcha_required INTO STRICT prior FROM family_identity_private.settings WHERE singleton FOR UPDATE;
- UPDATE family_identity_private.settings SET captcha_required=true WHERE singleton;
- IF public.family_identity_register_v2(NULL,NULL,NULL,NULL,NULL,NULL,false,0) <> '{"ok":false}'::jsonb THEN RAISE EXCEPTION 'CAPTCHA direct gateway denied test failed'; END IF;
- UPDATE family_identity_private.settings SET captcha_required=prior WHERE singleton;
- IF public.family_identity_logout('invalid-synthetic-token') <> '{"ok":true}'::jsonb THEN RAISE EXCEPTION 'Logout uniform response failed'; END IF;
-END $$;
-,false) THEN RETURN false; END IF;
+ IF NOT coalesce(p_identity ~ '^[0-9]{9}$',false) THEN RETURN false; END IF;
  b:=get_byte(family_identity_private.fingerprint(p_identity,'rate'),0)%32;
  INSERT INTO family_identity_private.attempt_buckets AS t(bucket,minute,attempts) VALUES(b,stamp,1)
  ON CONFLICT(bucket) DO UPDATE SET attempts=CASE WHEN t.minute>=excluded.minute THEN least(t.attempts+1,1000) ELSE 1 END,
  minute=greatest(t.minute,excluded.minute) RETURNING attempts INTO n;
  RETURN n<=8;
-END $;
+END $$;
 
 -- Atomic acceptance checks; no real records or session tokens are accessed.
 DO $$
@@ -184,5 +131,6 @@ BEGIN
  UPDATE family_identity_private.settings SET captcha_required=true WHERE singleton;
  IF public.family_identity_register_v2(NULL,NULL,NULL,NULL,NULL,NULL,false,0) <> '{"ok":false}'::jsonb THEN RAISE EXCEPTION 'CAPTCHA direct gateway denied test failed'; END IF;
  UPDATE family_identity_private.settings SET captcha_required=prior WHERE singleton;
+ IF family_identity_private.valid_new_pw(repeat('x',14)) OR NOT family_identity_private.valid_new_pw(repeat('x',15)) OR NOT family_identity_private.valid_pw(repeat('x',10)) THEN RAISE EXCEPTION 'New and existing password compatibility failed'; END IF;
  IF public.family_identity_logout('invalid-synthetic-token') <> '{"ok":true}'::jsonb THEN RAISE EXCEPTION 'Logout uniform response failed'; END IF;
 END $$;
