@@ -23,6 +23,15 @@ exclude:
   - GOVERNANCE.md
   - SCALE-READINESS.md
   - NEXT-2027.md
+  - docs
+  - families/IDENTITY-REGISTRY.md
+  - families/README.md
+  - families/admin/demo.js
+  - families/admin/identity-admin.js
+  - families/admin/report-seal.svg
+  - families/preview
+  - families/registry-live.js
+  - families/registry-preview.js
 
 # Publish the RFC 9116 vulnerability disclosure contact.
 include:
