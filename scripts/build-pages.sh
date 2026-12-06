@@ -3,7 +3,7 @@ set -eu
 mkdir -p dist
 # Fail before publication if a previous build left unexpected files.
 python3 scripts/validate_public_build.py --allow-incomplete dist
-cp index.html atomic-guard.js portal.js runtime.js footer.js portal.css icon.svg app-icon-192.png app-icon-512.png favicon.png barham-emblem.webp manifest.webmanifest sw.js security-config.js captcha.js _headers dist/
+cp index.html cloudflare-2027.js cloudflare-2027.css atomic-guard.js portal.js runtime.js footer.js portal.css icon.svg app-icon-192.png app-icon-512.png favicon.png barham-emblem.webp manifest.webmanifest sw.js security-config.js captcha.js _headers dist/
 cp robots.txt sitemap.xml public.css 404.html route-entry.js dist/
 mkdir -p dist/lib
 cp lib/supabase-2.119.2.js lib/qrcode-1.0.0.min.js lib/*-LICENSE.txt dist/lib/
@@ -36,6 +36,22 @@ cp .well-known/security.txt dist/.well-known/
 
 # RFC 9116 legacy discovery fallback, in addition to the canonical location.
 cp .well-known/security.txt dist/security.txt
+
+# Cloudflare-specific static public design. Trust remains byte-identical to reviewed source.
+# These pages have a deliberately script-free CSP; do not introduce JavaScript.
+for page in about/index.html history/index.html membership/index.html en/index.html en/history/index.html en/membership/index.html; do
+  python3 - "$page" <<'PY_DESIGN'
+from pathlib import Path
+import sys
+p = Path("dist") / sys.argv[1]
+s = p.read_text(encoding="utf-8")
+assert "<html " in s and "</head>" in s
+assert "data-barham-next" not in s
+s = s.replace("<html ", '<html data-barham-next="2027" ', 1)
+s = s.replace("</head>", '<link rel="stylesheet" href="/cloudflare-2027.css?v=1" integrity="sha384-F8u2GjyI4t90iN4tigd2+5GZWJ5vFfnCJq+OTrXjUoesHH4tKAyO/ZUed2cSvSgp" crossorigin="anonymous"></head>', 1)
+p.write_text(s, encoding="utf-8")
+PY_DESIGN
+done
 
 python3 scripts/validate_public_build.py dist
 
