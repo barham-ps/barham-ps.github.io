@@ -34,3 +34,11 @@ test('public routes support HEAD, queries and block large/malformed inputs',()=>
  for(const path of paths) assert.equal(inspectOmegaRequest(req(path+'?v=2027','HEAD'),allowed).status,0);
  for(const p of ['/%ZZ','/%00','/%2525252525252eenv','/?x='+ 'a'.repeat(8192)])assert.equal(inspectOmegaRequest(req(p),allowed).status,400);
 });
+
+test('HTML and redirect responses must not be cached even if assets request caching',async()=>{
+ const g=createPagesGuard(config);
+ const env={ASSETS:{fetch:async()=>new Response('fixture',{headers:{'Content-Type':'text/html','Cache-Control':'public'}})}};
+ assert.equal((await g.fetch(req('/'),env)).headers.get('Cache-Control'),'no-store');
+ env.ASSETS.fetch=async()=>new Response(null,{status:301,headers:{Location:'/families/','Cache-Control':'public'}});
+ assert.equal((await g.fetch(req('/families'),env)).headers.get('Cache-Control'),'no-store');
+});

@@ -103,3 +103,40 @@ test('HTML report endpoint is advertised only by the Worker, relief is non-cache
  assert.equal(r.headers.get('Cache-Control'),'no-store');
  assert.equal(r.headers.get('X-Robots-Tag'),'noindex, nofollow, noarchive');
 });
+
+test('canonical checked path is the path forwarded to the asset binding',async()=>{
+ const x=setup();
+ assert.equal((await x.probe('/membership%2f')).status,200);
+ assert.deepEqual(x.calls.filter(c=>c[0]==='asset'),[['asset','https://portal.invalid/membership/']]);
+ assert.equal((await x.probe('/foo%5cbar')).status,400);
+});
+test('static redirects cannot escape origin or disclose private assets; cookies are stripped',async()=>{
+ const x=setup();
+ for(const loc of ['https://external.invalid/','/database/private.sql','/%2eenv']){
+   x.env.ASSETS.fetch=async()=>new Response(null,{status:302,headers:{Location:loc}});
+   assert.equal((await x.probe('/membership')).status,503);
+ }
+ x.env.ASSETS.fetch=async()=>new Response(null,{status:301,headers:{Location:'/membership/','Set-Cookie':'fixture=1','Cache-Control':'public'}});
+ const r=await x.probe('/membership');assert.equal(r.status,301);assert.equal(r.headers.get('Set-Cookie'),null);assert.equal(r.headers.get('Cache-Control'),'no-store');
+});
+test('genealogy and HTML cache protection applies to canonical aliases and errors',async()=>{
+ const x=setup();
+ x.env.ASSETS.fetch=async()=>new Response('fixture',{headers:{'Content-Type':'text/html','Cache-Control':'public'}});
+ for(const path of ['/','/genealogy','/genealogy/','/genealogy%2f']){
+   const r=await x.probe(path);assert.equal(r.headers.get('Cache-Control'),'no-store');
+   if(path!=='/')assert.match(r.headers.get('X-Robots-Tag'),/noindex/);
+ }
+});
+test('cross-site browser metadata rejects untrusted report POST',async()=>{
+ const x=setup();
+ const r=await guard.fetch(new Request('https://portal.invalid/__security/csp',{method:'POST',headers:{'Content-Type':'application/csp-report','Sec-Fetch-Site':'cross-site'},body:'{}'}),x.env);
+ assert.equal(r.status,403);assert.equal(x.calls.length,0);
+});
+
+test('GitHub Pages excludes development and non-release family paths',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const yml=await readFile('_config.yml','utf8');
+ for(const path of ['docs','families/IDENTITY-REGISTRY.md','families/README.md','families/admin/demo.js','families/admin/identity-admin.js','families/admin/report-seal.svg','families/preview','families/registry-live.js','families/registry-preview.js']){
+   assert.ok(yml.split('\n').includes('  - '+path),path);
+ }
+});

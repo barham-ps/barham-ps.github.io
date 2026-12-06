@@ -56,7 +56,7 @@ export function createPagesGuard(config) {
       response.headers.set('X-Family-Guard','omega-pages');
       response.headers.delete('X-Powered-By');
       response.headers.delete('Set-Cookie');
-      if(response.status>=400)response.headers.set('Cache-Control','no-store');
+      if(response.status>=300 || (response.headers.get('Content-Type')||'').includes('text/html'))response.headers.set('Cache-Control','no-store');
       return response;
     } catch { return denial({status:503,kind:'unavailable'}); }
   }};
