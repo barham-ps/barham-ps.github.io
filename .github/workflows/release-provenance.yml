@@ -1,7 +1,7 @@
 name: Signed release evidence
 on:
   push:
-    branches: [main]
+    branches: [main, cloudflare-only]
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,21 +30,51 @@ jobs:
           python3 scripts/release_inventory.py dist > "$RUNNER_TEMP/SHA256SUMS"
           (cd dist && sha256sum -c "$RUNNER_TEMP/SHA256SUMS")
           sha256sum "$RUNNER_TEMP/portal.tar"
+          python3 -m unittest discover -s tests -p test_release_transparency.py
+          mkdir -p "$RUNNER_TEMP/crypto-evidence"
+          python3 scripts/release_transparency.py create dist "$GITHUB_SHA" "$RUNNER_TEMP/crypto-evidence/merkle.json"
+          python3 scripts/release_transparency.py verify dist "$GITHUB_SHA" "$RUNNER_TEMP/crypto-evidence/merkle.json"
+          stage=$(mktemp -d)
+          cp -a dist/. "$stage/"
+          python3 scripts/build-pages-edge.py "$stage"
+          sha256sum "$stage/_worker.js" | awk '{print $1 "  _worker.js"}' > "$RUNNER_TEMP/crypto-evidence/pages-edge.sha256"
+          rm -rf "$stage"
+      - name: Sign release commitment using NIST SLH-DSA
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/crypto-evidence"
+          if openssl list -signature-algorithms | grep -q SLH-DSA-SHA2-128s; then
+            bash scripts/sign-release-pqc.sh "$out/merkle.json" "$out"
+          else
+            image=ubuntu@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
+            docker pull "$image"
+            work=$(mktemp -d)
+            printf 'FROM %s\nRUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*\n' "$image" > "$work/Dockerfile"
+            docker build -t aegis-release-pqc "$work"
+            docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:rw,nosuid,nodev --user "$(id -u):$(id -g)" -v "$PWD/scripts/sign-release-pqc.sh:/sign.sh:ro" -v "$out:/evidence:rw" aegis-release-pqc bash /sign.sh /evidence/merkle.json /evidence
+          fi
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
           subject-path: |
             ${{ runner.temp }}/portal.tar
             ${{ runner.temp }}/SHA256SUMS
+            ${{ runner.temp }}/crypto-evidence/merkle.json
+            ${{ runner.temp }}/crypto-evidence/slh-public.pem
+            ${{ runner.temp }}/crypto-evidence/slh-signature.bin
+            ${{ runner.temp }}/crypto-evidence/pages-edge.sha256
       - name: Verify signed build provenance
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh attestation verify "$RUNNER_TEMP/portal.tar" --repo "$GITHUB_REPOSITORY" --source-ref refs/heads/main
-          gh attestation verify "$RUNNER_TEMP/SHA256SUMS" --repo "$GITHUB_REPOSITORY" --source-ref refs/heads/main
+          set -euo pipefail
+          for artifact in "$RUNNER_TEMP/portal.tar" "$RUNNER_TEMP/SHA256SUMS" "$RUNNER_TEMP"/crypto-evidence/*; do
+            gh attestation verify "$artifact" --repo "$GITHUB_REPOSITORY" --source-ref "refs/heads/$GITHUB_REF_NAME" --predicate-type https://slsa.dev/provenance/v1
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: verified-public-release
           path: |
             ${{ runner.temp }}/portal.tar
             ${{ runner.temp }}/SHA256SUMS
-          retention-days: 30
+            ${{ runner.temp }}/crypto-evidence/
+          retention-days: 90

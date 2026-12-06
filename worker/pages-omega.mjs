@@ -34,6 +34,16 @@ export function createPagesGuard(config) {
       // Forward only the exact decoded canonical path; preserve benign query and method.
       const target=new URL(request.url);target.pathname=result.path;
       const asset=await env.ASSETS.fetch(new Request(target,request));
+      // Static assets must never delegate requests to unapproved origins or paths.
+      if(asset.status>=300&&asset.status<400&&asset.status!==304){
+        const location=asset.headers.get('Location');
+        if(!location)return denial({status:503,kind:'unavailable'});
+        const dest=new URL(location,target);
+        if(dest.origin!==target.origin||dest.username||dest.password||!allowed.has(dest.pathname)){
+          if(asset.body)await asset.body.cancel().catch(()=>{});
+          return denial({status:503,kind:'unavailable'});
+        }
+      }
       const response=new Response(asset.body,asset);
       // Pages Functions do not reliably inherit _headers; generated rules mirror them.
       for(const [pattern,headers] of config.headers) {
@@ -45,6 +55,8 @@ export function createPagesGuard(config) {
       if(result.path==='/genealogy'||result.path.startsWith('/genealogy/')){response.headers.set('Cache-Control','no-store');response.headers.set('X-Robots-Tag','noindex, noarchive');}
       response.headers.set('X-Family-Guard','omega-pages');
       response.headers.delete('X-Powered-By');
+      response.headers.delete('Set-Cookie');
+      if(response.status>=400)response.headers.set('Cache-Control','no-store');
       return response;
     } catch { return denial({status:503,kind:'unavailable'}); }
   }};
