@@ -1,5 +1,6 @@
 // Fixed-schema security telemetry. Never includes request URLs, IP addresses,
 // user agents, tokens, identity data or report samples. Optional private SIEM.
+import {omegaSignal} from "./omega-signal.mjs";
 const EVENTS = new Set(['malformed_request','blocked_method','blocked_path','canary','scanner','rate_limited','csp_violation','asset_unavailable']);
 const SEVERITY = Object.freeze({malformed_request:'low',blocked_method:'low',blocked_path:'medium',canary:'high',scanner:'medium',rate_limited:'medium',csp_violation:'medium',asset_unavailable:'high'});
 function endpoint(env) {
@@ -36,6 +37,8 @@ export function recordSecurityEvent(env,ctx,kind) {
     try {
       if (!env.SECURITY_EVENT_LIMIT || !(await env.SECURITY_EVENT_LIMIT.limit({key:'local-event'})).success) return;
       console.info('portal_security_event',JSON.stringify(event));
+      // A fixed, privacy-preserving signal; never use aggregate risk to ban users.
+      try { const signal=await omegaSignal(env,kind); if(signal)console.info('omega_risk_level',signal.risk); } catch {}
       const result=await deliverSecurityEvent(env,event);
       if(result!=='unconfigured') console.info('portal_security_delivery',result,event.id);
     } catch { /* fail independently of application access */ }
