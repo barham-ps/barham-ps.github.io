@@ -1,0 +1,30 @@
+name: Albo3d WSGI security
+on:
+  push:
+    paths:
+      - 'scripts/albo3d/**'
+      - '.github/workflows/albo3d-security.yml'
+  pull_request:
+    paths:
+      - 'scripts/albo3d/**'
+      - '.github/workflows/albo3d-security.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  albo3d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: scripts/albo3d
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Check Python and compile the exact middleware
+        run: |
+          python3 --version
+          python3 -m py_compile albo3d.py test_albo3d.py
+      - name: Run all original and regression tests
+        run: python3 -m unittest test_albo3d -v
+      - name: Run isolated in-process defensive simulator
+        run: python3 albo3d.py selftest
