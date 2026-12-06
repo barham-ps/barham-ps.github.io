@@ -16,7 +16,9 @@
   },
   "main": "worker/guard.mjs",
   "triggers": {
-    "crons": ["0 16 * * *"]
+    "crons": [
+      "0 16 * * *"
+    ]
   },
   "ratelimits": [
     {
@@ -32,6 +34,14 @@
       "namespace_id": "621127",
       "simple": {
         "limit": 2,
+        "period": 60
+      }
+    },
+    {
+      "name": "SECURITY_EVENT_LIMIT",
+      "namespace_id": "621128",
+      "simple": {
+        "limit": 30,
         "period": 60
       }
     }

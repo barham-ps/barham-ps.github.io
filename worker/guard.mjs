@@ -1,5 +1,6 @@
 // Defense in depth for all edge requests; retain static asset handler and existing controls.
 import {classifyAtomic,queueAtomicAlert} from "./atomic-edge.mjs";
+import {recordSecurityEvent} from "./security-telemetry.mjs";
 import {runScheduledDailyReport,DAILY_CRON} from "./daily-health.mjs";
 const SECRET_PATH = /^\/(?:\.git(?:\/|$)|\.github(?:\/|$)|\.env(?:[./]|$)|database(?:\/|$)|scripts(?:\/|$)|tests(?:\/|$)|supabase(?:\/|$)|worker(?:\/|$)|backups(?:\/|$)|compliance(?:\/|$)|isms(?:\/|$)|dist(?:\/|$)|node_modules(?:\/|$)|vendor(?:\/|$)|wp-admin(?:\/|$)|wp-login\.php(?:\/|$))/i;
 const DEVELOPMENT_FILE = /(?:^|\/)(?:_config\.yml|_headers|wrangler\.jsonc|vercel\.json|package(?:-lock)?\.json)(?:\/|$)|\.(?:sql|sh|py|cjs|mjs|ts|md|toml|ya?ml|bak|backup|old|dump)(?:\/|$)/i;
@@ -54,7 +55,7 @@ const REPORT_DIRECTIVES = new Set(["default-src","script-src","script-src-elem",
   "style-src","style-src-elem","style-src-attr","img-src","connect-src","font-src","frame-src",
   "frame-ancestors","object-src","base-uri","form-action","worker-src","manifest-src",
   "trusted-types","require-trusted-types-for"]);
-async function receiveCspReport(request, env) {
+async function receiveCspReport(request, env, ctx) {
   if (request.method !== "POST") return blocked(405,"report-method");
   const type=(request.headers.get("Content-Type")||"").split(";")[0].trim().toLowerCase();
   if (!["application/csp-report","application/reports+json"].includes(type)) return blocked(415,"report-type");
@@ -84,6 +85,7 @@ async function receiveCspReport(request, env) {
     if (!Array.isArray(reports) || !reports.length || reports.length>10) return blocked(400,"report-invalid");
     // Validate the entire batch before emitting any fixed-size, privacy-safe event.
     if (reports.some(r=>r?.type!=="csp-violation" || !REPORT_DIRECTIVES.has(r?.body?.effectiveDirective))) return blocked(400,"report-invalid");
+    recordSecurityEvent(env,ctx,"csp_violation");
     for (const {body} of reports) console.info("portal_csp_violation",body.effectiveDirective,body.disposition==="report"?"report-only":"enforced");
     return blocked(204,"report-received");
   } catch { return blocked(400,"report-invalid"); }
@@ -93,22 +95,28 @@ async function receiveCspReport(request, env) {
 // requests always use the original event notifier, regardless of headers or query params.
 async function handleRequest(request,env,ctx,notify=queueAtomicAlert){
     let path;
-    try { path=pathOf(request.url); } catch { return blocked(400,"rejected"); }
-    if (path === REPORT_PATH) return receiveCspReport(request,env);
-    if (!["GET","HEAD"].includes(request.method)) return blocked(405,"method-blocked");
+    try {
+      const url=new URL(request.url);
+      if(url.search.length>8192)throw new Error("query budget");
+      path=pathOf(request.url);
+    } catch { recordSecurityEvent(env,ctx,"malformed_request"); return blocked(400,"rejected"); }
+    if (path === REPORT_PATH) return receiveCspReport(request,env,ctx);
+    if (!["GET","HEAD"].includes(request.method)) { recordSecurityEvent(env,ctx,"blocked_method"); return blocked(405,"method-blocked"); }
     if (path === "/security-firewall-check") return blocked(204,"active");
     const atomic=classifyAtomic(path,request.headers.get("User-Agent"));
     if (sensitive(path)||atomic) {
       // Per-location rate limiter. A missing or failed limiter never opens a protected path.
       try {
         const source=request.headers.get("CF-Connecting-IP") || "missing-edge-source";
-        if (env.ABUSE_LIMIT && !(await env.ABUSE_LIMIT.limit({key:source})).success) return blocked(429,"limited");
+        if (env.ABUSE_LIMIT && !(await env.ABUSE_LIMIT.limit({key:source})).success) { recordSecurityEvent(env,ctx,"rate_limited"); return blocked(429,"limited"); }
       } catch {}
       if(atomic){
+        recordSecurityEvent(env,ctx,atomic.reason==="HONEYPOT_PATH_TRIGGERED"?"canary":"scanner");
         const trace=notify(env,ctx,atomic);
         // Retain uniform 404 for sensitive decoys; explicit 403 for synthetic canary/new decoys.
         return blocked(sensitive(path)?404:403,sensitive(path)?"path-blocked":"atomic-blocked",trace);
       }
+      recordSecurityEvent(env,ctx,"blocked_path");
       return blocked(404,"path-blocked");
     }
     try {
@@ -132,7 +140,7 @@ async function handleRequest(request,env,ctx,notify=queueAtomicAlert){
       }
       return response;
     }
-    catch { return blocked(503,"unavailable"); }
+    catch { recordSecurityEvent(env,ctx,"asset_unavailable"); return blocked(503,"unavailable"); }
 }
 export default {
   fetch(request,env,ctx){return handleRequest(request,env,ctx);},

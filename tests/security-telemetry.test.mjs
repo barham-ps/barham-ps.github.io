@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import guard from '../worker/guard.mjs';
+import {recordSecurityEvent,deliverSecurityEvent} from '../worker/security-telemetry.mjs';
+const env=()=>({SECURITY_SIEM_URL:'https://collector.example.org/events',SECURITY_SIEM_TOKEN:'x'.repeat(40),SECURITY_EVENT_LIMIT:{limit:async()=>({success:true})}});
+test('collector sends fixed sanitized JSON over HTTPS, never follows redirects',async()=>{
+ const e=env(),data={schema:1,kind:'canary'};
+ const result=await deliverSecurityEvent(e,data,async(url,opts)=>{
+  assert.equal(url,e.SECURITY_SIEM_URL); assert.equal(opts.redirect,'manual'); assert.equal(opts.headers.Authorization,'Bearer '+e.SECURITY_SIEM_TOKEN); assert.deepEqual(JSON.parse(opts.body),data); return new Response(null,{status:204});
+ }); assert.equal(result,'delivered');
+ for(const url of ['http://collector.example.org','https://user:pw@collector.example.org','https://127.0.0.1/a','https://collector.example.org/a?secret=x']) assert.equal(await deliverSecurityEvent({...e,SECURITY_SIEM_URL:url},data,()=>assert.fail()),'unconfigured');
+ assert.equal(await deliverSecurityEvent(e,data,async()=>new Response(null,{status:302})),'rejected');
+ assert.equal(await deliverSecurityEvent({...e,SECURITY_EVENT_LIMIT:{limit:async()=>({success:false})}},data,()=>assert.fail()),'throttled');
+});
+test('edge events are bounded and contain no attacker-controlled metadata',async(t)=>{
+ const logs=[],pending=[];t.mock.method(console,'info',(...x)=>logs.push(x));
+ const e={SECURITY_EVENT_LIMIT:{limit:async()=>({success:true})},ASSETS:{fetch:async()=>new Response('ok')}};
+ const ctx={waitUntil:p=>pending.push(p)};
+ const r=await guard.fetch(new Request('https://portal.invalid/database/private.sql?SECRET=personal',{headers:{'User-Agent':'private-agent','CF-Connecting-IP':'192.0.2.1'}}),e,ctx);
+ assert.equal(r.status,404);await Promise.all(pending);
+ const events=logs.filter(x=>x[0]==='portal_security_event');assert.equal(events.length,1);
+ const obj=JSON.parse(events[0][1]); assert.equal(obj.kind,'blocked_path'); assert.deepEqual(Object.keys(obj).sort(),['id','kind','schema','severity','source','time']);
+ assert.doesNotMatch(JSON.stringify(logs),/SECRET|personal|private-agent|192\.0\.2\.1|private\.sql/);
+ recordSecurityEvent(e,ctx,'arbitrary attacker value');assert.equal(pending.length,1);
+ recordSecurityEvent(e,undefined,'canary');assert.equal(pending.length,1);
+ e.SECURITY_EVENT_LIMIT.limit=async()=>({success:false});recordSecurityEvent(e,ctx,'canary');await Promise.all(pending);assert.equal(logs.length,1);
+});
+test('large query budget is denied before fetching assets and safe requests still work',async()=>{
+ let n=0;const e={ASSETS:{fetch:async()=>{n++;return new Response('ok')}}};
+ assert.equal((await guard.fetch(new Request('https://portal.invalid/?q='+'a'.repeat(8192)),e)).status,400);assert.equal(n,0);
+ assert.equal((await guard.fetch(new Request('https://portal.invalid/?v=2027'),e)).status,200);assert.equal(n,1);
+});
