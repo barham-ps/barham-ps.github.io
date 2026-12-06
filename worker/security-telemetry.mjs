@@ -40,7 +40,7 @@ export function recordSecurityEvent(env,ctx,kind) {
       if (!env.SECURITY_EVENT_LIMIT || !(await env.SECURITY_EVENT_LIMIT.limit({key:'local-event'})).success) return;
       console.info('portal_security_event',JSON.stringify(event));
       // A fixed, privacy-preserving signal; never use aggregate risk to ban users.
-      try { const signal=await omegaSignal(env,kind); if(signal)console.info('omega_risk_level',signal.risk); } catch {}
+      try { const signal=await omegaSignal(env,kind); if(signal){console.info('omega_risk_level',signal.risk);if(signal.anomaly)console.info('omega_anomaly_detected','elevated-aggregate');} } catch {}
       const result=await siemBreaker.run(()=>deliverSecurityEvent(env,event));
       if(result!=='unconfigured') console.info('portal_security_delivery',result,event.id);
     } catch { /* fail independently of application access */ }
