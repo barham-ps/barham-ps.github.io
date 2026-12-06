@@ -22,7 +22,7 @@ jobs:
           sh scripts/build-pages.sh
           python3 - <<'PY'
           from pathlib import Path
-          import hashlib
+          import hashlib, base64
           root = Path('dist')
           for p in sorted(root.rglob('*')):
               if not p.is_file():
@@ -30,8 +30,19 @@ jobs:
               rel = p.relative_to(root)
               source = Path('.well-known/security.txt') if str(rel) == 'security.txt' else rel
               assert source.is_file() and not source.is_symlink(), str(rel)
-              assert hashlib.sha256(p.read_bytes()).digest() == hashlib.sha256(source.read_bytes()).digest(), str(rel)
-          print('Public release matches source bytes')
+              expected = source.read_bytes()
+              # Only six explicitly authorized, script-free Cloudflare pages have
+              # a deterministic two-token presentation overlay. Verify every
+              # other byte, including the unchanged CSP and all content.
+              themed = {'about/index.html','history/index.html','membership/index.html',
+                        'en/index.html','en/history/index.html','en/membership/index.html'}
+              if str(rel) in themed:
+                  assert expected.count(b'<html ') == 1 and expected.count(b'</head>') == 1
+                  digest = base64.b64encode(hashlib.sha384(Path('cloudflare-2027.css').read_bytes()).digest())
+                  link = b'<link rel="stylesheet" href="/cloudflare-2027.css?v=1" integrity="sha384-' + digest + b'" crossorigin="anonymous"></head>'
+                  expected = expected.replace(b'<html ', b'<html data-barham-next="2027" ', 1).replace(b'</head>', link, 1)
+              assert hashlib.sha256(p.read_bytes()).digest() == hashlib.sha256(expected).digest(), str(rel)
+          print('Public release matches source bytes and exact authorized Cloudflare overlay')
           PY
       - name: Check executable assets and security regressions
         run: |

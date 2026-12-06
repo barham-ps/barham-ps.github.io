@@ -81,3 +81,25 @@ test('CSP report collector fails closed if rate limiter is missing or exhausted'
  delete x.env.ABUSE_LIMIT;
  assert.equal((await guard.fetch(req(),x.env)).status,503);
 });
+
+test('modern CSP reporting batches are limited, allowlisted and privacy-safe',async(t)=>{
+ const x=setup(),logs=[];
+ t.mock.method(console,'info',(...args)=>logs.push(args));
+ const send=body=>guard.fetch(new Request('https://portal.invalid/__security/csp',{
+  method:'POST',headers:{'Content-Type':'application/reports+json'},body:JSON.stringify(body)}),x.env);
+ const report={type:'csp-violation',url:'https://private.invalid/secret',body:{effectiveDirective:'script-src',disposition:'report',sample:'private'}};
+ assert.equal((await send([report])).status,204);
+ assert.deepEqual(logs,[['portal_csp_violation','script-src','report-only']]);
+ assert.equal((await send([report,{type:'other',body:{}}])).status,400);
+ assert.equal((await send(Array(11).fill(report))).status,400);
+ assert.equal(logs.length,1);
+});
+test('HTML report endpoint is advertised only by the Worker, relief is non-cacheable',async()=>{
+ const x=setup();
+ x.env.ASSETS.fetch=async()=>new Response('public',{headers:{'Content-Type':'text/html','Content-Security-Policy':"default-src 'self'",'Cache-Control':'public, max-age=300'}});
+ const r=await x.probe('/families/admin/');
+ assert.equal(r.headers.get('Reporting-Endpoints'),'portal-csp="https://portal.invalid/__security/csp"');
+ assert.match(r.headers.get('Content-Security-Policy'),/report-to portal-csp/);
+ assert.equal(r.headers.get('Cache-Control'),'no-store');
+ assert.equal(r.headers.get('X-Robots-Tag'),'noindex, nofollow, noarchive');
+});

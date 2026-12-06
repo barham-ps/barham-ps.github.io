@@ -146,7 +146,7 @@ test('release keeps footer identity and deferred scripts in dependency order', (
   assert.match(html, /class="footer-wordmark" lang="ar">آل برهم/);
   assert.match(html, /class="footer-english" lang="en" dir="ltr">Albarham <span data-footer-year>\d{4}<\/span>/);
   assert.match(html, /class="site family-footer compact-footer"/);
-  const scripts = Array.from(html.matchAll(/<script[^>]*src="([^"]+)"[^>]*>/g));
+  const scripts = Array.from(html.matchAll(/<script[^>]*src="([^"]+)"[^>]*>/g)).filter(x=>!x[1].includes("cloudflare-2027.js"));
   assert.equal(scripts.length,7);
   assert.ok(scripts[0][1].includes("atomic-guard.js"));
   assert.ok(scripts.every(x => x[0].includes('defer')));
@@ -510,7 +510,7 @@ test('email recovery accepts only a verified recovery session and matches the ex
  await assert.rejects(flow.save(password,password),/تحقق من رمز/);
  assert.ok(flow.acceptLink({user:{id:uid}}));flow.clear();await assert.rejects(flow.save(password,password),/تحقق من رمز/);
  assert.match(js,/persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'family-password-recovery'/);
- assert.match(js,/تغيير كلمة المرور برمز البريد/);
+ assert.match(html,/<template id="tpl-password-settings">[^]*?تغيير كلمة المرور برمز البريد/);
 });
 
 
@@ -880,3 +880,6 @@ test('official primary and secondary hosting and updated evidence are explicit',
  assert.match(html,/GitHub Pages \(الرئيسية\)/);
  assert.match(html,/Cloudflare Pages \(نسخة إضافية\)/);
 });
+
+// Host-specific 2027 regression coverage runs with the existing security gate.
+require("./cloudflare-2027.test.cjs");

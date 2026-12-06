@@ -22,6 +22,7 @@ exclude:
   - SECURITY-GOVERNANCE.md
   - GOVERNANCE.md
   - SCALE-READINESS.md
+  - NEXT-2027.md
 
 # Publish the RFC 9116 vulnerability disclosure contact.
 include:
