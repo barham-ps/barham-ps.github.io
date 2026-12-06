@@ -1,5 +1,7 @@
 // Defense in depth for all edge requests; retain static asset handler and existing controls.
 import {classifyAtomic,queueAtomicAlert} from "./atomic-edge.mjs";
+import {omegaSignal} from "./omega-signal.mjs";
+export {OmegaSignal} from "./omega-signal.mjs";
 import {recordSecurityEvent} from "./security-telemetry.mjs";
 import {runScheduledDailyReport,DAILY_CRON} from "./daily-health.mjs";
 const SECRET_PATH = /^\/(?:\.git(?:\/|$)|\.github(?:\/|$)|\.env(?:[./]|$)|database(?:\/|$)|scripts(?:\/|$)|tests(?:\/|$)|supabase(?:\/|$)|worker(?:\/|$)|backups(?:\/|$)|compliance(?:\/|$)|isms(?:\/|$)|dist(?:\/|$)|node_modules(?:\/|$)|vendor(?:\/|$)|wp-admin(?:\/|$)|wp-login\.php(?:\/|$))/i;
@@ -65,6 +67,11 @@ async function receiveCspReport(request, env, ctx) {
     if (!env.ABUSE_LIMIT) return blocked(503,"report-unavailable");
     const source=request.headers.get("CF-Connecting-IP") || "missing-edge-source";
     if (!(await env.ABUSE_LIMIT.limit({key:"csp:"+source})).success) return blocked(429,"report-limited");
+    // A globally consistent budget protects the optional reporting service, not users.
+    if(env.OMEGA_SIGNAL) {
+      try { if(!(await omegaSignal(env,"csp_budget")).allowed)return blocked(429,"report-limited"); }
+      catch { return blocked(503,"report-unavailable"); }
+    }
     const max=8192;
     if (Number(request.headers.get("Content-Length"))>max) return blocked(413,"report-size");
     if (!request.body) return blocked(400,"report-invalid");

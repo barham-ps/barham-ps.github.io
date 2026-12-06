@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createPagesGuard,inspectOmegaRequest} from '../worker/pages-omega.mjs';
+const paths=['/','/index.html','/portal.js','/families','/families/','/genealogy','/.well-known/security.txt'];
+const allowed=new Set(paths);
+const config={paths,headers:[['/*',{'Content-Security-Policy':"default-src 'self'",'X-Frame-Options':'DENY'}],['/families/*',{'Cache-Control':'no-store'}],['/families',{'Cache-Control':'no-store'}]]};
+const req=(path,method='GET')=>new Request('https://test.invalid'+path,{method});
+test('Pages edge refuses private assets and nonpublic aliases before fetch',async()=>{
+ let seen=0;const env={ASSETS:{fetch:async()=>{seen++;return new Response('approved')}}};const g=createPagesGuard(config);
+ for(const p of ['/_worker.js','/_headers','/database/a.pdf','/.git/config','/ADMIN.md','/%252eenv','/supabase/unknown','/random.jpg','/foo%2f..%2fportal.js']){
+  const r=await g.fetch(req(p),env);assert.ok([400,404].includes(r.status),p);assert.equal(await r.text(),'');
+ }
+ assert.equal((await g.fetch(req('/','POST'),env)).status,405);assert.equal(seen,0);
+ assert.equal((await g.fetch(req('/security-firewall-check'),env)).status,204);
+ for(const path of paths)assert.equal((await g.fetch(req(path),env)).status,200,path);
+ assert.equal(seen,paths.length);
+});
+test('header policies preserved with cache controls, no asset body rewritten',async()=>{
+ const g=createPagesGuard(config), env={ASSETS:{fetch:async()=>new Response('exact bytes',{headers:{'Cache-Control':'public','X-Powered-By':'test'}})}};
+ const r=await g.fetch(req('/families'),env);assert.equal(await r.text(),'exact bytes');assert.equal(r.headers.get('X-Frame-Options'),'DENY');assert.equal(r.headers.get('Cache-Control'),'no-store');assert.equal(r.headers.get('X-Powered-By'),null);
+ const a=await g.fetch(req('/genealogy'),env);assert.equal(a.headers.get('X-Robots-Tag'),'noindex, noarchive');
+ const f=await g.fetch(req('/'),{ASSETS:{fetch:async()=>{throw Error('private');}}});assert.equal(f.status,503);assert.equal(await f.text(),'');
+});
+test('offline adversarial matrix: no ambiguous/private/unknown path reaches asset fetch',()=>{
+ const tokens=['database','tests','worker','.git','.env','_worker.js','_headers','x.sql','x.backup','unknown'];
+ const encoders=[s=>s,s=>encodeURIComponent(s),s=>s.split('').map(c=>'%'+c.charCodeAt(0).toString(16)).join(''),s=>s.replaceAll('.','%252e')];
+ let count=0;
+ for(const token of tokens)for(const encode of encoders)for(const prefix of ['/','//','/a/','/%2f','/%252f'])for(const suffix of ['','/file','?k=synthetic','/%00','/%252fdata']){
+  const d=inspectOmegaRequest(req(prefix+encode(token)+suffix),allowed);assert.ok(d.status>=400,`${prefix}${token}${suffix}`);count++;
+ }
+ assert.equal(count,1000);
+});
+test('public routes support HEAD, queries and block large/malformed inputs',()=>{
+ for(const path of paths) assert.equal(inspectOmegaRequest(req(path+'?v=2027','HEAD'),allowed).status,0);
+ for(const p of ['/%ZZ','/%00','/%2525252525252eenv','/?x='+ 'a'.repeat(8192)])assert.equal(inspectOmegaRequest(req(p),allowed).status,400);
+});

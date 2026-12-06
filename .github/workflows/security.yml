@@ -22,7 +22,7 @@ jobs:
       - name: Validate portal JavaScript and security policy
         run: |
           python3 scripts/verify-sri.py
-          node --test tests/security-telemetry.test.mjs tests/worker-guard.test.mjs
+          node --test tests/security-telemetry.test.mjs tests/omega-signal.test.mjs tests/omega-pages.test.mjs tests/worker-guard.test.mjs
           node --check portal.js
           node --check atomic-guard.js
           node --test tests/atomic.test.mjs
@@ -40,6 +40,11 @@ jobs:
           node --check security-config.js
           sh scripts/build-pages.sh
           test -f dist/_headers && test -f dist/captcha.js
+          stage=$(mktemp -d)
+          cp -a dist/. "$stage/"
+          python3 scripts/build-pages-edge.py "$stage"
+          node --check --input-type=module < "$stage/_worker.js"
+          rm -rf "$stage"
           node --test tests/security.test.cjs tests/upgrade.test.cjs
           python3 -m unittest discover -s tests -p 'test_production_monitor.py'
           node -e "JSON.parse(require('fs').readFileSync('vercel.json'))"
