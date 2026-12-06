@@ -97,10 +97,10 @@ jobs:
                   return response.read()
           for attempt in range(8):
               try:
-                  for route, filename in [("/", "index.html"), ("/portal.css?v=111", "portal.css")]:
+                  for route, filename in [("/", "index.html"), ("/portal.css?v=112", "portal.css"), ("/portal.js?v=112", "portal.js"), ("/cloudflare-2027.js?v=1", "cloudflare-2027.js"), ("/cloudflare-2027.css?v=1", "cloudflare-2027.css")]:
                       assert fetch(route) == pathlib.Path("dist", filename).read_bytes(), f"Release mismatch: {route}"
                   assert b'id="register-step-0"' in fetch("/families/")
-                  print("Restored homepage and stylesheet verified; relief improvements intact")
+                  print("BARHAM NEXT 2027 Pages release verified; relief improvements intact")
                   break
               except Exception:
                   if attempt == 7:

@@ -165,8 +165,7 @@
   panel.id = 'v-account';
   panel.hidden = true;
   panel.dataset.title = 'حسابي';
-  panel.innerHTML =
-    '<div class="wrap sec"><h1>حسابي</h1><p id="account-status" role="status"></p><form id="completeForm" hidden><h2>استكمال طلب العضوية</h2><label class="f">الاسم الكامل<input id="c-name" required maxlength="200"></label><label class="f">الهاتف مع رمز الدولة<input id="c-phone" placeholder="+970..." required></label><label class="f">واتساب مع رمز الدولة<input id="c-wa" placeholder="+970..." required></label><label><input type="checkbox" id="c-ok" required> أوافق على حفظ بيانات طلبي وفق سياسة الخصوصية.</label><button class="btn" type="submit">إرسال طلب العضوية</button></form><p id="account-note"></p><button class="btn" id="logout" type="button">تسجيل الخروج</button></div>';
+  panel.append(document.getElementById('tpl-account-shell').content.cloneNode(true));
   document.querySelector('main').appendChild(panel);
   views.push(panel);
   async function account() {
@@ -1062,7 +1061,7 @@
       if(location.hash!=='#certificate'||recoveredSession?.user.id!==sessionId)return;
       var box = make('article', certBody);
       box.className = 'membership-document';
-      box.innerHTML = '<header class="md-head"><div><small>AL BARHAM / MEMBERSHIP OFFICE</small><h3>البوابة العائلية لآل برهم</h3><p>سجل العضوية الإلكتروني</p></div><img src="./barham-emblem.webp" alt="شعار آل برهم"></header><div class="md-main"><div class="md-kicker">MEMBERSHIP CERTIFICATE · 01</div><h1>شهادة اعتماد العضوية</h1><div class="md-en">OFFICIAL PORTAL MEMBERSHIP</div><p class="md-intro">بناءً على مراجعة طلب الانتساب واعتماده في سجل البوابة العائلية، تُمنح هذه الشهادة إلى</p><div class="md-person"><small>الاسم الكامل للعضو</small><h2 class="md-name"></h2><span>عضو معتمد في البوابة العائلية الرقمية</span></div><div class="md-fields"></div><div class="md-statement"><strong>نطاق الاعتماد</strong><p>تؤكد هذه الشهادة اعتماد صاحبها للاستفادة من خدمات العضوية والمشاركة في أنشطة المنصة وفق سياساتها المعمول بها.</p></div><div class="md-auth"><div class="md-sign"><div class="md-signature">إدارة آل برهم</div><strong>إدارة العضوية</strong><small>اعتماد مؤسسي إلكتروني</small></div><div class="md-seal"><span>AL BARHAM · PORTAL</span><span aria-hidden="true" style="font-size:19px;line-height:1.2">♔</span><strong>آل برهم</strong><small>اعتماد العضوية</small><span>✦ VERIFIED ✦</span></div><div class="md-qr"></div></div><p class="md-note">تُراجع صلاحية الوثيقة إلكترونيًا عند استخدامها. هذه شهادة عضوية خاصة بالبوابة وليست وثيقة حكومية أو إثبات نسب.</p></div><footer class="md-foot"><span>آل برهم | أصالة الجذور وعهد الأجيال</span><span dir="ltr">barham-ps.github.io</span></footer>';
+      box.append(document.getElementById('tpl-membership-document').content.cloneNode(true));
       box.querySelector('.md-name').textContent = d.full_name;
       var fields = box.querySelector('.md-fields');
       var issued = formatPortalTime(d.issued_at);
@@ -1137,8 +1136,7 @@
   }
   var memberBox = make('div', panel.querySelector('.wrap'));
   memberBox.className = 'card account-summary';
-  memberBox.innerHTML =
-    '<div class="member-identity"><img src="./barham-emblem.webp" alt="" width="64" height="64" decoding="async"><div><span class="member-kicker">مجلس آل برهم الرقمي</span><h2 id="member-welcome">حساب العضو</h2><p id="member-email" dir="ltr"></p></div></div><div class="member-number-panel"><span>رقم العضوية</span><strong id="member-number">—</strong></div><p class="member-device-note">على الأجهزة المشتركة، سجّل خروجك بعد الانتهاء حفاظًا على خصوصيتك.</p>';
+  memberBox.append(document.getElementById('tpl-member-summary').content.cloneNode(true));
   panel.querySelector('.wrap').insertBefore(memberBox, $('#account-status'));
   var accountLinks = make('div', panel.querySelector('.wrap'));
   accountLinks.className = 'row account-actions';
@@ -1155,8 +1153,7 @@
   adminShortcut.hidden = true;
   var pwBox = make('details', panel.querySelector('.wrap'));
   pwBox.className = 'card';
-  pwBox.innerHTML =
-    '<summary>إعدادات وأمان الحساب</summary><form id="change-password"><p>لتغيير كلمة المرور، تحقّق أولًا من بريدك الإلكتروني.</p><button class="btn btn-dark" type="submit">تغيير كلمة المرور برمز البريد</button><p role="status"></p></form>';
+  pwBox.append(document.getElementById('tpl-password-settings').content.cloneNode(true));
   accountLinks.appendChild($('#logout'));
   $('#logout').className='btn btn-ghost';
   $('#change-password').onsubmit = async function(e) {

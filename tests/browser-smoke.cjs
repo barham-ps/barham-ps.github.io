@@ -146,4 +146,4 @@ const base='http://127.0.0.1:8765/';
    await page.close();console.log('Public routes and genealogy controls passed at width',width);
   }
  }finally{await browser.close();}
-})().catch(e=>{console.error(e);process.exitCode=1});
+})().then(()=>{require('node:child_process').execFileSync(process.execPath,['tests/cloudflare-2027-browser.cjs'],{stdio:'inherit'});}).catch(e=>{console.error(e);process.exitCode=1});

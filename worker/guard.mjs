@@ -57,7 +57,7 @@ const REPORT_DIRECTIVES = new Set(["default-src","script-src","script-src-elem",
 async function receiveCspReport(request, env) {
   if (request.method !== "POST") return blocked(405,"report-method");
   const type=(request.headers.get("Content-Type")||"").split(";")[0].trim().toLowerCase();
-  if (type!=="application/csp-report") return blocked(415,"report-type");
+  if (!["application/csp-report","application/reports+json"].includes(type)) return blocked(415,"report-type");
   const origin=request.headers.get("Origin");
   if (origin && origin!==new URL(request.url).origin) return blocked(403,"report-origin");
   try {
@@ -77,10 +77,14 @@ async function receiveCspReport(request, env) {
       raw+=decoder.decode(value,{stream:true});
     }
     raw+=decoder.decode();
-    const report=JSON.parse(raw)?.["csp-report"];
-    const directive=report?.["effective-directive"];
-    if (!REPORT_DIRECTIVES.has(directive)) return blocked(400,"report-invalid");
-    console.info("portal_csp_violation",directive,report.disposition==="report"?"report-only":"enforced");
+    const parsed=JSON.parse(raw);
+    const reports=type==="application/csp-report"
+      ? [{type:"csp-violation",body:{"effectiveDirective":parsed?.["csp-report"]?.["effective-directive"],disposition:parsed?.["csp-report"]?.disposition}}]
+      : parsed;
+    if (!Array.isArray(reports) || !reports.length || reports.length>10) return blocked(400,"report-invalid");
+    // Validate the entire batch before emitting any fixed-size, privacy-safe event.
+    if (reports.some(r=>r?.type!=="csp-violation" || !REPORT_DIRECTIVES.has(r?.body?.effectiveDirective))) return blocked(400,"report-invalid");
+    for (const {body} of reports) console.info("portal_csp_violation",body.effectiveDirective,body.disposition==="report"?"report-only":"enforced");
     return blocked(204,"report-received");
   } catch { return blocked(400,"report-invalid"); }
 }
@@ -113,6 +117,19 @@ async function handleRequest(request,env,ctx,notify=queueAtomicAlert){
       response.headers.set("X-Atomic-Shield","ACTIVE");
       response.headers.delete("X-Powered-By");
       response.headers.delete("Server");
+      // Report only through the Worker: static Pages has no collector binding.
+      // Keep report-uri as a legacy fallback and preserve all CSP directives.
+      if ((response.headers.get("Content-Type")||"").includes("text/html")) {
+        response.headers.set("Reporting-Endpoints",'portal-csp="'+new URL(REPORT_PATH,request.url).href+'"');
+        for (const name of ["Content-Security-Policy","Content-Security-Policy-Report-Only"]) {
+          const policy=response.headers.get(name);
+          if (policy && !/(?:^|;)\s*report-to\s/i.test(policy)) response.headers.set(name,policy+"; report-to portal-csp");
+        }
+      }
+      if (path==="/families" || path.startsWith("/families/")) {
+        response.headers.set("Cache-Control","no-store");
+        response.headers.set("X-Robots-Tag","noindex, nofollow, noarchive");
+      }
       return response;
     }
     catch { return blocked(503,"unavailable"); }
