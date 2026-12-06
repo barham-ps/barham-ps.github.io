@@ -45,5 +45,21 @@
         "period": 60
       }
     }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "OMEGA_SIGNAL",
+        "class_name": "OmegaSignal"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "omega-v1",
+      "new_sqlite_classes": [
+        "OmegaSignal"
+      ]
+    }
   ]
 }

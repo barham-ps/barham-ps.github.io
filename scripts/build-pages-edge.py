@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Generate a Pages-only _worker.js after verifying the exact public release.
+The generated module is reserved by Pages; never add it to dist or GitHub Pages.
+"""
+import json, sys
+from pathlib import Path
+from validate_public_build import ALLOWED, validate
+ROOT=Path(__file__).resolve().parent.parent
+
+def config():
+    paths=set()
+    for name in ALLOWED-{'_headers'}:
+        paths.add('/'+name)
+        if name=='index.html': paths.add('/')
+        elif name.endswith('/index.html'):
+            directory='/'+name[:-len('/index.html')]
+            paths.update((directory,directory+'/'))
+        elif name.endswith('.html'): paths.add('/'+name[:-5])
+    rules=[]
+    for raw in (ROOT/'_headers').read_text().splitlines():
+        if not raw.strip() or raw.lstrip().startswith('#'): continue
+        if raw.startswith('/'):
+            rules.append([raw,{}]);continue
+        if not rules or not raw.startswith('  '): raise ValueError('unexpected headers syntax')
+        key,sep,value=raw.strip().partition(':')
+        if not sep or not value.strip(): raise ValueError('invalid header')
+        rules[-1][1][key]=value.strip()
+    if rules[0][0]!='/*' or 'Content-Security-Policy' not in rules[0][1]: raise ValueError('missing global policy')
+    return {'paths':sorted(paths),'headers':rules}
+
+if __name__=='__main__':
+    if len(sys.argv)!=2: raise SystemExit('usage: build-pages-edge.py PAGES_DEPLOY_DIRECTORY')
+    target=Path(sys.argv[1]).resolve()
+    if target==ROOT/'dist' or target==ROOT: raise SystemExit('use separate Pages deployment directory')
+    validate(target)
+    if (target/'_worker.js').exists(): raise SystemExit('unexpected existing worker')
+    source=(ROOT/'worker/pages-omega.mjs').read_text()
+    (target/'_worker.js').write_text(source+'\nexport default createPagesGuard('+json.dumps(config(),separators=(',',':'))+');\n')
+    print('Pages-only edge module generated; static allowlist unchanged')
