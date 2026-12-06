@@ -140,3 +140,6 @@ test('GitHub Pages excludes development and non-release family paths',async()=>{
    assert.ok(yml.split('\n').includes('  - '+path),path);
  }
 });
+
+// Include the isolated family registration security regression in the deployment gate.
+import './relief-captcha.test.mjs';

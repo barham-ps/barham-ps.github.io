@@ -256,3 +256,9 @@ Source: 60-page Barham-PS Cyber Defense Handbook, pp. 5–52. This register trac
 - Owner/provider gates: account MFA/passkeys and recovery, rulesets/required checks, managed WAF/rate controls, direct relief CAPTCHA verification, real encrypted backup restore and retention, SIEM delivery, key rotation, temporary export approvals, and alert thresholds. These are not certified by this register.
 - Incident actions: verify signal, assess impact, contain only affected owned function, preserve logs, remediate, restore verified version, notify/review. Never retaliate against external infrastructure.
 - Metrics: document MTTD, MTTR, RTO/RPO, authentication coverage, authorization test coverage, release test outcomes and false positives. No invented security score.
+
+## Follow-up production security rollout — 7 December 2026
+
+- Session revocation, new-password minimum 15 Unicode characters (existing login compatibility retained), monotonic rate windows, and a staged Turnstile gateway: see [relief gate](HANDBOOK-RELIEF-GATE.md). CAPTCHA activation remains contingent on private provider-secret verification and staging acceptance; no automatic fallback when enabled.
+- Statistical aggregate anomaly detection (robust bounded EWMA, no visitor tracking, no automatic denial) now has source implementation and tests. This is not full AI anomaly detection or autonomous cyber defense; techniques 58 and 75 remain partial. No training data or third-party AI processor receives beneficiary data.
+- The remaining provider-specific/research technologies retain their prior acceptance gaps. No new security certification or global completion score is claimed.

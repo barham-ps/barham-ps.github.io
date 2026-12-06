@@ -26,3 +26,18 @@ test('distributed quota outage limits telemetry only; normal assets remain reach
  env.OMEGA_SIGNAL.get=()=>({fetch:async()=>{throw Error('unavailable');}});assert.equal((await guard.fetch(report(),env)).status,503);
  assert.equal((await guard.fetch(new Request('https://omega.invalid/'),env)).status,200);
 });
+
+test('adaptive aggregate baseline detects a surge, remains bounded and cannot rewind quota',()=>{
+ let state;
+ for(let minute=1;minute<=6;minute++)state=advanceSignal(state,'scanner',minute*60_000).state;
+ assert.ok(state.baseline.windows>=5);
+ let alert=false;
+ for(let i=0;i<12;i++){const n=advanceSignal(state,'scanner',6*60_000);state=n.state;alert||=n.anomaly;}
+ assert.equal(alert,true);assert.ok(state.baseline.mean<10);
+ const next=advanceSignal(state,'csp_budget',5*60_000);
+ assert.equal(next.state.minute,6);assert.equal(next.state.csp,1);
+ for(let minute=7;minute<=80;minute++){
+  for(let i=0;i<30;i++)state=advanceSignal(state,'scanner',minute*60_000).state;
+ }
+ assert.ok(state.baseline.mean<=100);assert.ok(state.baseline.dev<=100);assert.equal(state.baseline.windows,60);
+});
