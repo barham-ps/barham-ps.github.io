@@ -22,7 +22,7 @@ jobs:
       - name: Validate portal JavaScript and security policy
         run: |
           python3 scripts/verify-sri.py
-          node --test tests/security-telemetry.test.mjs tests/omega-signal.test.mjs tests/omega-pages.test.mjs tests/aegis-runtime.test.mjs tests/worker-guard.test.mjs
+          node --test tests/siem-collector.test.mjs tests/security-telemetry.test.mjs tests/omega-signal.test.mjs tests/omega-pages.test.mjs tests/aegis-runtime.test.mjs tests/worker-guard.test.mjs
           node --check portal.js
           node --check atomic-guard.js
           node --test tests/atomic.test.mjs
@@ -141,3 +141,4 @@ jobs:
               typeof c.storage.from !== 'function') throw Error('API mismatch');
           console.log('Browser-global SDK smoke test passed');
           JS
+

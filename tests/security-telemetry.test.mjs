@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import guard from '../worker/guard.mjs';
-import {recordSecurityEvent,deliverSecurityEvent} from '../worker/security-telemetry.mjs';
+import {recordSecurityEvent,deliverSecurityEvent,deliverSecurityHeartbeat} from '../worker/security-telemetry.mjs';
 const env=()=>({SECURITY_SIEM_URL:'https://collector.example.org/events',SECURITY_SIEM_TOKEN:'x'.repeat(40),SECURITY_EVENT_LIMIT:{limit:async()=>({success:true})}});
 test('collector sends fixed sanitized JSON over HTTPS, never follows redirects',async()=>{
  const e=env(),data={schema:1,kind:'canary'};
@@ -30,3 +30,8 @@ test('large query budget is denied before fetching assets and safe requests stil
  assert.equal((await guard.fetch(new Request('https://portal.invalid/?q='+'a'.repeat(8192)),e)).status,400);assert.equal(n,0);
  assert.equal((await guard.fetch(new Request('https://portal.invalid/?v=2027'),e)).status,200);assert.equal(n,1);
 });
+
+test('daily heartbeat uses a fixed non-incident schema',async()=>{
+ const e=env();const result=await deliverSecurityHeartbeat(e,async(url,opts)=>{const p=JSON.parse(opts.body);assert.equal(p.kind,'health_probe');assert.equal(p.severity,'low');assert.equal(p.source,'barham-edge');assert.deepEqual(Object.keys(p).sort(),['id','kind','schema','severity','source','time']);return new Response(null,{status:204});});assert.equal(result,'delivered');
+});
+

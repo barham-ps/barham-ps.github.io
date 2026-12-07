@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash,randomUUID} from 'node:crypto';
+import {collector} from '../supabase/functions/security-siem/core.mjs';
+const token='a'.repeat(64),expectedDigest=createHash('sha256').update(token).digest('hex'),now=Date.now();
+const event={schema:1,source:'barham-edge',kind:'blocked_method',severity:'low',id:randomUUID(),time:new Date(now).toISOString()};
+const req=(body=event,auth=token,method='POST',type='application/json')=>new Request('https://test.invalid',{method,headers:{authorization:'Bearer '+auth,'content-type':type},...(method==='POST'?{body:JSON.stringify(body)}:{})});
+test('verified fixed schema forwards only id, kind and time',async()=>{const c=collector({expectedDigest,now:()=>now,ingest:async e=>{assert.deepEqual(e,{p_id:event.id,p_kind:event.kind,p_event_at:event.time});return true;}});assert.equal((await c(req())).status,204);});
+test('wrong token/missing config/GET rejected before ingest',async()=>{const c=collector({expectedDigest,ingest:()=>assert.fail()});assert.equal((await c(req(event,'b'.repeat(64)))).status,401);assert.equal((await c(req(event,token,'GET'))).status,405);assert.equal((await collector({expectedDigest:'',ingest:()=>assert.fail()})(req())).status,503);});
+test('rejects private payload additions, malformed UUID, forged severity, stale/future, unsupported types',async()=>{const c=collector({expectedDigest,now:()=>now,ingest:()=>assert.fail()});for(const e of [{...event,ip:'192.0.2.1'},{...event,id:'not-id'},{...event,severity:'high'},{...event,kind:'toString'},{...event,time:new Date(now-700000).toISOString()},{...event,time:new Date(now+70000).toISOString()},{...event,time:'not-time'},{...event,more:'x'.repeat(1024)}])assert.equal((await c(req(e))).status,400);assert.equal((await c(req(event,token,'POST','text/plain'))).status,415);});
+test('bounded DB rejection and failure are not counted as accepted',async()=>{assert.equal((await collector({expectedDigest,ingest:async()=>false})(req())).status,429);assert.equal((await collector({expectedDigest,ingest:async()=>{throw Error('private');}})(req())).status,503);});
+test('health probe has unique schema and severity',async()=>{const c=collector({expectedDigest,ingest:async e=>e.p_kind==='health_probe'});assert.equal((await c(req({...event,kind:'health_probe'}))).status,204);});
+test('SOC evidence never treats absent, future or stale events as live',async()=>{
+ const {readFileSync}=await import('node:fs'),vm=await import('node:vm');
+ const js=readFileSync(new URL('../portal.js',import.meta.url),'utf8');
+ const f=vm.runInNewContext('('+js.slice(js.indexOf('function siemEvidence('),js.indexOf('function renderSecurityDashboard(')).trim()+')');
+ assert.equal(f(null,now)[0],'warn');
+ assert.equal(f({latest_at:new Date(now-37*3600000).toISOString()},now)[0],'warn');
+ assert.equal(f({latest_at:new Date(now+61000).toISOString()},now)[0],'warn');
+ assert.equal(f({latest_at:new Date(now-1000).toISOString()},now)[0],'pass');
+});
