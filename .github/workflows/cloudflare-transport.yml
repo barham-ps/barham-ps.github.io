@@ -34,7 +34,26 @@ jobs:
               curl --http3-only --fail --silent --show-error --max-time 20 -I -o /dev/null -w 'HTTP version: %{http_version}\n' "https://$host/" || echo 'HTTP3 negotiation not verified'
             else echo 'Runner lacks HTTP3 support'; fi
           done
+      - name: Verify TLS 1.3 on GitHub Pages and Supabase public endpoint
+        run: |
+          set -euo pipefail
+          failed=0
+          for host in barham-ps.github.io vfxxghfmkmgdqrczeowx.supabase.co; do
+            result=$(mktemp)
+            if timeout 25 openssl s_client -connect "$host:443" -servername "$host" -verify_hostname "$host" -verify_return_error -tls1_3 -brief </dev/null >"$result" 2>&1 &&
+               grep -Eq '^Protocol version: TLSv1\.3[[:space:]]*$' "$result" &&
+               grep -Eq '^Verification: OK[[:space:]]*$' "$result"; then
+              echo "$host TLS 1.3 verified with hostname and certificate"
+            else
+              echo "::error::$host TLS 1.3 not verified"
+              failed=1
+            fi
+            rm -f "$result"
+          done
+          echo 'Public endpoints only; internal provider hops and server-to-server connections are not verified.'
+          exit "$failed"
       - name: Verify hybrid post-quantum key agreement on Cloudflare
+        if: always()
         run: |
           set -euo pipefail
           if openssl list -tls-groups 2>/dev/null | grep -qi X25519MLKEM768; then

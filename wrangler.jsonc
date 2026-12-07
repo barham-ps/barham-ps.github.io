@@ -17,7 +17,8 @@
   "main": "worker/guard.mjs",
   "triggers": {
     "crons": [
-      "0 16 * * *"
+      "0 16 * * *",
+      "*/15 * * * *"
     ]
   },
   "ratelimits": [

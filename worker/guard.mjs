@@ -179,6 +179,11 @@ async function handleRequest(request,env,ctx,notify=queueAtomicAlert){
 export default {
   fetch(request,env,ctx){return handleRequest(request,env,ctx);},
   async scheduled(controller,env,ctx){
+    if(controller.cron==="*/15 * * * *"){
+      const result=await deliverSecurityHeartbeat(env);
+      if(result!=="delivered")throw Error("siem_heartbeat_not_delivered");
+      return;
+    }
     if(controller.cron!==DAILY_CRON)return;
     // No public endpoint, no attacker-supplied probe URL, no synthetic incident warning.
     const probe=(request)=>handleRequest(request,env,undefined,()=>crypto.randomUUID());

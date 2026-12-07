@@ -69,7 +69,7 @@ export async function collectDailyChecks(env,probe,fetcher=fetch){
   const root=await edgeProbe(probe,"/");
   const h=k=>header(root,SAFE_HEADERS[k]);
   checks.push(item("نسخة Cloudflare / الرئيسية (داخلي)",htmlOk(root)));
-  checks.push(item("سياسة المحتوى CSP",status(root,200)&&/default-src 'self'/.test(h("csp"))&&/object-src 'none'/.test(h("csp"))&&/frame-ancestors 'none'/.test(h("csp"))));
+  checks.push(item("سياسة المحتوى CSP",status(root,200)&&/default-src '(?:none|self)'/.test(h("csp"))&&/object-src 'none'/.test(h("csp"))&&/frame-ancestors 'none'/.test(h("csp"))));
   checks.push(item("إلزام التشفير HSTS",status(root,200)&&Number(/max-age\s*=\s*(\d+)/i.exec(h("hsts"))?.[1]||0)>=31536000));
   checks.push(item("منع التأطير Clickjacking",h("frame").toUpperCase()==="DENY"));
   checks.push(item("منع تخمين أنواع الملفات MIME",h("mime").toLowerCase()==="nosniff"));

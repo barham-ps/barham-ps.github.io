@@ -2,61 +2,63 @@
 BEGIN READ ONLY;
 DO $acl$ DECLARE r record; f oid; BEGIN
  FOR r IN SELECT * FROM (VALUES
-    ('public.family_admin_export_authorize(text,text)', false, true),
-    ('public.family_admin_export_subject()', false, true),
-    ('public.family_admin_list()', false, true),
-    ('public.family_admin_request_senders(uuid[])', false, true),
-    ('public.family_admin_review(uuid,text,text)', false, true),
-    ('public.family_auth_mail_available()', true, true),
-    ('public.family_auth_mail_claim(uuid)', false, false),
-    ('public.family_auth_mail_finish(uuid,text)', false, false),
-    ('public.family_auth_mail_reserve(integer)', false, false),
-    ('public.family_identity_admin_activity()', false, true),
-    ('public.family_identity_admin_add_institution(text,text,boolean)', false, true),
-    ('public.family_identity_admin_correct(text,text,text,integer)', false, true),
-    ('public.family_identity_admin_disable_institution(uuid)', false, true),
-    ('public.family_identity_admin_export_event(text)', false, true),
-    ('public.family_identity_admin_institution_report(uuid,boolean)', false, true),
-    ('public.family_identity_admin_institutions()', false, true),
-    ('public.family_identity_admin_private_report(boolean,text)', false, true),
-    ('public.family_identity_admin_report()', false, true),
-    ('public.family_identity_admin_reset(text,boolean)', false, true),
-    ('public.family_identity_admin_review(text,text)', false, true),
-    ('public.family_identity_admin_settings(boolean,boolean)', false, true),
-    ('public.family_identity_admin_summary()', false, true),
-    ('public.family_identity_delete(text,boolean)', true, true),
-    ('public.family_identity_login(text,text)', true, true),
-    ('public.family_identity_logout(text)', true, true),
-    ('public.family_identity_recovery_preflight(text,text)', false, false),
-    ('public.family_identity_register_v2(text,text,text,text,integer,text,boolean,integer)', false, false),
-    ('public.family_identity_register_verified(text,text,text,text,integer,text,boolean,integer,text)', false, false),
-    ('public.family_identity_register(text,text,text,text,integer,text,boolean)', false, false),
-    ('public.family_identity_reset_password(text,text,text)', false, false),
-    ('public.family_identity_share_options(text)', true, true),
-    ('public.family_identity_share_set(text,uuid,boolean)', true, true),
-    ('public.family_identity_status()', true, true),
-    ('public.family_identity_update_v2(text,text,text,integer,integer)', true, true),
-    ('public.family_identity_update(text,text,text,integer)', false, false),
-    ('public.family_is_admin()', false, true),
-    ('public.family_mail_claim(uuid)', false, false),
-    ('public.family_mail_dispatch_failed(uuid,text)', false, false),
-    ('public.family_mail_finish(uuid,text)', false, false),
-    ('public.family_mail_reserve(integer)', false, false),
-    ('public.family_my_certificate()', false, true),
-    ('public.family_run_security_scan()', false, true),
-    ('public.family_security_scan_history()', false, true),
-    ('public.family_security_summary()', false, true),
-    ('public.family_siem_ingest(uuid,text,timestamp with time zone)', false, false),
-    ('public.family_verify_certificate(uuid)', true, true),
-    ('public.family_verify_membership_number(text,text)', true, true),
-    ('public.family_verify_membership_number(text)', false, false),
-    ('public.rls_auto_enable()', false, false),
-    ('public.submit_family_application(text,text,text,boolean)', false, true)
- ) AS expected(signature, can_anon, can_authenticated) LOOP
+    ('public.family_admin_export_authorize(text,text)', false, true, false, 'search_path=""'),
+    ('public.family_admin_export_subject()', false, true, false, 'search_path=""'),
+    ('public.family_admin_list()', false, true, true, 'search_path=""'),
+    ('public.family_admin_request_senders(uuid[])', false, true, true, 'search_path=""'),
+    ('public.family_admin_review(uuid,text,text)', false, true, true, 'search_path=""'),
+    ('public.family_auth_mail_available()', true, true, true, 'search_path=""'),
+    ('public.family_auth_mail_claim(uuid)', false, false, true, 'search_path=""'),
+    ('public.family_auth_mail_finish(uuid,text)', false, false, true, 'search_path=""'),
+    ('public.family_auth_mail_reserve(integer)', false, false, true, 'search_path=""'),
+    ('public.family_identity_admin_activity()', false, true, true, 'search_path=""'),
+    ('public.family_identity_admin_add_institution(text,text,boolean)', false, true, true, 'search_path=""'),
+    ('public.family_identity_admin_correct(text,text,text,integer)', false, true, true, 'search_path=""'),
+    ('public.family_identity_admin_disable_institution(uuid)', false, true, true, 'search_path=""'),
+    ('public.family_identity_admin_export_event(text)', false, true, true, 'search_path=""'),
+    ('public.family_identity_admin_institution_report(uuid,boolean)', false, true, true, 'search_path=""'),
+    ('public.family_identity_admin_institutions()', false, true, true, 'search_path=""'),
+    ('public.family_identity_admin_private_report(boolean,text)', false, true, true, 'search_path=""'),
+    ('public.family_identity_admin_report()', false, true, true, 'search_path=""'),
+    ('public.family_identity_admin_reset(text,boolean)', false, true, true, 'search_path=""'),
+    ('public.family_identity_admin_review(text,text)', false, true, true, 'search_path=""'),
+    ('public.family_identity_admin_settings(boolean,boolean)', false, true, true, 'search_path=""'),
+    ('public.family_identity_admin_summary()', false, true, true, 'search_path=""'),
+    ('public.family_identity_delete(text,boolean)', true, true, true, 'search_path=""'),
+    ('public.family_identity_login(text,text)', true, true, true, 'search_path=""'),
+    ('public.family_identity_logout(text)', true, true, false, 'search_path=""'),
+    ('public.family_identity_recovery_preflight(text,text)', false, false, true, 'search_path=""'),
+    ('public.family_identity_register_v2(text,text,text,text,integer,text,boolean,integer)', false, false, true, 'search_path=""'),
+    ('public.family_identity_register_verified(text,text,text,text,integer,text,boolean,integer,text)', false, false, true, 'search_path=""'),
+    ('public.family_identity_register(text,text,text,text,integer,text,boolean)', false, false, true, 'search_path=""'),
+    ('public.family_identity_reset_password(text,text,text)', false, false, true, 'search_path=""'),
+    ('public.family_identity_share_options(text)', true, true, true, 'search_path=""'),
+    ('public.family_identity_share_set(text,uuid,boolean)', true, true, true, 'search_path=""'),
+    ('public.family_identity_status()', true, true, true, 'search_path=""'),
+    ('public.family_identity_update_v2(text,text,text,integer,integer)', true, true, true, 'search_path=""'),
+    ('public.family_identity_update(text,text,text,integer)', false, false, true, 'search_path=""'),
+    ('public.family_is_admin()', false, true, true, 'search_path=""'),
+    ('public.family_mail_claim(uuid)', false, false, true, 'search_path=""'),
+    ('public.family_mail_dispatch_failed(uuid,text)', false, false, true, 'search_path=""'),
+    ('public.family_mail_finish(uuid,text)', false, false, true, 'search_path=""'),
+    ('public.family_mail_reserve(integer)', false, false, true, 'search_path=""'),
+    ('public.family_my_certificate()', false, true, true, 'search_path=""'),
+    ('public.family_run_security_scan()', false, true, true, 'search_path=""'),
+    ('public.family_security_scan_history()', false, true, true, 'search_path=""'),
+    ('public.family_security_summary()', false, true, true, 'search_path=""'),
+    ('public.family_siem_ingest(uuid,text,timestamp with time zone)', false, false, true, 'search_path=""'),
+    ('public.family_verify_certificate(uuid)', true, true, true, 'search_path=""'),
+    ('public.family_verify_membership_number(text,text)', true, true, true, 'search_path=""'),
+    ('public.family_verify_membership_number(text)', false, false, true, 'search_path=""'),
+    ('public.rls_auto_enable()', false, false, true, 'search_path=pg_catalog'),
+    ('public.submit_family_application(text,text,text,boolean)', false, true, true, 'search_path=""')
+ ) AS expected(signature, can_anon, can_authenticated, can_service, search_path_config) LOOP
   f := to_regprocedure(r.signature);
   IF f IS NULL OR NOT EXISTS(SELECT 1 FROM pg_proc WHERE oid=f AND prosecdef)
      OR has_function_privilege('anon',f,'EXECUTE') IS DISTINCT FROM r.can_anon
      OR has_function_privilege('authenticated',f,'EXECUTE') IS DISTINCT FROM r.can_authenticated
+     OR has_function_privilege('service_role',f,'EXECUTE') IS DISTINCT FROM r.can_service
+     OR NOT EXISTS(SELECT 1 FROM pg_proc p WHERE p.oid=f AND p.proconfig @> ARRAY[r.search_path_config]::text[])
      OR EXISTS(SELECT 1 FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) acl WHERE p.oid=f AND acl.grantee=0 AND acl.privilege_type='EXECUTE')
   THEN RAISE EXCEPTION 'Unexpected ACL: %',r.signature; END IF;
  END LOOP;
@@ -112,5 +114,5 @@ DO $test$ BEGIN
   IF public.family_auth_mail_available() IS NULL THEN RAISE EXCEPTION 'public mail setting missing'; END IF;
   IF EXISTS(SELECT 1 FROM jsonb_object_keys(coalesce(public.family_identity_status(),'{}'::jsonb)) k WHERE k NOT IN ('registration_open','updates_open','captcha_required')) THEN RAISE EXCEPTION 'unexpected public status fields'; END IF;
 END $test$;
-SELECT 'PASS: 50 explicit ACL assertions, 34 authenticated RPC behavior checks, 10 anonymous RPC behavior checks' AS result;
+SELECT 'PASS: all 50 privileged functions checked for anon, authenticated, service_role, PUBLIC and search_path; negative RPC checks passed' AS result;
 ROLLBACK;
