@@ -1,0 +1,77 @@
+/* Palestinian-inspired original cross-stitch ornamental system.
+   Decoration only: no new JavaScript, fonts, external requests, or data.
+   Scope excludes the home, membership certificate, print, and input controls. */
+@media screen {
+  :root {
+    --heritage-band: url("./heritage-band.svg?v=1");
+    --heritage-rosette: url("./heritage-ornament.svg?v=1");
+    --heritage-band-height: 13px;
+  }
+  /* Gold and oxblood stitched border, kept in the clear perimeter of each banner.
+     Images are passive CSS decoration and never enter the accessibility tree. */
+  :root[data-theme] main>.view:not(#v-home,#v-certificate)>.phero,
+  :root[data-theme] .genealogy-page .tree-hero,
+  .public-interior :is(.public-page-hero,.trust-hero),
+  .family-relief .hero,
+  .relief-admin .royal-heading,
+  :root[data-theme] .mem-hero .hero-frame,
+  :root[data-theme] :is(#v-login,#v-register) .authside,
+  .public-notice .public-card {
+    --heritage-corner-opacity:.38;
+    position:relative;
+    isolation:isolate;
+  }
+  :root[data-theme] main>.view:not(#v-home,#v-certificate)>.phero::after,
+  :root[data-theme] .genealogy-page .tree-hero::after,
+  .public-interior :is(.public-page-hero,.trust-hero)::before,
+  .family-relief .hero::after,
+  .relief-admin .royal-heading::before,
+  :root[data-theme] .mem-hero .hero-frame::before,
+  :root[data-theme] :is(#v-login,#v-register) .authside::after,
+  .public-notice .public-card::after {
+    content:"";position:absolute;inset-inline:0;inset-block-start:0;height:var(--heritage-band-height);
+    background:var(--heritage-band) repeat-x center / 70px var(--heritage-band-height);
+    opacity:.87;pointer-events:none;z-index:0;
+  }
+  :root[data-theme] main>.view:not(#v-home,#v-certificate)>.phero::before,
+  .public-interior :is(.public-page-hero,.trust-hero)::after,
+  .family-relief .hero::before,
+  .relief-admin .royal-heading::after,
+  :root[data-theme] .mem-hero .hero-frame::after,
+  :root[data-theme] .genealogy-page .tree-hero::before,
+  :root[data-theme] :is(#v-login,#v-register) .authside::before {
+    content:"";position:absolute;inset:auto;inset-inline-end:-20px;inset-block-end:-20px;
+    width:clamp(100px,18vw,210px);aspect-ratio:1;height:auto;
+    background:var(--heritage-rosette) center / contain no-repeat;
+    opacity:var(--heritage-corner-opacity);border:0;outline:0;transform:none;
+    z-index:-1;pointer-events:none;
+  }
+  .public-notice .public-card{overflow:hidden}
+  /* The memorial has a restrained single-band, low-contrast treatment. */
+  :root[data-theme] .mem-hero .hero-frame {--heritage-corner-opacity:.13}
+  :root[data-theme] .mem-hero .hero-frame::before {opacity:.48}
+  /* Small decorative section dividers, separate from controls and readable text. */
+  .public-interior .public-section h2,
+  :root[data-theme] main>.view:not(#v-home,#v-certificate) .interior-guide h3,
+  .genealogy-page .source-panel h2 {
+    position:relative;
+  }
+  .public-interior .public-section h2::after,
+  :root[data-theme] main>.view:not(#v-home,#v-certificate) .interior-guide h3::after,
+  .genealogy-page .source-panel h2::after {
+    display:block;content:"";width:70px;height:10px;margin-block-start:5px;
+    background:var(--heritage-band) center / 70px 13px no-repeat;opacity:.88;pointer-events:none;
+  }
+  @media(max-width:680px){
+    :root{--heritage-band-height:10px}
+    :root[data-theme] main>.view:not(#v-home,#v-certificate)>.phero,
+    :root[data-theme] .genealogy-page .tree-hero,
+    .public-interior :is(.public-page-hero,.trust-hero),
+    .family-relief .hero,.relief-admin .royal-heading,
+    :root[data-theme] :is(#v-login,#v-register) .authside{--heritage-corner-opacity:.14}
+  }
+  @media(prefers-contrast:more),(forced-colors:active),(prefers-reduced-transparency:reduce),(prefers-reduced-data:reduce) {
+    :root{--heritage-band:none;--heritage-rosette:none}
+  }
+  :root[data-low-data=true]{--heritage-band:none;--heritage-rosette:none}
+}
