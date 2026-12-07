@@ -45,7 +45,7 @@ PY
   python3 - "$work/actionlint.json" "$code" <<'PY'
 import json, os, sys
 raw = open(sys.argv[1]).read().strip()
-rows = json.loads(raw) if raw else []
+rows = (json.loads(raw) or []) if raw else []
 assert isinstance(rows, list)
 assert int(sys.argv[2]) == 0 or rows, "Actionlint failed without diagnostics"
 with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
