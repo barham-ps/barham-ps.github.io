@@ -39,7 +39,7 @@ jobs:
               if str(rel) in themed:
                   assert expected.count(b'<html ') == 1 and expected.count(b'</head>') == 1
                   digest = base64.b64encode(hashlib.sha384(Path('cloudflare-2027.css').read_bytes()).digest())
-                  link = b'<link rel="stylesheet" href="/cloudflare-2027.css?v=1" integrity="sha384-' + digest + b'" crossorigin="anonymous"></head>'
+                  link = b'<link rel="stylesheet" href="/cloudflare-2027.css?v=2" integrity="sha384-' + digest + b'" crossorigin="anonymous"></head>'
                   expected = expected.replace(b'<html ', b'<html data-barham-next="2027" ', 1).replace(b'</head>', link, 1)
               assert hashlib.sha256(p.read_bytes()).digest() == hashlib.sha256(expected).digest(), str(rel)
           print('Public release matches source bytes and exact authorized Cloudflare overlay')
