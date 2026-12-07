@@ -805,7 +805,7 @@ test('V96 official family endorsement, privacy intake, and security contact stay
  const trust=fs.readFileSync('trust/index.html','utf8');
  const about=fs.readFileSync('about/index.html','utf8');
  assert.match(html,/البوابة الرسمية المعتمدة من العائلة/);
- assert.match(about,/المعتمدة من عائلة آل برهم/);
+ assert.match(about,/المعتمد من عائلة آل برهم/);
  assert.match(trust,/اعتماد عائلي وإداري، لا اعتماد حكومي أو شهادة دولية/);
  assert.match(trust,/١٥ \/ ١٥/);assert.match(trust,/٥ \/ ٥/);
  assert.match(trust,/المنع الخادمي لكلمات المرور المسرّبة/);

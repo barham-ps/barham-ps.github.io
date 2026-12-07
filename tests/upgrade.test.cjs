@@ -133,7 +133,7 @@ test('Palestine greeting uses exactly three phrases and updates without exposing
  class FakeDate extends Date{constructor(){super(now);}}
  const doc={getElementById:id=>id==='greet'?greet:null,get hidden(){return hidden;},addEventListener:(name,fn)=>{if(name==='visibilitychange')visibility=fn;}};
  vm.runInNewContext(source,{Date:FakeDate,Intl,document:doc,window:{setInterval:(fn,ms)=>{assert.equal(ms,15000);interval=fn;},addEventListener:(name,fn)=>{if(name==='pageshow')pageshow=fn;}}});
- const suffix='، أهلًا بك في بيتنا';
+ const suffix='';
  assert.equal(greet.textContent,'مساء الخير'+suffix);
  now='2026-11-25T03:00:00Z';interval();assert.equal(greet.textContent,'صباح الخير'+suffix);
  now='2026-11-25T10:00:00Z';pageshow();assert.equal(greet.textContent,'نهارك سعيد'+suffix);
@@ -143,7 +143,8 @@ test('Palestine greeting uses exactly three phrases and updates without exposing
  now='2026-07-15T14:00:00Z';interval();assert.equal(greet.textContent,'مساء الخير'+suffix);
  const html=read('index.html'),hero=html.slice(html.indexOf('class="family-welcome"'),html.indexOf('class="wrap home-news"'));
  assert.match(hero,/غزة والضفة الغربية/);assert.doesNotMatch(hero,/بني سهيلة|خان يونس|<time\b/);
- assert.match(hero,/جذورٌ تجمعنا، وعهدٌ نحمله إلى الأجيال\./);
+ assert.match(hero,/غزة والضفة الغربية والمهجر/);
+ assert.doesNotMatch(hero,/جذورٌ تجمعنا|إرثٌ وانتماءٌ|أهلًا بك في بيتنا/);
  assert.match(html,/class="footer-links" aria-label="روابط البوابة المساندة"/);
 });
 
@@ -230,4 +231,18 @@ test('public search remains bounded and excludes private sources',()=>{
 test('text-size controls never assign aria-pressed to the document root',()=>{
  const runtime=read('runtime.js');assert.equal((runtime.match(/querySelectorAll\('button\[data-family-text-size\]'\)/g)||[]).length,2);
  assert.doesNotMatch(runtime,/querySelectorAll\('\[data-family-text-size\]'\)/);
+});
+
+test('public copy is concise and discontinued decorative assets are absent',()=>{
+ const pages=['index.html','about/index.html','history/index.html','membership/index.html','genealogy/index.html','news/index.html','families/index.html','martyrs/index.html','trust/index.html','verify/index.html','en/index.html','en/history/index.html','en/membership/index.html','families/admin/index.html'];
+ for(const page of pages){
+  assert.doesNotMatch(read(page),/heritage\.css|heritage-band\.svg|heritage-ornament\.svg|أصالة الجذور وعهد الأجيال|أهلًا بك في بيتنا|خدماتك في مكان واحد/);
+ }
+ for(const file of ['heritage.css','heritage-band.svg','heritage-ornament.svg']) {
+  assert.equal(fs.existsSync(file),false);
+  assert.ok(!read('scripts/build-pages.sh').includes(file));
+ }
+ assert.match(read('index.html'),/البوابة الرسمية/);
+ assert.match(read('genealogy/index.html'),/سجل الأسماء والفروع/);
+ assert.match(read('membership/index.html'),/إجراءات العضوية/);
 });
