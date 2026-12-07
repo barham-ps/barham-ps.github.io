@@ -2,7 +2,7 @@
   document.documentElement.setAttribute('dir', 'rtl');
   document.documentElement.setAttribute('lang', 'ar');
   var SERV = [
-    ['الهوية والملف', 'البطاقة الرقمية والشهادة والملف الشخصي.'],
+    ['الهوية والملف', 'البطاقة والشهادة والملف الشخصي.'],
     ['العائلة والكفاءات', 'سجل القرابات ودليل المهن الاختياري.'],
     ['الإشعارات والمحتوى', 'الرسائل الخاصة والأرشيف والمناسبات المنشورة.'],
     ['الطلبات والتكافل', 'المبادرات والمقترحات وطلبات التكافل الخاصة.']
@@ -37,7 +37,7 @@
       timeZone: 'Asia/Gaza', hour: '2-digit', hourCycle: 'h23'
     }).format(now));
     return (hour >= 5 && hour < 12 ? 'صباح الخير' :
-      hour >= 12 && hour < 17 ? 'نهارك سعيد' : 'مساء الخير') + '، أهلًا بك في بيتنا';
+      hour >= 12 && hour < 17 ? 'نهارك سعيد' : 'مساء الخير');
   }
   function updateFamilyGreeting() {
     var greet = document.getElementById('greet');
@@ -46,7 +46,7 @@
       var message = familyGreeting(new Date());
       if (greet.textContent !== message) greet.textContent = message;
     } catch (error) {
-      greet.textContent = 'أهلًا بك في بيتنا';
+      greet.textContent = 'مرحبًا';
     }
   }
   updateFamilyGreeting();
@@ -181,13 +181,13 @@
     }
     var s = await client().auth.getUser();
     if (s.error || !s.data.user) {
-      $('#account-status').textContent = 'تعذر التحقق من الحساب الآن. أعد المحاولة عند استقرار الاتصال.';
+      $('#account-status').textContent = 'تعذر التحقق من الحساب. أعد المحاولة عند استقرار الاتصال.';
       return;
     }
     var u = s.data.user;
     if(location.hash!=='#account'||recoveredSession?.user.id!==u.id)return;
     memberQuick.hidden=hubLink.hidden=mailShortcut.hidden=certShortcut.hidden=adminShortcut.hidden=true;
-    $('#member-welcome').textContent = 'أهلًا بك، ' + (u.user_metadata?.full_name || u.email);
+    $('#member-welcome').textContent = 'العضو: ' + (u.user_metadata?.full_name || u.email);
     $('#member-email').textContent = u.email;
     const adminCheck=client().rpc('family_is_admin');
     Promise.resolve(adminCheck).then(adm=>{if(location.hash==='#account'&&recoveredSession?.user.id===u.id)adminShortcut.hidden=adm.error||adm.data!==true;}).catch(()=>{});
@@ -208,15 +208,15 @@
     hubLink.hidden = q.data?.status !== 'approved';
     mailShortcut.hidden = q.data?.status !== 'approved';
     memberQuick.hidden = q.data?.status !== 'approved';
-    if(q.data?.full_name)$('#member-welcome').textContent='أهلًا بك، '+q.data.full_name;
+    if(q.data?.full_name)$('#member-welcome').textContent='العضو: '+q.data.full_name;
     if (q.data?.status === 'approved') {
-      hubLink.textContent='فتح خدماتي';
+      hubLink.textContent='خدمات الأعضاء';
       mailShortcut.textContent='مراسلاتي';
       Promise.resolve(client().from('family_correspondence').select('id',{count:'exact',head:true}).eq('user_id',u.id).not('reply','is',null)).then(result=>{
         if(location.hash==='#account'&&recoveredSession?.user.id===u.id&&!result.error&&result.count)
           mailShortcut.textContent='مراسلاتي ('+result.count+' رد)';
       }).catch(()=>{});
-      Promise.resolve(client().from('family_member_notices').select('id',{count:'exact',head:true}).eq('user_id',u.id).is('read_at',null)).then(notice=>{if(location.hash==='#account'&&recoveredSession?.user.id===u.id)hubLink.textContent='فتح خدماتي'+(!notice.error&&notice.count?' ('+notice.count+' إشعارات جديدة)':'');}).catch(()=>{});
+      Promise.resolve(client().from('family_member_notices').select('id',{count:'exact',head:true}).eq('user_id',u.id).is('read_at',null)).then(notice=>{if(location.hash==='#account'&&recoveredSession?.user.id===u.id)hubLink.textContent='خدمات الأعضاء'+(!notice.error&&notice.count?' ('+notice.count+' إشعارات جديدة)':'');}).catch(()=>{});
     }
     var m = u.user_metadata || {};
     $('#c-name').value = m.full_name || '';
@@ -287,8 +287,8 @@
       signup_disabled: 'إنشاء الحسابات معطل في إعدادات Supabase.',
       email_provider_disabled: 'مزود البريد غير مفعّل.',
       weak_password: 'كلمة المرور لا تحقق شروط الأمان.',
-      email_exists: 'استلمت خدمة التسجيل الطلب. تحقق من صندوق البريد والرسائل غير المرغوب فيها، ثم سجل الدخول.',
-      user_already_exists: 'استلمت خدمة التسجيل الطلب. تحقق من صندوق البريد والرسائل غير المرغوب فيها، ثم سجل الدخول.',
+      email_exists: 'تم استلام الطلب. تحقق من البريد الوارد أو غير المرغوب فيه، ثم سجّل الدخول.',
+      user_already_exists: 'تم استلام الطلب. تحقق من البريد الوارد أو غير المرغوب فيه، ثم سجّل الدخول.',
       captcha_failed: 'يلزم التحقق الأمني قبل التسجيل.',
       validation_failed: 'تحقق من صحة البريد والبيانات.'
     };
@@ -326,11 +326,11 @@
       });
       if (signup.error) return show('#r-msg', authError(signup.error), 1);
       if (signup.data.session) { location.hash = 'account'; await account(); return; }
-      show('#r-msg', 'استلمت خدمة التسجيل الطلب. تحقق من صندوق البريد والرسائل غير المرغوب فيها، ثم سجل الدخول.', 0);
+      show('#r-msg', 'تم استلام الطلب. تحقق من البريد الوارد أو غير المرغوب فيه، ثم سجّل الدخول.', 0);
       this.reset();
       syncWa();
     } catch (err) {
-      show('#r-msg', 'تعذر الوصول إلى خادم التسجيل. تحقق من الإنترنت ثم أعد المحاولة.', 1);
+      show('#r-msg', 'تعذر الاتصال بخادم التسجيل. أعد المحاولة.', 1);
     } finally {
       window.familyCaptcha.reset(this);
       b.disabled = false;
@@ -431,7 +431,7 @@
   var adminDirectory=make('div',admin);adminDirectory.className='card member-directory';adminDirectory.hidden=true;
   var directoryEpoch=0;
   var adminReports=make('div',admin);adminReports.className='card';adminReports.hidden=true;
-  var adminIntro=make('p',admin,'مركز الإدارة الرسمي للبوابة المعتمدة من آل برهم. اختر المهمة أو ابحث عن القسم مباشرة. استخدم الصلاحيات الممنوحة لك فقط، وحافظ على سرية السجلات والوثائق والتقارير المصدّرة.');adminIntro.className='admin-guide';adminIntro.hidden=true;
+  var adminIntro=make('p',admin,'لوحة الإدارة. استخدم صلاحياتك المعتمدة وحافظ على سرية السجلات والملفات.');adminIntro.className='admin-guide';adminIntro.hidden=true;
   admin.insertBefore(adminIntro,adminNavigation);admin.insertBefore(adminMsg,adminIntro);adminMsg.className='admin-status';
 
   var cms = make('div', admin); cms.className='card'; cms.hidden=true;
@@ -702,7 +702,7 @@
           const report=make('section',document.body);report.id='member-directory-print';report.dir='rtl';
           const banner=make('header',report);banner.className='directory-print-banner';
           const logo=make('img',banner);logo.src='./barham-emblem.webp';logo.alt='آل برهم';logo.width=48;logo.height=48;
-          const brand=make('div',banner);make('strong',brand,'آل برهم');make('p',brand,'البوابة العائلية الرقمية · أصالة الجذور وعهد الأجيال');
+          const brand=make('div',banner);make('strong',brand,'آل برهم');make('p',brand,'البوابة الرسمية');
           make('span',banner,'سري — للاستخدام الإداري').className='directory-confidential';
           make('h1',report,'سجل أعضاء عائلة برهم');
           const meta=make('div',report);meta.className='directory-print-meta';
@@ -754,7 +754,7 @@
       mountAdminNavigation(q.data);
       if(activeAdminPanel==='directory')activeAdminPanel='members';
       switchAdminPanel(activeAdminPanel);
-      adminMsg.textContent = 'تم التحقق من صلاحيتك الإدارية. اختر القسم المطلوب.';
+      adminMsg.textContent = 'تم التحقق من صلاحيات الإدارة.';
       const stats = make('div', adminRows); stats.className = 'family-admin-stats';
       for (const [label, n] of [['إجمالي الطلبات', q.data.length], ['معتمدة', q.data.filter(x=>x.status==='approved').length], ['قيد المراجعة', q.data.filter(x=>x.status==='under_review').length], ['تحتاج استكمالًا', q.data.filter(x=>x.status==='more_info').length]]) {
         const stat = make('div', stats); stat.className = 'card'; make('strong', stat, String(n)); make('p', stat, label);
@@ -1220,9 +1220,9 @@
     const canonical=make('a',$('#logForm'),'دخول بمفتاح المرور على النطاق الأساسي');canonical.href='https://barham-ps.github.io/#login';canonical.className='btn btn-ghost';
   }
 
-  var hub = newView('member-hub', 'خدماتي العائلية'),
+  var hub = newView('member-hub', 'خدمات الأعضاء'),
     hubBody = make('div', hub),
-    hubLink = make('a', accountLinks, 'مجلس العضو الرقمي');
+    hubLink = make('a', accountLinks, 'خدمات العضو');
   hubLink.href = '#member-hub';
   hubLink.className = 'btn btn-gold';accountLinks.prepend(hubLink);
   hubLink.hidden = true;
@@ -1296,7 +1296,7 @@
   ];
   const hubGroupFor=key=>hubGroups.find(g=>g[0]===key||g[4].includes(key));
   const hubCardKeys = {
-    'بطاقتي العائلية الرقمية':'identity','البطاقة الرقمية':'identity',
+    'بطاقة العضوية':'identity','البطاقة الرقمية':'identity',
     'ملفي الشخصي':'profile','الملف الشخصي':'profile',
     'شجرة نسبي الشخصية':'lineage','سجل القرابة':'lineage',
     'دليل المهن والكفاءات':'directory','دليل الكفاءات':'directory',
@@ -1333,15 +1333,15 @@
     const shell=make('div',host);shell.className='dashboard-shell';host.prepend(shell);
     const heading=make('div',shell);heading.className='dashboard-heading';
     const intro=make('div',heading);
-    make('span',intro,'مساحتي الخاصة').className='eyebrow';
-    make('h2',intro,'أهلًا بك، '+app.full_name);
+    make('span',intro,'حساب العضو').className='eyebrow';
+    make('h2',intro,'العضو: '+app.full_name);
     make('p',intro,'عضوية معتمدة • '+(app.membership_number||'رقم العضوية غير متاح'));
     const back=make('a',heading,'حسابي');back.href='#account';back.className='btn btn-ghost';
     const menu=make('nav',shell);menu.className='dashboard-tabs';menu.setAttribute('aria-label','خدمات العضو');
     const content=make('div',shell);content.className='dashboard-content';
     const overview=make('div',content);overview.className='dashboard-overview';
-    make('h3',overview,'مجلسك العائلي — خدماتك في مكان واحد');
-    make('p',overview,'انتقل إلى الخدمة المطلوبة، أو ابحث في الخدمات باستخدام حقل البحث أعلاه.').className='member-overview-note';
+    make('h3',overview,'خدمات الأعضاء');
+    make('p',overview,'اختر خدمة أو ابحث عنها.').className='member-overview-note';
     const grid=make('div',overview);grid.className='dashboard-grid hub-service-grid';
     const toolbar=make('div',shell);toolbar.className='dashboard-search';
     const search=field(toolbar,'البحث داخل خدماتي','hub-search','search',150);
@@ -1525,10 +1525,10 @@
       {
         var beforeCount = work.children.length;
         try {
-          var card = section(work, 'بطاقتي العائلية الرقمية');
+          var card = section(work, 'بطاقة العضوية');
           card.style.cssText =
             'background:#123b30;color:#fff;border:2px solid #c4a45b;border-radius:16px;padding:24px;margin-bottom:16px';
-          make('p', card, 'آل برهم • أصالة الجذور وعهد الأجيال');
+          make('p', card, 'آل برهم • البوابة الرسمية للعائلة');
           make('h2', card, app.full_name);
           make('p', card, 'رقم العضوية: ' + app.membership_number);
           make('p', card, 'عضوية معتمدة');
@@ -1863,13 +1863,13 @@
                 catch(e){drawRequests();rf.reset();requestMsg.textContent='تم حفظ الطلب، لكن لم يتأكد رفع المرفق. استخدم استكمال الرفع في سجل الطلبات دون إعادة إرسال الطلب.';return;}
               }
               drawRequests();rf.reset();
-              requestMsg.textContent=file?'تم حفظ الطلب والمرفق. يبقى المرفق معزولًا حتى اجتياز الفحص.':'تم إرسال الطلب بنجاح. يمكنك الآن إرسال طلب آخر.';
+              requestMsg.textContent=file?'تم حفظ الطلب والمرفق. يبقى المرفق معزولًا حتى اجتياز الفحص.':'تم إرسال الطلب.';
             }catch(err){
               const msg=String(err?.message||'');
               requestMsg.textContent=msg.includes('Daily request limit')?'بلغت الحد الوقائي: ١٠ طلبات خلال ٢٤ ساعة. حاول لاحقًا.':err?.code==='42501'?'تعذر الإرسال: تحقق من اعتماد العضوية وصلاحية الجلسة.':err?.code==='23514'?'تعذر الإرسال: تحقق من طول العنوان والتفاصيل ونوع الطلب.':'تعذر تأكيد إرسال الطلب. حدّث السجل أولًا لتجنب التكرار ثم حاول مجددًا.';
             }finally{send.disabled=false;}
           };
-          try{await refreshRequests();}catch(e){drawRequests();requestMsg.textContent='تعذر تحميل الطلبات السابقة؛ يمكنك تحديث السجل.';}
+          try{await refreshRequests();}catch(e){drawRequests();requestMsg.textContent='تعذر تحميل الطلبات. حدّث السجل.';}
         } catch (e) {
           var existing = Array.from(work.children).slice(beforeCount);
           existing.forEach(x => x.remove());
@@ -2075,8 +2075,8 @@
     });
   }
   collection(heritage, [
-    ['history', 'تاريخ العائلة', 'landmark', 'الجذور والذاكرة'],
-    ['tree', 'شجرة العائلة', 'network', 'صلة الأجيال'],
+    ['history', 'تاريخ العائلة', 'landmark', 'التاريخ والتوثيق'],
+    ['tree', 'شجرة العائلة', 'network', 'الأسماء والفروع'],
     ['archive', 'الأرشيف والحكايات', 'archive', 'الوثائق والصور والروايات']
   ]);
   collection(community, [
@@ -2093,11 +2093,11 @@
   const searchStatus=make('p',searchForm);searchStatus.setAttribute('role','status');
   const searchResults=make('div',publicSearch);searchResults.className='public-search-results';
   const publicRoutes=[
-    ['تاريخ العائلة','الجذور والذاكرة والتاريخ والروايات','history'],
+    ['تاريخ العائلة','التاريخ والتوثيق والتاريخ والروايات','history'],
     ['شجرة العائلة','الأنساب والأجيال والفروع','tree'],
     ['الأرشيف والحكايات','الوثائق والصور والروايات','archive'],
     ['أخبار العائلة','الأخبار والإعلانات والتهاني والمناسبات','news'],
-    ['سجل الشهداء','الشهداء والذاكرة والصور والمعارض','martyrs'],
+    ['سجل الشهداء','الشهداء والصور والسجل','martyrs'],
     ['التكافل والاستجابة الإنسانية','تسجيل إحصاء الأسر والاحتياجات العامة في بني سهيلا','families'],
     ['المبادرات','التكافل والتعاون والمقترحات','initiatives'],
     ['العضوية','التسجيل والتحقق من الشهادات','membership'],
@@ -3529,7 +3529,7 @@
       if(!current())return;
       secBody.replaceChildren();
       const hero=make('div',secBody);hero.className='soc-hero';
-      const title=make('div',hero);make('span',title,'SECURITY OPERATIONS CENTER · SOC').className='soc-kicker';make('h2',title,'غرفة القيادة الأمنية');make('p',title,'البيانات المباشرة، أدلة التشغيل، وإدارة الحماية من مكان واحد.');
+      const title=make('div',hero);make('span',title,'SECURITY OPERATIONS CENTER · SOC').className='soc-kicker';make('h2',title,'العمليات الأمنية');make('p',title,'مؤشرات الأمان وأدلة التشغيل.');
       const seal=make('div',hero);seal.className='soc-seal';seal.setAttribute('aria-hidden','true');make('span',seal,'SOC');
       const {panels,show}=mountSecurityNavigation(secBody);
       const command=section(panels.overview,'لوحة العمليات الأمنية');

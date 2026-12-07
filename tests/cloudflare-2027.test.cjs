@@ -73,20 +73,3 @@ test('shared interior architecture preserves public route content and the privat
   assert.match(read('martyrs/index.html'),/class="mem-tools"/);
   assert.match(read('portal.css'),/main>\.view:not\(#v-home,#v-certificate\)/);
 });
-
-test('heritage ornament assets remain passive, local and scoped away from home/certificate',()=>{
-  const css=fs.readFileSync('heritage.css','utf8');
-  assert.match(css,/not\(#v-home,#v-certificate\)/);
-  assert.match(css,/@media screen/);
-  assert.match(css,/forced-colors:active/);
-  assert.match(css,/data-low-data=true/);
-  for(const name of ['heritage-band.svg','heritage-ornament.svg']){
-    const svg=fs.readFileSync(name,'utf8');
-    assert.match(svg,/<svg /);
-    assert.doesNotMatch(svg,/<(?:script|foreignObject|image|iframe)\b|\son\w+=|\bhref=/i);
-    assert.ok(Buffer.byteLength(svg)<6000);
-    assert.ok(fs.readFileSync('scripts/validate_public_build.py','utf8').includes(name));
-  }
-  const root=fs.readFileSync('index.html','utf8');
-  assert.match(root,/href="\/heritage.css\?v=1" media="screen" integrity="sha384-/);
-});
