@@ -26,7 +26,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Validate harness
-        run: bash -n scripts/free-security.sh scripts/free-security-labs.sh
+        run: bash -n scripts/free-security.sh && bash -n scripts/free-security-labs.sh
       - name: Run verified tools (advisory findings, execution failures fail)
         env:
           SCANNER: ${{ matrix.tool }}
