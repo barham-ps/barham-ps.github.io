@@ -1,5 +1,7 @@
 """Exact allowlist for published files; refuses stale output and symlinks."""
 import argparse
+import json
+from html.parser import HTMLParser
 from pathlib import Path
 
 ALLOWED = frozenset("""
@@ -17,6 +19,29 @@ fonts/amiri-400-arabic.woff2 fonts/amiri-400-latin.woff2 fonts/amiri-700-arabic.
 fonts/amiri-OFL.txt fonts/plex-OFL.txt
 """.split())
 
+class GenealogyPublication(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.nodes=[]
+        self.suspicious=False
+    def handle_starttag(self, tag, attrs):
+        a=dict(attrs)
+        if "data-node" in a or "data-name" in a or "data-search" in a:
+            self.nodes.append((tag,a.get("data-node"),a.get("data-name"),a.get("data-generation"),a.get("data-search")))
+        if tag == "script" and a.get("type") == "application/json":
+            self.suspicious=True
+
+def validate_genealogy(root):
+    # During the consent and age review, do not allow record-bearing public assets.
+    data=json.loads((root/"genealogy/gaza.json").read_text(encoding="utf-8"))
+    expected={"publicationStatus":"privacy-review","personCount":0,"nodes":[{"id":0,"name":"عائلة برهم","generation":0,"parent":None}]}
+    if data != expected:
+        raise ValueError("Genealogy publication blocked pending consent review")
+    parser=GenealogyPublication()
+    parser.feed((root/"genealogy/index.html").read_text(encoding="utf-8"))
+    if parser.suspicious or parser.nodes != [("li","0","عائلة برهم","0","")]:
+        raise ValueError("Unexpected genealogy record in public HTML")
+
 def validate(root, allow_incomplete=False):
     root=Path(root)
     if not root.is_dir() or root.is_symlink():
@@ -33,6 +58,8 @@ def validate(root, allow_incomplete=False):
         present.add(name)
     if not allow_incomplete and present != ALLOWED:
         raise ValueError("Required public files missing")
+    if {"genealogy/index.html","genealogy/gaza.json"} <= present:
+        validate_genealogy(root)
     return len(present)
 
 if __name__=="__main__":
