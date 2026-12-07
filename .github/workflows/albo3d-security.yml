@@ -3,10 +3,16 @@ on:
   push:
     paths:
       - 'scripts/albo3d/**'
+      - 'scripts/build-pages.sh'
+      - 'scripts/validate_public_build.py'
+      - '_headers'
       - '.github/workflows/albo3d-security.yml'
   pull_request:
     paths:
       - 'scripts/albo3d/**'
+      - 'scripts/build-pages.sh'
+      - 'scripts/validate_public_build.py'
+      - '_headers'
       - '.github/workflows/albo3d-security.yml'
   workflow_dispatch:
 permissions:
@@ -23,8 +29,13 @@ jobs:
       - name: Check Python and compile the exact middleware
         run: |
           python3 --version
-          python3 -m py_compile albo3d.py albo3d_plus.py test_albo3d.py test_albo3d_plus.py
+          python3 -m py_compile albo3d.py albo3d_plus.py test_albo3d.py test_albo3d_plus.py portal_wsgi.py verify_portal_wsgi_release.py test_portal_wsgi.py wsgi_entrypoint.py
       - name: Run all original and regression tests
-        run: python3 -m unittest test_albo3d test_albo3d_plus -v
+        run: python3 -m unittest test_albo3d test_albo3d_plus test_portal_wsgi -v
       - name: Run isolated in-process defensive simulator
         run: python3 albo3d.py selftest
+      - name: Build exact public asset allowlist
+        working-directory: .
+        run: sh scripts/build-pages.sh
+      - name: Verify original WSGI middleware serves exact release bytes in monitor mode
+        run: python3 verify_portal_wsgi_release.py ../../dist
