@@ -12,6 +12,20 @@ async function readBounded(req){
  for(;;){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;if(size>MAX){await reader.cancel();throw Error('size');}s+=decoder.decode(value,{stream:true});}
  return JSON.parse(s+decoder.decode());
 }
+// Server-side k-anonymity screening. SHA-1 is only for look-up against the
+// public breach corpus, not password storage. Never send a suffix, password or PII.
+export async function passwordExposure(password,fetcher=fetch){
+ const hex=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',new TextEncoder().encode(password))),v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+ const response=await fetcher('https://api.pwnedpasswords.com/range/'+hex.slice(0,5),{
+  method:'GET',redirect:'error',signal:AbortSignal.timeout(5000),headers:{'Add-Padding':'true','User-Agent':'AlBarham-Security-Check'}});
+ if(!response.ok||!response.body||Number(response.headers.get('Content-Length'))>262144)throw Error('screening unavailable');
+ const reader=response.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let raw='',size=0;
+ for(;;){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;
+  if(size>262144){await reader.cancel();throw Error('screening response size');}raw+=decoder.decode(value,{stream:true});}
+ const lines=(raw+decoder.decode()).trim().split(/\r?\n/);
+ if(!lines.length||lines.some(x=>!/^([A-F0-9]{35}):[0-9]{1,12}$/i.test(x)))throw Error('invalid screening response');
+ return lines.some(line=>line.slice(0,35).toUpperCase()===hex.slice(5)&&Number(line.slice(36))>0);
+}
 export function createHandler({secret,serviceKey,baseURL,fetcher=fetch}){
  return async req=>{
   const origin=req.headers.get('Origin')||'',allowed=ORIGINS.has(origin);
@@ -36,6 +50,9 @@ export function createHandler({secret,serviceKey,baseURL,fetcher=fetch}){
    if(proof.success!==true||proof.hostname!==new URL(origin).hostname||proof.action!=='relief_register')return reply(403,{ok:false});
    // A diagnostic request proves the live secret/hostname/action without touching any beneficiary record.
    if(probe)return reply(200,{ok:true,probe:true});
+   // Only after a real CAPTCHA; no unauthenticated amplification of HIBP.
+   // Outages fail closed for new registration, never existing authentication.
+   if(await passwordExposure(fields.p_password,fetcher))return reply(422,{ok:false,reason:'password_exposed'});
    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(captcha_token))),v=>v.toString(16).padStart(2,'0')).join('');
    const dest=new URL('/rest/v1/rpc/family_identity_register_verified',baseURL);
    if(dest.protocol!=='https:'||dest.hostname!=='vfxxghfmkmgdqrczeowx.supabase.co')return reply(503,{ok:false});
