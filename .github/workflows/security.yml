@@ -45,7 +45,7 @@ jobs:
           python3 scripts/build-pages-edge.py "$stage"
           node --check --input-type=module < "$stage/_worker.js"
           rm -rf "$stage"
-          node --test tests/security.test.cjs tests/upgrade.test.cjs
+          node --test tests/security.test.cjs tests/upgrade.test.cjs tests/family-admin.test.cjs
           python3 -m unittest discover -s tests -p 'test_production_monitor.py'
           python3 -m unittest discover -s tests -p 'test_security_headers_audit.py'
           python3 -m unittest discover -s tests -p test_release_transparency.py

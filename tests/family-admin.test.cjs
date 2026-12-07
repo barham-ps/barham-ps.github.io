@@ -15,7 +15,7 @@ test('both administration URLs expose the current registry and omit code managem
   assert.equal(fs.existsSync(path.join(__dirname,'../families/legacy.html')),false);
 });
 
-function setup(admin=true){
+function setup(admin=true,options={}){
   const elements=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,{
     hidden:true,checked:false,textContent:'',value:'',setAttribute(){},reset(){},scrollIntoView(){},classList:{toggle(){}},
     querySelectorAll(){return[]},append(){},replaceChildren(){this.rows=[]},
@@ -24,10 +24,15 @@ function setup(admin=true){
   const summary={registered:7,persons:32,verified:5,pending:2,today:7,needs:3,registration_open:true,updates_open:false};
   const records=Array.from({length:7},(_,i)=>({name:'اسم تجريبي '+i,ref:i.toString(16).padStart(64,'0'),review_status:i<5?'verified':'pending',needs_mask:i<3?1:0,identity:'001230123',phone:'0590004567',area:'منطقة اختبار',persons:i<4?5:4,created_at:'2026-12-01T12:00:00Z',updated_at:'2026-12-01T12:00:00Z'}));
   const calls=[];
+  let mfaTime=options.stale?0:Math.floor(Date.now()/1000),challenges=0;
   let authCallback;
   let prints=0;const downloads=[];let pdfRows;
-  const window={ReliefReport:{async buildPdf(rows){pdfRows=rows;return new Blob(['%PDF-1.4'],{type:'application/pdf'});}},addEventListener(){},setInterval(){},print(){prints++},confirm(){return true},supabase:{createClient(){return {
-    auth:{onAuthStateChange(fn){authCallback=fn}},
+  const window={ReliefReport:{async buildPdf(rows){pdfRows=rows;return new Blob(['%PDF-1.4'],{type:'application/pdf'});}},addEventListener(){},setInterval(){},print(){prints++},confirm(){return true},prompt(){return options.cancel?null:'123456'},supabase:{createClient(){return {
+    auth:{onAuthStateChange(fn){authCallback=fn},mfa:{
+      async getAuthenticatorAssuranceLevel(){return {data:{currentLevel:'aal2',currentAuthenticationMethods:[{method:'totp',timestamp:mfaTime}]}};},
+      async listFactors(){return {data:{totp:[{id:'synthetic-factor',status:'verified'}]}};},
+      async challengeAndVerify(){challenges++;if(options.fail)return {error:{}};mfaTime=Math.floor(Date.now()/1000);return {data:{}};}
+    }},
     async rpc(name,args){calls.push([name,args]);switch(name){
       case 'family_is_admin':return {data:admin};
       case 'family_identity_admin_summary':return {data:{...summary}};
@@ -43,7 +48,7 @@ function setup(admin=true){
   window.top=window.self=window;
   const document={body:{append(){}},createElement(){return{click(){if(this.download)downloads.push(this.download)},remove(){}}},getElementById:id=>elements.get(id),addEventListener(){},hidden:false};
   vm.runInNewContext(script,{window,document,Intl,Date,Blob,URL:{createObjectURL(){return 'blob:test'},revokeObjectURL(){}},clearTimeout,setTimeout:(fn,ms)=>ms===60000?0:setTimeout(fn,ms)});
-  return {elements,calls,summary,signOut:()=>authCallback('SIGNED_OUT'),prints:()=>prints,downloads,pdfRows:()=>pdfRows};
+  return {elements,calls,summary,challenges:()=>challenges,signOut:()=>authCallback('SIGNED_OUT'),prints:()=>prints,downloads,pdfRows:()=>pdfRows};
 }
 test('admin shows current totals, saves current settings, closes service and downloads PDF',async()=>{
   const {elements:e,calls,summary,signOut,prints,downloads,pdfRows}=setup();
@@ -145,4 +150,20 @@ test('Gmail outreach stays inside authenticated administrative area and requires
  assert.doesNotMatch(script,/RELIEF_GMAIL_CLIENT_SECRET|RELIEF_GMAIL_TOKEN_KEY/);
  const gateway=read('supabase/functions/relief-gmail/index.ts');
  assert.match(gateway,/claims\.aal!=="aal2"/);assert.match(gateway,/family_identity_admin_institutions/);assert.match(gateway,/g\.email!==SENDER/);assert.match(gateway,/https:\/\/www\.googleapis\.com\/auth\/gmail\.send/);assert.match(gateway,/generalOnly!==true/);assert.match(gateway,/p\.ids\.length>4/);
+});
+
+test('stale MFA requires a fresh challenge before any detailed report request',async()=>{
+  const {elements:e,calls,challenges}=setup(true,{stale:true});
+  await tick();await e.get('load-detail').onclick();await tick();
+  assert.equal(challenges(),1);
+  assert.ok(calls.some(([name])=>name==='family_identity_admin_private_report'));
+});
+test('canceled or rejected MFA never requests or downloads the private report',async()=>{
+  for(const options of [{stale:true,cancel:true},{stale:true,fail:true}]){
+    const {elements:e,calls,downloads}=setup(true,options);
+    await tick();await e.get('xlsx').onclick();await tick();
+    assert.equal(downloads.length,0);
+    assert.ok(!calls.some(([name])=>name==='family_identity_admin_private_report'));
+    assert.equal(e.get('admin-content').hidden,false);
+  }
 });
