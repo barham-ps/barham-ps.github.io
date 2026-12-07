@@ -133,7 +133,10 @@ async function handleRequest(request,env,ctx,notify=queueAtomicAlert){
     try {
       const target=new URL(request.url);
       target.pathname=path;
-      const original=await env.ASSETS.fetch(new Request(target,request));
+      // Public static assets must never receive visitor credentials.
+      const assetHeaders=new Headers(request.headers);
+      for(const name of ['Cookie','Authorization','Proxy-Authorization'])assetHeaders.delete(name);
+      const original=await env.ASSETS.fetch(new Request(target,{method:request.method,headers:assetHeaders,redirect:"manual"}));
       if(original.status>=300&&original.status<400&&original.status!==304){
         const location=original.headers.get("Location");
         let dest;

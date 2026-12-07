@@ -92,3 +92,15 @@ test('Pages CSP receiver rate budget and upstream failure fail closed; HTML adve
  assert.equal(html.headers.get('Reporting-Endpoints'),'portal-csp="https://test.invalid/__security/csp"');
  assert.match(html.headers.get('Content-Security-Policy'),/report-to portal-csp/);
 });
+
+test('static asset binding receives no visitor credentials and preserves conditional requests',async()=>{
+ const guard=createPagesGuard(config);
+ const env={ASSETS:{fetch:async r=>{
+  for(const name of ['Cookie','Authorization','Proxy-Authorization'])assert.equal(r.headers.get(name),null);
+  assert.equal(r.headers.get('If-None-Match'),'"fixture"');
+  assert.equal(r.method,'HEAD');assert.equal(r.redirect,'manual');
+  return new Response(null,{status:304});
+ }}};
+ const r=await guard.fetch(new Request('https://test.invalid/portal.js?v=1',{method:'HEAD',headers:{Cookie:'fixture=1',Authorization:'Bearer fixture','Proxy-Authorization':'Basic fixture','If-None-Match':'"fixture"'}}),env);
+ assert.equal(r.status,304);
+});

@@ -88,7 +88,10 @@ export function createPagesGuard(config,{fetcher=fetch,now=Date.now}={}) {
     try {
       // Forward only the exact decoded canonical path; preserve benign query and method.
       const target=new URL(request.url);target.pathname=result.path;
-      const asset=await env.ASSETS.fetch(new Request(target,request));
+      // Public static assets must never receive visitor credentials.
+      const assetHeaders=new Headers(request.headers);
+      for(const name of ['Cookie','Authorization','Proxy-Authorization'])assetHeaders.delete(name);
+      const asset=await env.ASSETS.fetch(new Request(target,{method:request.method,headers:assetHeaders,redirect:"manual"}));
       // Static assets must never delegate requests to unapproved origins or paths.
       if(asset.status>=300&&asset.status<400&&asset.status!==304){
         const location=asset.headers.get('Location');

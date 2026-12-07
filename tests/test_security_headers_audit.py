@@ -5,7 +5,7 @@ from scripts import security_headers_audit as audit
 class SecurityHeaderTests(unittest.TestCase):
     def setUp(self):
         self.headers = {
-            "content-security-policy": "default-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'",
+            "content-security-policy": "default-src 'none'; script-src 'self'; script-src-attr 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'",
             "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
             "x-frame-options": "DENY", "x-content-type-options": "nosniff",
             "referrer-policy": "no-referrer",
@@ -29,6 +29,16 @@ class SecurityHeaderTests(unittest.TestCase):
         ]:
             with self.subTest(key=key, value=value):
                 self.assertFalse(audit.header_checks({**self.headers, key: value}, "relief")[label])
+
+    def test_csp_regression_in_effective_directives(self):
+        good = self.headers["content-security-policy"]
+        for bad in (good.replace("default-src 'none'", "default-src 'self'"),
+                    good.replace("base-uri 'none'", "base-uri 'self'"),
+                    good.replace("script-src-attr 'none'", "script-src-attr 'unsafe-inline'"),
+                    good + "; script-src-elem https:",
+                    good + "; script-src 'unsafe-inline'"):
+            with self.subTest(policy=bad):
+                self.assertFalse(audit.header_checks({**self.headers, "content-security-policy": bad}, "public")["CSP"])
 
     def test_final_response_is_used_and_duplicates_visible(self):
         status, headers = audit.parse_headers("HTTP/1.1 200 Connection established\r\nX-Untrusted: yes\r\n\r\nHTTP/2 404\r\nX-Foo: one\r\nx-foo: two\r\n")

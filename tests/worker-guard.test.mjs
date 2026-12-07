@@ -162,3 +162,15 @@ test('worker errors isolate browser features and sensitive static routes strip p
   assert.match(r.headers.get('X-Robots-Tag'),/noindex/);
  }
 });
+
+test('Worker static asset binding receives no visitor credentials and preserves conditional requests',async()=>{
+ const x=setup();
+ x.env.ASSETS.fetch=async r=>{
+  for(const name of ['Cookie','Authorization','Proxy-Authorization'])assert.equal(r.headers.get(name),null);
+  assert.equal(r.headers.get('If-None-Match'),'"fixture"');
+  assert.equal(r.method,'HEAD');assert.equal(r.redirect,'manual');
+  return new Response(null,{status:304});
+ };
+ const r=await guard.fetch(new Request('https://portal.invalid/portal.js?v=1',{method:'HEAD',headers:{Cookie:'fixture=1',Authorization:'Bearer fixture','Proxy-Authorization':'Basic fixture','If-None-Match':'"fixture"'}}),x.env);
+ assert.equal(r.status,304);
+});
