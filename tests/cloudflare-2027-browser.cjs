@@ -50,6 +50,23 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
         await page.locator('.public-sidebar').waitFor({state:'visible'});
         assert.equal(await page.locator('.public-sidebar nav a[aria-current=page]').count(),1);
       }
+      const heritageHero={
+        '/#login':['#v-login .authside','::after'],'/#register':['#v-register .authside','::after'],
+        '/#history':['#v-history .phero','::after'],'/#membership':['#v-membership .phero','::after'],'/#privacy':['#v-privacy .phero','::after'],
+        '/families/':['.family-relief .hero','::after'],'/families/admin/':['.relief-admin .royal-heading','::before'],
+        '/genealogy/':['.tree-hero','::after'],'/martyrs/':['.hero-frame','::before'],
+        '/about/':['.public-page-hero','::before'],'/history/':['.public-page-hero','::before'],
+        '/membership/':['.public-page-hero','::before'],'/en/':['.public-page-hero','::before'],'/trust/':['.trust-hero','::before']
+      }[route];
+      if(heritageHero){
+        const [selector,pseudo]=heritageHero;
+        await page.locator(selector).waitFor({state:'visible'});
+        const decor=await page.locator(selector).evaluate((el,pseudo)=>getComputedStyle(el,pseudo).backgroundImage,pseudo);
+        assert.match(decor,/heritage-band\.svg/,host+' '+route+' should render the shared heritage border');
+      }else if(route==='/#home'){
+        const bg=await page.locator('#v-home .family-welcome').evaluate(el=>[getComputedStyle(el).backgroundImage,getComputedStyle(el,'::before').backgroundImage,getComputedStyle(el,'::after').backgroundImage].join(' '));
+        assert.doesNotMatch(bg,/heritage-(band|ornament)/);
+      }
       const dimensions=await page.evaluate(()=>({w:innerWidth,scroll:document.documentElement.scrollWidth}));
       assert.ok(dimensions.scroll<=dimensions.w+1,host+' '+route+' viewport '+width+' overflow '+JSON.stringify(dimensions));
       if(route==='/#home'&&width===390&&process.env.SCREENSHOT_DIR)await page.screenshot({path:process.env.SCREENSHOT_DIR+'/'+(cf?'cf':'github')+'.png',fullPage:true});
