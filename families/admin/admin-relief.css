@@ -106,3 +106,14 @@ body.demo{background:radial-gradient(ellipse at 12% 0%,#d4e5ea 0,transparent 50%
 
 /* Humanitarian correspondence only; no public homepage changes. */
 .mail-center{margin-top:1.25rem;padding:1rem;border:1px solid #7798ac;border-radius:1rem}.mail-center>label{display:block;margin:.8rem 0}.mail-center select[multiple]{width:100%;min-height:9rem;max-width:100%;padding:.5rem}.mail-center input[type=file]{width:100%;max-width:100%;padding:.5rem}.mail-confirm{display:flex!important;align-items:flex-start;gap:.65rem;line-height:1.8}.mail-confirm input{flex-shrink:0;margin-top:.35rem}.mail-results{max-height:15rem;overflow:auto;overflow-wrap:anywhere}.mail-center button{min-height:44px}.mail-center #gmail-progress:empty{display:none}
+
+/* Scoped official supervisor export confirmation. */
+.admin-export-pin{box-sizing:border-box;width:min(92vw,420px);max-width:none;border:1px solid #b89a57;border-radius:18px;background:#fff;color:#18382e;padding:1.3rem;box-shadow:0 18px 64px #0006}
+.admin-export-pin::backdrop{background:rgba(9,27,22,.72)}
+.admin-export-pin form{display:grid;gap:.8rem;margin:0}
+.admin-export-pin h2,.admin-export-pin p{margin:0;color:#18382e;line-height:1.6}
+.admin-export-pin label{display:grid;gap:.4rem;color:#18382e;font-weight:700}
+.admin-export-pin input{box-sizing:border-box;width:100%;padding:.7rem;border:1px solid #8b9d94;border-radius:9px;background:#fff;color:#18382e;text-align:center;font-size:1.3rem;letter-spacing:.6em}
+.admin-export-pin button{padding:.75rem;border-radius:9px;border:1px solid #18382e;background:#18382e;color:#fff;font-weight:700;cursor:pointer}
+.admin-export-pin button[type=button]{background:#fff;color:#18382e}
+.admin-export-pin :focus-visible{outline:3px solid #b89a57;outline-offset:3px}

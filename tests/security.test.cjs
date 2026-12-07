@@ -147,7 +147,7 @@ test('release keeps footer identity and deferred scripts in dependency order', (
   assert.match(html, /class="footer-english" lang="en" dir="ltr">Albarham <span data-footer-year>\d{4}<\/span>/);
   assert.match(html, /class="site family-footer compact-footer"/);
   const scripts = Array.from(html.matchAll(/<script[^>]*src="([^"]+)"[^>]*>/g)).filter(x=>!x[1].includes("cloudflare-2027.js"));
-  assert.equal(scripts.length,7);
+  assert.equal(scripts.length,8);
   assert.ok(scripts[0][1].includes("atomic-guard.js"));
   assert.ok(scripts.every(x => x[0].includes('defer')));
   assert.ok(scripts[1][1].includes('runtime.js'));
@@ -156,7 +156,8 @@ test('release keeps footer identity and deferred scripts in dependency order', (
   assert.ok(!scripts.some(x=>x[1].includes('martyrs/admin.js')));
   assert.match(js,/await import\('\.\/martyrs\/admin\.js\?v=3'\)/);
   assert.ok(scripts[5][1].includes('captcha.js'));
-  assert.ok(scripts[6][1].includes('portal.js'));
+  assert.ok(scripts[6][1].includes('admin-export-pin.js'));
+  assert.ok(scripts[7][1].includes('portal.js'));
   const css = fs.readFileSync('portal.css','utf8');
   assert.match(css,/--glass-surface:/);
   assert.match(css,/prefers-reduced-motion/);

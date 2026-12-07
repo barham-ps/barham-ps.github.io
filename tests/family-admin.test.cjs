@@ -27,7 +27,7 @@ function setup(admin=true,options={}){
   let mfaTime=options.stale?0:Math.floor(Date.now()/1000),challenges=0;
   let authCallback;
   let prints=0;const downloads=[];let pdfRows;
-  const window={ReliefReport:{async buildPdf(rows){pdfRows=rows;return new Blob(['%PDF-1.4'],{type:'application/pdf'});}},addEventListener(){},setInterval(){},print(){prints++},confirm(){return true},prompt(){return options.cancel?null:'123456'},supabase:{createClient(){return {
+  const window={AdminExportPin:{async confirm(client,scope,active,required){calls.push(['family_admin_export_authorize',{p_scope:scope}]);return options.pinDenied?null:(active()?'admin':null);}},ReliefReport:{async buildPdf(rows){pdfRows=rows;return new Blob(['%PDF-1.4'],{type:'application/pdf'});}},addEventListener(){},setInterval(){},print(){prints++},confirm(){return true},prompt(){return options.cancel?null:'123456'},supabase:{createClient(){return {
     auth:{onAuthStateChange(fn){authCallback=fn},mfa:{
       async getAuthenticatorAssuranceLevel(){return {data:{currentLevel:'aal2',currentAuthenticationMethods:[{method:'totp',timestamp:mfaTime}]}};},
       async listFactors(){return {data:{totp:[{id:'synthetic-factor',status:'verified'}]}};},
@@ -77,7 +77,7 @@ test('admin shows current totals, saves current settings, closes service and dow
   assert.equal(e.get('details').hidden,false);
   assert.equal(e.get('report-certification').hidden,false);
   assert.match(e.get('report-reference').textContent,/AB-REG-/);
-  assert.ok(calls.every(([n])=>n==='family_is_admin'||n.startsWith('family_identity_admin_')));
+  assert.ok(calls.every(([n])=>n==='family_is_admin'||n==='family_admin_export_authorize'||n.startsWith('family_identity_admin_')));
   signOut();
   assert.equal(e.get('admin-content').hidden,true);
   assert.equal(e.get('report-rows').rows.length,0);
@@ -166,4 +166,15 @@ test('canceled or rejected MFA never requests or downloads the private report',a
     assert.ok(!calls.some(([name])=>name==='family_identity_admin_private_report'));
     assert.equal(e.get('admin-content').hidden,false);
   }
+});
+
+test('wrong or canceled export PIN prevents report, PDF, Excel and aggregate downloads',async()=>{
+ const {elements:e,calls,downloads}=setup(true,{pinDenied:true});
+ await tick();
+ for(const id of ['xlsx','pdf','summary-xlsx']){
+  await e.get(id).onclick();await tick();
+ }
+ assert.equal(downloads.length,0);
+ assert.ok(!calls.some(([name])=>name==='family_identity_admin_private_report'||name==='family_identity_admin_export_event'));
+ assert.equal(calls.filter(([name])=>name==='family_admin_export_authorize').length,3);
 });
