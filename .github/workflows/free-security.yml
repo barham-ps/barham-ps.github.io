@@ -30,7 +30,7 @@ jobs:
         run: bash scripts/free-security.sh "$SCANNER"
       - name: Publish package inventory only
         if: matrix.tool == 'dependencies'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: syft-browser-package-sbom
           path: ${{ runner.temp }}/free-security-public/sbom.json
@@ -66,7 +66,7 @@ jobs:
           persist-credentials: false
       - name: Sign and verify digest with repository OIDC identity
         run: bash scripts/free-security.sh sign
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: cosign-public-build-evidence
           path: ${{ runner.temp }}/cosign-evidence/

@@ -70,7 +70,7 @@ jobs:
           for artifact in "$RUNNER_TEMP/portal.tar" "$RUNNER_TEMP/SHA256SUMS" "$RUNNER_TEMP"/crypto-evidence/*; do
             gh attestation verify "$artifact" --repo "$GITHUB_REPOSITORY" --source-ref "refs/heads/$GITHUB_REF_NAME" --predicate-type https://slsa.dev/provenance/v1
           done
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: verified-public-release
           path: |
