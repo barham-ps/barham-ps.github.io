@@ -68,3 +68,27 @@ test('all synthetic guard responses have isolation, privacy and browser security
   assert.equal(r.headers.get('Cache-Control'),'no-store');
  }
 });
+
+test('Pages CSP receiver forwards only sanitized enums to a fixed rate-limited Worker',async()=>{
+ const calls=[],guard=createPagesGuard(config,{fetcher:async(url,opts)=>{calls.push([url,opts]);return new Response(null,{status:204,headers:{'X-Family-Guard':'report-received'}});}});
+ const env={ASSETS:{fetch:async()=>{throw Error('collector must not serve assets');}}};
+ const report={type:'csp-violation',body:{effectiveDirective:'script-src',disposition:'report',documentURL:'https://private.invalid/?token=private',sample:'private'}};
+ const post=(body=JSON.stringify([report]),headers={},path='/__security/csp')=>new Request('https://test.invalid'+path,{method:'POST',headers:{'Content-Type':'application/reports+json',...headers},body});
+ const r=await guard.fetch(post(),env);assert.equal(r.status,204);assert.equal(r.headers.get('X-Family-Guard'),'omega-csp-received');assert.equal(calls.length,1);
+ assert.equal(calls[0][0],'https://barham-ps-github-io.m0had-b0rh0m.workers.dev/__security/csp');assert.equal(calls[0][1].redirect,'manual');
+ assert.deepEqual(JSON.parse(calls[0][1].body),[{type:'csp-violation',body:{effectiveDirective:'script-src',disposition:'report'}}]);
+ for(const [request,status] of [[req('/__security/csp'),405],[post('{}'),400],[post('x'.repeat(9000)),413],[post(JSON.stringify([report]),{'Origin':'https://outside.invalid'}),403],[post(JSON.stringify([report]),{'Content-Type':'text/plain'}),415],[post(JSON.stringify([report]),{},'/__security/csp?x=1'),400]])assert.equal((await guard.fetch(request,env)).status,status);
+ assert.equal(calls.length,1);
+});
+test('Pages CSP receiver rate budget and upstream failure fail closed; HTML advertises endpoint',async()=>{
+ let calls=0,t=60000;
+ const guard=createPagesGuard({...config,headers:[['/*',{'Content-Security-Policy':"default-src 'self'; report-uri /__security/csp"}]]},{now:()=>t,fetcher:async()=>{calls++;return new Response(null,{status:503})}});
+ const env={ASSETS:{fetch:async()=>new Response('fixture',{headers:{'Content-Type':'text/html'}})}};
+ const post=()=>new Request('https://test.invalid/__security/csp',{method:'POST',headers:{'Content-Type':'application/csp-report'},body:JSON.stringify({'csp-report':{'effective-directive':'script-src'}})});
+ for(let i=0;i<20;i++)assert.equal((await guard.fetch(post(),env)).status,503);
+ assert.equal((await guard.fetch(post(),env)).status,429);assert.equal(calls,20);
+ t+=60000;assert.equal((await guard.fetch(post(),env)).status,503);
+ const html=await guard.fetch(req('/'),env);
+ assert.equal(html.headers.get('Reporting-Endpoints'),'portal-csp="https://test.invalid/__security/csp"');
+ assert.match(html.headers.get('Content-Security-Policy'),/report-to portal-csp/);
+});
