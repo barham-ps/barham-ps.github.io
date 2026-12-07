@@ -4,7 +4,7 @@
   function footerDateParts(now){
     const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Gaza',year:'numeric',month:'long'}).formatToParts(now);
     const year=parts.find(p=>p.type==='year').value;
-    const month=parts.find(p=>p.type==='month').value;
+    const month=new Intl.DateTimeFormat('ar-EG-u-ca-gregory',{timeZone:'Asia/Gaza',month:'long'}).format(now);
     const monthNumber=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Gaza',month:'2-digit'}).format(now);
     return {year,month,iso:year+'-'+monthNumber};
   }

@@ -459,9 +459,13 @@ test('footer automatically changes month and year at Gaza calendar boundaries',(
  const parts=vm.runInNewContext(source+';footerDateParts');
  const before=parts(new Date('2026-12-31T21:59:59Z'));
  const after=parts(new Date('2026-12-31T22:00:00Z'));
- assert.equal(before.year,'2026');assert.equal(before.month,'December');assert.equal(before.iso,'2026-12');
- assert.equal(after.year,'2027');assert.equal(after.month,'January');assert.equal(after.iso,'2027-01');
- assert.equal(parts(new Date('2027-01-31T22:00:00Z')).month,'February');
+ assert.equal(before.year,'2026');assert.equal(before.month,'ديسمبر');assert.equal(before.iso,'2026-12');
+ assert.equal(after.year,'2027');assert.equal(after.month,'يناير');assert.equal(after.iso,'2027-01');
+ assert.equal(parts(new Date('2027-01-31T22:00:00Z')).month,'فبراير');
+ const expected=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+ for(let m=0;m<12;m++)assert.equal(parts(new Date(Date.UTC(2027,m,15))).month,expected[m]);
+ assert.match(html,/class="footer-date" lang="ar" dir="rtl"/);
+ assert.match(html,/<time id="footer-month" datetime="2026-12">ديسمبر<\/time>/);
  assert.equal((html.match(/data-footer-year/g)||[]).length,1);
  assert.match(html,/<time id="footer-month" datetime="\d{4}-\d{2}">/);
  assert.match(footer,/setInterval\(updateFooterDate,30000\)/);
