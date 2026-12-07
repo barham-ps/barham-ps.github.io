@@ -33,12 +33,15 @@ jobs:
           node --check martyrs/admin.js
           node --check footer.js
           bash tests/backup-smoke.sh
+          node --test tests/offline-vault.test.cjs
+          python3 scripts/check-public-credentials.py --self-test
           bash -n scripts/backup-object-lock.sh scripts/pqc-probe.sh
           python3 -m unittest discover -s tests -p 'test_private_av_scanner.py'
           node --check sw.js
           node --check captcha.js
           node --check security-config.js
           sh scripts/build-pages.sh
+          python3 scripts/check-public-credentials.py dist
           test -f dist/_headers && test -f dist/captcha.js
           stage=$(mktemp -d)
           cp -a dist/. "$stage/"

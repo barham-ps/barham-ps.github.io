@@ -130,6 +130,15 @@ async function handleRequest(request,env,ctx,notify=queueAtomicAlert){
       recordSecurityEvent(env,ctx,"blocked_path");
       return blocked(404,"path-blocked");
     }
+    // This protects only the static admin entry; Supabase auth/RPC are separate origins.
+    if(/^\/families\/admin(?:\/?|\/index\.html|\/identity(?:\.html)?)$/.test(path) && env.SENSITIVE_NAV_LIMIT){
+      try{
+        const source=request.headers.get("CF-Connecting-IP") || "missing-edge-source";
+        if(!(await env.SENSITIVE_NAV_LIMIT.limit({key:"admin-entry:"+source})).success){
+          recordSecurityEvent(env,ctx,"rate_limited");return blocked(429,"limited");
+        }
+      }catch{return blocked(503,"unavailable");}
+    }
     try {
       const target=new URL(request.url);
       target.pathname=path;

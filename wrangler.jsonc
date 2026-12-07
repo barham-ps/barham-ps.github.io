@@ -26,9 +26,14 @@
       "name": "ABUSE_LIMIT",
       "namespace_id": "621126",
       "simple": {
-        "limit": 60,
+        "limit": 20,
         "period": 60
       }
+    },
+    {
+      "name": "SENSITIVE_NAV_LIMIT",
+      "namespace_id": "621129",
+      "simple": {"limit": 20, "period": 60}
     },
     {
       "name": "ATOMIC_ALERT_LIMIT",

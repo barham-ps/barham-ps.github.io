@@ -95,6 +95,7 @@ def header_checks(headers, category):
         "COOP": headers.get("cross-origin-opener-policy", "") == "same-origin",
         "CORP": headers.get("cross-origin-resource-policy", "") == "same-origin",
         "No cookies": "set-cookie" not in headers,
+        "No-store": "no-store" in cache,
     }
     if category in ("relief", "genealogy", "guard"):
         checks["No-store"] = "no-store" in cache
@@ -126,6 +127,9 @@ def inspect(host, route, fetch=probe):
                 "https://" + host + "/families/admin/identity")
         required = set(checks) if host == PAGES else {"HTTP status", "HSTS >= 1 year", "Same-origin HTTPS redirect"}
         if host == PAGES:
+            if path == "/trust/":
+                checks["COEP credentialless"] = headers.get("cross-origin-embedder-policy", "").lower() == "credentialless"
+                required.add("COEP credentialless")
             checks["Edge guard"] = headers.get("x-family-guard") == (
                 "active" if status == 204 else "omega-denied" if category == "guard" else "omega-pages")
             required.add("Edge guard")

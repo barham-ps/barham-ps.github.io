@@ -174,3 +174,13 @@ test('Worker static asset binding receives no visitor credentials and preserves 
  const r=await guard.fetch(new Request('https://portal.invalid/portal.js?v=1',{method:'HEAD',headers:{Cookie:'fixture=1',Authorization:'Bearer fixture','Proxy-Authorization':'Basic fixture','If-None-Match':'"fixture"'}}),x.env);
  assert.equal(r.status,304);
 });
+
+test('native admin entry budget rejects exhaustion before assets and leaves ordinary assets alone',async()=>{
+ const x=setup();let checked=0;
+ x.env.SENSITIVE_NAV_LIMIT={limit:async({key})=>{assert.equal(key,'admin-entry:192.0.2.1');checked++;return {success:false}}};
+ for(const route of ['/families/admin','/families/admin/','/families/admin/index.html','/families/admin/identity','/families/admin/identity.html']){
+  const r=await x.probe(route);assert.equal(r.status,429);assert.equal(r.headers.get('Retry-After'),'60');
+ }
+ assert.equal(checked,5);assert.equal(x.calls.filter(x=>x[0]==='asset').length,0);
+ assert.equal((await x.probe('/families/admin/admin-live.js')).status,200);
+});
