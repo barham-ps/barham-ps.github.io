@@ -11,7 +11,7 @@ test('2027 presentation is activated exclusively on owned Cloudflare hosts',()=>
     vm.runInNewContext(source,{location:{hostname},document});
     assert.equal(links.length,expected?1:0,hostname);
     assert.equal(dataset.barhamNext,expected?'2027':undefined,hostname);
-    if(expected)assert.equal(links[0].href,'/cloudflare-2027.css?v=1');
+    if(expected)assert.equal(links[0].href,'/cloudflare-2027.css?v=2');
   }
 });
 
@@ -40,4 +40,36 @@ test('Cloudflare design resources use verified SHA-384 integrity',()=>{
   for(const p of ['index.html','404.html','families/index.html','families/admin/index.html','families/admin/identity.html','genealogy/index.html','martyrs/index.html','news/index.html','verify/index.html']){
     assert.ok(fs.readFileSync(p,'utf8').includes(sri('cloudflare-2027.js')),p);
   }
+});
+
+test('shared interior architecture preserves public route content and the private relief gate',()=>{
+  const read=p=>fs.readFileSync(p,'utf8');
+  for(const path of ['about','history','membership','en','en/history','en/membership','trust']){
+    const h=read(path+'/index.html');
+    assert.match(h,/class="public-interior/);
+    assert.match(h,/class="public-masthead"/);
+    assert.match(h,/class="public-layout"/);
+    assert.match(h,/class="public-sidebar"/);
+    assert.match(h,/aria-current="page"/);
+    assert.doesNotMatch(h,/<script\b/i);
+  }
+  const main=read('index.html');
+  for(const route of ['stories','history','archive','tree','news','events','initiatives','membership','contact','privacy']){
+    const part=main.slice(main.indexOf('id="v-'+route+'"'),main.indexOf('</section>',main.indexOf('id="v-'+route+'"')));
+    assert.ok(part.includes('class="interior-hero-row"'),route);
+    assert.ok(part.includes('class="interior-crumbs"'),route);
+    assert.ok(part.includes('class="interior-subnav"'),route);
+  }
+  for(const path of ['families/admin/index.html','families/admin/identity.html']){
+    const h=read(path);
+    assert.ok(h.indexOf('id="admin-content" hidden')<h.indexOf('class="relief-admin-nav no-print"'));
+    for(const id of ['overview','service-settings','report','outreach','activity','continuity']){
+      assert.ok(h.includes('href="#'+id+'"')&&h.includes('id="'+id+'"'),id);
+    }
+  }
+  assert.equal(read('families/admin/index.html'),read('families/admin/identity.html'));
+  assert.match(read('families/index.html'),/class="relief-section-nav"/);
+  assert.match(read('genealogy/index.html'),/class="tree-jump-nav"/);
+  assert.match(read('martyrs/index.html'),/class="mem-tools"/);
+  assert.match(read('portal.css'),/main>\.view:not\(#v-home,#v-certificate\)/);
 });
