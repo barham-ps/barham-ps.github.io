@@ -1,0 +1,74 @@
+name: Free open-source security verification
+on:
+  workflow_call:
+  schedule:
+    - cron: '19 4 * * 2'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: free-security-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  scanners:
+    name: Free scanner / ${{ matrix.tool }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [ci, dependencies, semgrep, recovery, nikto]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate harness
+        run: bash -n scripts/free-security.sh && bash -n scripts/free-security-labs.sh
+      - name: Run verified tools (advisory findings, execution failures fail)
+        env:
+          SCANNER: ${{ matrix.tool }}
+        run: bash scripts/free-security.sh "$SCANNER"
+      - name: Publish package inventory only
+        if: matrix.tool == 'dependencies'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: syft-browser-package-sbom
+          path: ${{ runner.temp }}/free-security-public/sbom.json
+          if-no-files-found: error
+          retention-days: 14
+  isolated-labs:
+    name: Isolated functional lab / ${{ matrix.tool }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [waf, ids, vault]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test local synthetic controls only
+        env:
+          LAB: ${{ matrix.tool }}
+        run: bash scripts/free-security-labs.sh "$LAB"
+  cosign:
+    name: Cosign signed public-build digest
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Sign and verify digest with repository OIDC identity
+        run: bash scripts/free-security.sh sign
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cosign-public-build-evidence
+          path: ${{ runner.temp }}/cosign-evidence/
+          if-no-files-found: error
+          retention-days: 30
