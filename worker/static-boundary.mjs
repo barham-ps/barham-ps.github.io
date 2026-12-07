@@ -1,0 +1,36 @@
+// Shared static storage boundary: allow metadata required for HTTP reads only.
+// Never pass visitor identity, forwarding, origin, referrer, or override headers.
+const READ_HEADERS=['Accept','Accept-Encoding','If-None-Match','If-Modified-Since','If-Match','If-Unmodified-Since','If-Range','Range'];
+export function staticAssetRequest(request,path){
+ const target=new URL(request.url);
+ target.pathname=path;
+ target.search='';
+ target.hash='';
+ const headers=new Headers();
+ for(const name of READ_HEADERS){
+  const value=request.headers.get(name);
+  if(value===null||value.length>1024||/[\x00-\x1f\x7f]/.test(value))continue;
+  // Static reads need at most one byte range. Reject multi-range amplification.
+  if(name==='Range'&&!/^bytes=(?:[0-9]{1,15}-[0-9]{0,15}|-[0-9]{1,15})$/i.test(value))continue;
+  headers.set(name,value);
+ }
+ return new Request(target,{method:request.method,headers,redirect:'manual'});
+}
+// Same-origin redirects may only name a reviewed path. Reattach the visitor's
+// query for browser navigation without allowing storage to see or replace it.
+export function staticRedirect(response,request,isAllowed){
+ const location=response.headers.get('Location');
+ if(!location)return null;
+ try{
+  const target=new URL(request.url),dest=new URL(location,target);
+  if(dest.origin!==target.origin||dest.username||dest.password||dest.search||dest.hash||!isAllowed(dest.pathname))return null;
+  dest.search=target.search;
+  return dest.pathname+dest.search;
+ }catch{return null;}
+}
+export function cleanStaticResponse(response){
+ // Remove dynamic/session or intermediary directives from static storage.
+ for(const key of ['Set-Cookie','Set-Cookie2','Server','X-Powered-By','X-AspNet-Version','Refresh','Alt-Svc','X-Accel-Redirect','X-Sendfile','Clear-Site-Data','Proxy-Authenticate','WWW-Authenticate'])response.headers.delete(key);
+ response.headers.set('Cache-Control','no-store');
+ return response;
+}

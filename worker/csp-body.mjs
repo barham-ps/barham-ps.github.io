@@ -10,12 +10,15 @@ export async function readCspBody(request,{max=8192,timeoutMs=5000}={}){
  if(!request.body)return {status:400};
  const reader=request.body.getReader();
  const decoder=new TextDecoder('utf-8',{fatal:true});
- let timer,received=0,body='',complete=false;
+ let timer,received=0,chunks=0,body='',complete=false;
+ const end=Date.now()+timeoutMs;
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('body deadline')),timeoutMs);});
  try{
   for(;;){
    const {value,done}=await Promise.race([reader.read(),deadline]);
    if(done){complete=true;break;}
+   // Bound work even if an immediately resolved stream starves the timer.
+   if(++chunks>max+32||Date.now()>=end||!(value instanceof Uint8Array))return {status:400};
    received+=value.byteLength;
    if(received>max)return {status:413};
    body+=decoder.decode(value,{stream:true});

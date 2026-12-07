@@ -1,4 +1,5 @@
 import {readCspBody} from "./csp-body.mjs";
+import {staticAssetRequest,staticRedirect,cleanStaticResponse} from "./static-boundary.mjs";
 // Same-origin CSP collector. Only fixed enum values leave Pages; raw reports may
 // contain private document URLs, queries, source samples or credentials.
 const CSP_PATH='/__security/csp';
@@ -83,23 +84,21 @@ export function createPagesGuard(config,{fetcher=fetch,now=Date.now}={}) {
     const result=inspectOmegaRequest(request,allowed);
     if(result.status)return denial(result);
     try {
-      // Forward only the exact decoded canonical path; preserve benign query and method.
-      const target=new URL(request.url);target.pathname=result.path;
-      // Public static assets must never receive visitor credentials.
-      const assetHeaders=new Headers(request.headers);
-      for(const name of ['Cookie','Authorization','Proxy-Authorization'])assetHeaders.delete(name);
-      const asset=await env.ASSETS.fetch(new Request(target,{method:request.method,headers:assetHeaders,redirect:"manual"}));
-      // Static assets must never delegate requests to unapproved origins or paths.
-      if(asset.status>=300&&asset.status<400&&asset.status!==304){
-        const location=asset.headers.get('Location');
-        if(!location)return denial({status:503,kind:'unavailable'});
-        const dest=new URL(location,target);
-        if(dest.origin!==target.origin||dest.username||dest.password||!allowed.has(dest.pathname)){
-          if(asset.body)await asset.body.cancel().catch(()=>{});
+      const asset=await env.ASSETS.fetch(staticAssetRequest(request,result.path));
+      let location=null;
+      if([301,302,303,307,308].includes(asset.status)){
+        location=staticRedirect(asset,request,p=>allowed.has(p));
+        if(!location){
+          if(asset.body)void asset.body.cancel().catch(()=>{});
           return denial({status:503,kind:'unavailable'});
         }
+      }else if(asset.status>=300&&asset.status<400&&asset.status!==304){
+        if(asset.body)void asset.body.cancel().catch(()=>{});
+        return denial({status:503,kind:'unavailable'});
       }
-      const response=new Response(asset.body,asset);
+      const response=cleanStaticResponse(new Response(asset.body,asset));
+      if(location)response.headers.set('Location',location);
+      else response.headers.delete('Location');
       // Pages Functions do not reliably inherit _headers; generated rules mirror them.
       for(const [pattern,headers] of config.headers) {
         if(pattern.endsWith('*') ? result.path.startsWith(pattern.slice(0,-1)) : result.path===pattern) {

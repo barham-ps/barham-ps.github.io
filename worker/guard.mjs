@@ -1,5 +1,6 @@
 // Defense in depth for all edge requests; retain static asset handler and existing controls.
 import {readCspBody} from "./csp-body.mjs";
+import {staticAssetRequest,staticRedirect,cleanStaticResponse} from "./static-boundary.mjs";
 import {isPublicPath} from "./public-paths.mjs";
 import {classifyAtomic,queueAtomicAlert} from "./atomic-edge.mjs";
 import {omegaSignal} from "./omega-signal.mjs";
@@ -139,28 +140,23 @@ async function handleRequest(request,env,ctx,notify=queueAtomicAlert){
       }catch{return blocked(503,"unavailable");}
     }
     try {
-      const target=new URL(request.url);
-      target.pathname=path;
-      // Public static assets must never receive visitor credentials.
-      const assetHeaders=new Headers(request.headers);
-      for(const name of ['Cookie','Authorization','Proxy-Authorization'])assetHeaders.delete(name);
-      const original=await env.ASSETS.fetch(new Request(target,{method:request.method,headers:assetHeaders,redirect:"manual"}));
-      if(original.status>=300&&original.status<400&&original.status!==304){
-        const location=original.headers.get("Location");
-        let dest;
-        try { dest=new URL(location||"",target); } catch {}
-        if(!location||!dest||dest.origin!==target.origin||dest.username||dest.password||(sensitive(pathOf(dest.href))||!isPublicPath(pathOf(dest.href)))){
-          if(original.body)await original.body.cancel().catch(()=>{});
+      const original=await env.ASSETS.fetch(staticAssetRequest(request,path));
+      let location=null;
+      if([301,302,303,307,308].includes(original.status)){
+        location=staticRedirect(original,request,p=>isPublicPath(p)&&!sensitive(p));
+        if(!location){
+          if(original.body)void original.body.cancel().catch(()=>{});
           recordSecurityEvent(env,ctx,"asset_unavailable");
           return blocked(503,"unavailable");
         }
+      }else if(original.status>=300&&original.status<400&&original.status!==304){
+        if(original.body)void original.body.cancel().catch(()=>{});
+        return blocked(503,"unavailable");
       }
-      const response=new Response(original.body,original);
+      const response=cleanStaticResponse(new Response(original.body,original));
+      if(location)response.headers.set("Location",location);
+      else response.headers.delete("Location");
       response.headers.set("X-Atomic-Shield","ACTIVE");
-      response.headers.delete("X-Powered-By");
-      response.headers.delete("Server");
-      response.headers.delete("Set-Cookie");
-      response.headers.set("Cache-Control","no-store");
       // Report only through the Worker: static Pages has no collector binding.
       // Keep report-uri as a legacy fallback and preserve all CSP directives.
       if ((response.headers.get("Content-Type")||"").includes("text/html")) {

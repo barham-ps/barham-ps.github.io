@@ -32,8 +32,8 @@ if __name__=='__main__':
     validate(target)
     if (target/'_worker.js').exists(): raise SystemExit('unexpected existing worker')
     source=(ROOT/'worker/pages-omega.mjs').read_text()
-    shared='import {readCspBody} from "./csp-body.mjs";\n'
+    shared='import {readCspBody} from "./csp-body.mjs";\nimport {staticAssetRequest,staticRedirect,cleanStaticResponse} from "./static-boundary.mjs";\n'
     if not source.startswith(shared): raise ValueError('Pages collector module no longer imports shared reader')
-    source=(ROOT/'worker/csp-body.mjs').read_text()+'\n'+source[len(shared):]
+    source='\n'.join((ROOT/'worker'/name).read_text() for name in ('csp-body.mjs','static-boundary.mjs'))+'\n'+source[len(shared):]
     (target/'_worker.js').write_text(source+'\nexport default createPagesGuard('+json.dumps(config(),separators=(',',':'))+');\n')
     print('Pages-only edge module generated; static allowlist unchanged')
