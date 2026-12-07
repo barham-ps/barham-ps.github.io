@@ -52,3 +52,12 @@ test('CAPTCHA enabled mode has no client fallback, local revocation uses POST ke
  assert.match(js,/goodNewPassword=s=>goodPassword\(s\)&&Array.from\(s\).length>=15/);
  assert.match(html,/register-password[^>]+minlength="15"/);assert.match(html,/verify-password[^>]+minlength="10"/);
 });
+
+test('live diagnostic never accesses DB, accepts only two-key proof and enforces action/hostname',async()=>{
+ const x=handler();const r=await x.handle(req({probe:true,captcha_token:'test-proof'}));
+ assert.equal(r.status,200);assert.deepEqual(await r.json(),{ok:true,probe:true});assert.equal(x.calls.length,1);
+ const y=handler();assert.equal((await y.handle(req({probe:true,captcha_token:'test-proof',p_id:'not-allowed'}))).status,400);assert.equal(y.calls.length,0);
+ for(const proof of [{success:false},{success:true,hostname:'other.invalid',action:'relief_register'},{success:true,hostname:'barham-ps.pages.dev',action:'other'}]){
+  const z=handler(proof);assert.equal((await z.handle(req({probe:true,captcha_token:'test-proof'}))).status,403);assert.equal(z.calls.length,1);
+ }
+});

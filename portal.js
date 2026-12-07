@@ -129,12 +129,13 @@
   }
   var authClient;
 
+  function passkeysForOrigin(config=window.FAMILY_SECURITY_CONFIG,origin=location.origin){return config?.passkeysEnabled===true&&origin==='https://barham-ps.github.io';}
   function client() {
     if (!window.supabase) throw Error('تعذر تحميل مكتبة الاتصال؛ افتح الموقع في متصفح Chrome');
     return authClient || (authClient = window.supabase.createClient('https://vfxxghfmkmgdqrczeowx.supabase.co',
       'sb_publishable_-LW-iVjvk4hmvdzcR9jgYw_my4buOkw', {
         auth: {
-          experimental: {passkey: window.FAMILY_SECURITY_CONFIG?.passkeysEnabled === true},
+          experimental: {passkey: passkeysForOrigin()},
           persistSession: true,
           autoRefreshToken: true,
           detectSessionInUrl: true
@@ -1171,7 +1172,7 @@
     }catch{message.textContent='تعذر التحقق من الحساب. حاول مرة أخرى.';}finally{button.disabled=false;}
   };
 
-  if (window.FAMILY_SECURITY_CONFIG?.passkeysEnabled === true && window.PublicKeyCredential && window.isSecureContext) {
+  if (passkeysForOrigin() && window.PublicKeyCredential && window.isSecureContext) {
     const loginPasskey = action($('#logForm'), 'دخول بمفتاح المرور', async () => {
       if (loginPasskey.disabled) return;
       loginPasskey.disabled = true;
@@ -1202,6 +1203,8 @@
       finally { registerPasskey.disabled = false; }
     });
     registerPasskey.type = 'button';
+  } else if(window.FAMILY_SECURITY_CONFIG?.passkeysEnabled===true&&!passkeysForOrigin()){
+    const canonical=make('a',$('#logForm'),'دخول بمفتاح المرور على النطاق الأساسي');canonical.href='https://barham-ps.github.io/#login';canonical.className='btn btn-ghost';
   }
 
   var hub = newView('member-hub', 'خدماتي العائلية'),
@@ -3674,7 +3677,7 @@
       ['cloudflare','Cloudflare Worker / اعتراض الطلبات','النتيجة من مهمة النشر التي تفحص الترويسات الست وحجب مسارات خاصة ورفض طرق HTTP غير المسموحة؛ لا تثبت تفعيل Managed WAF.','warn','بانتظار النتيجة'],
       ['edge','WAF / WAAP / DDoS / Bot Management','نشر Worker وترويسات HTTP منفصل عن إثبات قواعد WAF. نطاق github.io لا يخضع لمنطقة Cloudflare خاصة بك، وواجهة Supabase تحتاج حماية مستقلة.','warn','غير مؤكد'],
       ['captcha','CAPTCHA (hCaptcha / Turnstile)',window.familyCaptcha.enabled ? 'مفتاح عام موجود؛ يلزم إثبات فرض CAPTCHA في Auth.' : 'التكامل جاهز برمجيًا؛ لا يوجد مفتاح موقع مفعّل.','warn',window.familyCaptcha.enabled ? 'بانتظار التحقق' : 'غير مفعّل'],
-      ['passkeys','Passkeys / FIDO2','تم تجهيز تسجيل مفتاح المرور والدخول به؛ يلزم تفعيل Supabase وتحديد نطاق WebAuthn واختبار الاستعادة.','warn','غير مفعّل'],
+      ['passkeys','Passkeys / FIDO2','التسجيل والدخول بمفتاح المرور على نطاق GitHub الأساسي فقط؛ تبقى المصادقة الثنائية للإدارة، ويحتاج اختبار المفتاح بجهاز حقيقي.','warn',window.FAMILY_SECURITY_CONFIG?.passkeysEnabled===true?'مهيأ؛ تحقق بالجهاز':'غير مفعّل'],
       ['pqc','PQC / RASP','يلزم دعم مزود TLS أو بيئة تشغيل خلفية مناسبة.','warn','غير مؤكد'],
       ['siem','SIEM / XDR','سجل التدقيق الداخلي ليس SIEM؛ يلزم مزود تنبيهات ومراقبة مستقل.','warn','غير متكامل'],
       ['backup','Immutable Backups','يلزم وجهة مستقلة ذات قفل احتفاظ واختبار استعادة البيانات والملفات.','warn','غير مؤكد'],

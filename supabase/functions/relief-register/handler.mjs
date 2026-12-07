@@ -25,7 +25,8 @@ export function createHandler({secret,serviceKey,baseURL,fetcher=fetch}){
   if((req.headers.get('content-type')||'').split(';')[0].toLowerCase()!=='application/json')return reply(415,{ok:false});
   let data;
   try{data=await readBounded(req);}catch{return reply(400,{ok:false});}
-  if(!valid(data))return reply(400,{ok:false});
+  const probe=data&&typeof data==='object'&&!Array.isArray(data)&&Object.keys(data).length===2&&data.probe===true&&typeof data.captcha_token==='string'&&data.captcha_token.length>=1&&data.captcha_token.length<=2048;
+  if(!probe&&!valid(data))return reply(400,{ok:false});
   const {captcha_token,...fields}=data;
   try{
    const verified=await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',redirect:'error',signal:AbortSignal.timeout(7000),
@@ -33,6 +34,8 @@ export function createHandler({secret,serviceKey,baseURL,fetcher=fetch}){
    if(!verified.ok)return reply(503,{ok:false});
    const proof=await verified.json();
    if(proof.success!==true||proof.hostname!==new URL(origin).hostname||proof.action!=='relief_register')return reply(403,{ok:false});
+   // A diagnostic request proves the live secret/hostname/action without touching any beneficiary record.
+   if(probe)return reply(200,{ok:true,probe:true});
    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(captcha_token))),v=>v.toString(16).padStart(2,'0')).join('');
    const dest=new URL('/rest/v1/rpc/family_identity_register_verified',baseURL);
    if(dest.protocol!=='https:'||dest.hostname!=='vfxxghfmkmgdqrczeowx.supabase.co')return reply(503,{ok:false});

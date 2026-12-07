@@ -28,10 +28,8 @@ function revokeSession(token){if(typeof token!=='string'||! /^[0-9a-f]{64}$/.tes
 function clearSession(){maskPasswords();epoch++;clearTimeout(timer);const previous=session;session='';revokeSession(previous);$('institution-options').replaceChildren();$('share-message').hidden=true;$('verify-form').reset();$('recover-form').reset();$('recover-form').hidden=true;$('update-form').reset();$('update-form').hidden=true;$('verify-form').hidden=false;}
 function paint(){const r=state.registration_open===true,u=state.updates_open===true;if(!u&&session)clearSession();$('mode-register').disabled=busy||!r;$('mode-update').disabled=busy||!u;$('register-fields').disabled=busy||!r;$('verify-fields').disabled=busy||!u||!!session;$('update-fields').disabled=busy||!u||!session;$('recover-fields').disabled=busy;$('refresh').disabled=busy||serviceState==='loading';$('delete-account').disabled=busy||!session;$('load-institutions').disabled=busy||!session;for(const b of $('institution-options').querySelectorAll('button'))b.disabled=busy||!session;$('status-title').textContent='التسجيل: '+(r?'مفتوح':'معلّق')+' • التحديث: '+(u?'مفتوح':'معلّق');$('status-bar').dataset.state=r||u?'open':'closed';$('mode-register').lastChild.nodeValue=r?' تسجيل أسرة جديدة':' خدمة التسجيل معلّقة';$('mode-update').lastChild.nodeValue=u?' تحديث بيانات أسرة':' خدمة التحديث معلّقة';document.querySelector('.service-intro').textContent=r&&u?'سجّل أسرتك إن لم يسبق تسجيلها، أو افتح سجلك الحالي لتحديث البيانات والاحتياجات.':r?'التسجيل الجديد متاح حاليًا للأسر التي لم يسبق تسجيلها.':u?'تحديث السجل متاح للأسر المسجلة سابقًا.':'خدمات تسجيل الأسر وتحديث بياناتها معلّقة مؤقتًا حتى إشعار آخر.';$('register-panel').hidden=mode!=='register'||!r;$('update-panel').hidden=mode!=='update'||!u;document.querySelector('.hero-actions .cta').firstChild.nodeValue=r||u?'انتقل إلى التسجيل والتحديث ':'حالة الخدمة ';if(serviceState!=='ready'){$('status-title').textContent=serviceState==='loading'?'جارٍ التحقق من حالة الخدمة…':'تعذر التحقق من حالة الخدمة';$('status-bar').dataset.state=serviceState;$('mode-register').lastChild.nodeValue=' تسجيل أسرة جديدة';$('mode-update').lastChild.nodeValue=' تحديث بيانات أسرة';document.querySelector('.service-intro').textContent=serviceState==='loading'?'يرجى الانتظار لحين التحقق من إتاحة الخدمة.':'تعذر الاتصال بالخادم. أعد المحاولة للتحقق من الإتاحة الفعلية.';}$('status-bar').setAttribute('aria-busy',String(serviceState==='loading'));}
 function resetReliefCaptcha(){captchaToken='';if(captchaWidget!==null&&window.turnstile){try{window.turnstile.reset(captchaWidget);}catch{}}}
-function prepareReliefCaptcha(){
- const box=$('relief-captcha');box.hidden=!captchaRequired||step!==2||mode!=='register';
- if(box.hidden||captchaWidget!==null||captchaLoading)return;
- const load=()=>new Promise((resolve,reject)=>{
+function loadTurnstile(){
+ return new Promise((resolve,reject)=>{
   if(window.turnstile){resolve();return;}
   const script=document.createElement('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;
   const timeout=setTimeout(()=>{script.remove();reject(Error('CAPTCHA timeout'));},15000);
@@ -39,7 +37,11 @@ function prepareReliefCaptcha(){
   script.onerror=()=>{clearTimeout(timeout);script.remove();reject(Error('CAPTCHA unavailable'));};
   document.head.appendChild(script);
  });
- captchaLoading=load().then(()=>{if(!captchaRequired||step!==2||mode!=='register')return;
+}
+function prepareReliefCaptcha(){
+ const box=$('relief-captcha');box.hidden=!captchaRequired||step!==2||mode!=='register';
+ if(box.hidden||captchaWidget!==null||captchaLoading)return;
+ captchaLoading=loadTurnstile().then(()=>{if(!captchaRequired||step!==2||mode!=='register')return;
   captchaWidget=window.turnstile.render($('relief-captcha-widget'),{sitekey:window.FAMILY_SECURITY_CONFIG?.turnstileSiteKey,action:'relief_register',language:'ar',theme:'auto',
    callback:t=>{captchaToken=t;},'expired-callback':()=>{captchaToken='';},'error-callback':()=>{captchaToken='';},'timeout-callback':()=>{captchaToken='';}});
  }).catch(()=>note('register-message','تعذر تحميل التحقق الأمني. أعد فتح خطوة المراجعة وحاول لاحقًا.',true)).finally(()=>{captchaLoading=null;});
@@ -72,4 +74,20 @@ $('load-institutions').onclick=()=>{if(session)run(sharingOptions,'share-message
 $('delete-account').onclick=()=>{if(!session||busy||!window.confirm('هل تريد حذف سجل الأسرة من قاعدة البيانات؟ هذا الإجراء لا يمكن التراجع عنه.'))return;const p_token=session;run(async()=>{const r=await rpc('family_identity_delete',{p_token,p_confirm:true});clearSession();if(!r?.ok){failure('update-message');return;}note('update-message','تم حذف السجل من قاعدة البيانات النشطة.');},'update-message');};
 function clear(){clearSession();$('register-form').reset();showStep(0);paint();}
 window.addEventListener('pagehide',clear);window.addEventListener('pageshow',refresh);document.addEventListener('visibilitychange',()=>{if(document.hidden){resetReliefCaptcha();maskPasswords();if(session){clearSession();paint();}}else refresh();});showStep(0);view('register');refresh();window.setInterval(()=>{if(!document.hidden&&!busy)refresh();},30000);
+
+// Explicit diagnostic view: separate from registration, contains no data input.
+// The same production action/hostname and secret are exercised, without a database write.
+if(new URLSearchParams(location.search).get('captcha-check')==='1'){
+ const panel=$('relief-captcha-probe'),button=$('relief-probe-run'),message=$('relief-probe-message');panel.hidden=false;
+ let proof='',widget=null,passed=false;const clearProof=()=>{proof='';button.disabled=true;};
+ loadTurnstile().then(()=>{
+  widget=window.turnstile.render($('relief-probe-widget'),{sitekey:window.FAMILY_SECURITY_CONFIG?.turnstileSiteKey,action:'relief_register',language:'ar',theme:'auto',callback:t=>{if(passed)return;proof=t;button.disabled=false;message.textContent='التحقق جاهز؛ اضغط اختبار الخادم.';},'expired-callback':clearProof,'error-callback':()=>{clearProof();message.textContent='تعذر تحميل التحقق. حاول مجددًا.';},'timeout-callback':clearProof});
+ }).catch(()=>{message.textContent='تعذر تحميل التحقق.';});
+ button.onclick=async()=>{
+  const token=proof;if(!token)return;clearProof();message.textContent='جارٍ التحقق من الخادم…';
+  try{const r=await fetch(API+'/functions/v1/relief-register',{method:'POST',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json',apikey:PUBLIC_KEY},body:JSON.stringify({probe:true,captcha_token:token})});const result=await r.json();passed=r.ok&&result.ok===true&&result.probe===true;message.textContent=passed?'نجح التحقق من الخادم دون تسجيل أي أسرة.':'تعذر إثبات التحقق من الخادم.';}
+  catch{message.textContent='تعذر الاتصال بخادم التحقق.';}
+  finally{if(widget!==null){if(passed){window.turnstile.remove(widget);widget=null;}else window.turnstile.reset(widget);}}
+ };
+}
 })();
