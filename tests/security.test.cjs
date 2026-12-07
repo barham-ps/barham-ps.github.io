@@ -897,7 +897,7 @@ test('security workspaces are accessible, exclusive and preserve real navigation
  show('scan',true);assert.equal(panels.scan.focused,true);assert.equal(panels.scan.scrolled,true);
  show('missing');assert.equal(Object.values(panels).filter(x=>!x.hidden).length,1);
  assert.match(js,/await client\(\)\.rpc\('family_security_summary'\)/);
- assert.match(js,/await mountSecurityScanner\(panels\.scan,panels,d\.latest_scan,refreshDashboard\)/);
+ assert.match(js,/await mountSecurityScanner\(panels\.scan,panels,d\.latest_scan,refreshDashboard,d\)/);
  assert.match(js,/family_run_security_scan/);assert.match(js,/family_security_scan_history/);
  assert.match(js,/scope: 'others'/);assert.match(js,/scope: 'global'/);
  assert.match(js,/albo3d-security\.yml/);
