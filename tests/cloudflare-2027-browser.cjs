@@ -21,17 +21,35 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
     });
     const page=await context.newPage();
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    for(const route of ['/#home','/#login','/#register','/families/','/families/admin/','/genealogy/','/about/']){
+    for(const route of ['/#home','/#login','/#register','/#history','/#membership','/#privacy','/families/','/families/admin/','/genealogy/','/martyrs/','/about/','/history/','/membership/','/en/','/trust/']){
       await page.goto('https://'+host+route,{waitUntil:'load'});
-      if(cf)await page.waitForFunction(()=>document.documentElement.dataset.barhamNext==='2027');
+      const hostScoped=cf&&route!=='/trust/';
+      if(hostScoped)await page.waitForFunction(()=>document.documentElement.dataset.barhamNext==='2027');
       else assert.equal(await page.locator('html').getAttribute('data-barham-next'),null);
-      assert.equal(await page.locator('link[href*="cloudflare-2027.css"]').count(),cf?1:0,host+route);
+      assert.equal(await page.locator('link[href*="cloudflare-2027.css"]').count(),hostScoped?1:0,host+route);
       if(route==='/#home'){
         assert.equal(await page.locator('.next-services').isVisible(),cf);
         if(cf)assert.equal(await page.locator('.next-bento a').count(),4);
       }
       if(route==='/#login')await page.locator('#logForm').waitFor({state:'visible'});
       if(route==='/#register')await page.locator('#regForm').waitFor({state:'visible'});
+      if(route==='/#history'){
+        await page.locator('#v-history .interior-guide').waitFor({state:'visible'});
+        assert.equal(await page.locator('#v-history .interior-subnav a').count(),3);
+      }
+      if(route==='/#membership')await page.locator('#v-membership .interior-hero-row').waitFor({state:'visible'});
+      if(route==='/#privacy')await page.locator('#v-privacy .privacy-policy').waitFor({state:'visible'});
+      if(route==='/families/')await page.locator('.relief-section-nav').waitFor({state:'visible'});
+      if(route==='/families/admin/'){
+        assert.equal(await page.locator('#admin-content').isVisible(),false);
+        assert.equal(await page.locator('.relief-admin-nav').isVisible(),false);
+      }
+      if(route==='/genealogy/')await page.locator('.tree-jump-nav').waitFor({state:'visible'});
+      if(route==='/martyrs/')await page.locator('.mem-tools').waitFor({state:'visible'});
+      if(['/about/','/history/','/membership/','/en/','/trust/'].includes(route)){
+        await page.locator('.public-sidebar').waitFor({state:'visible'});
+        assert.equal(await page.locator('.public-sidebar nav a[aria-current=page]').count(),1);
+      }
       const dimensions=await page.evaluate(()=>({w:innerWidth,scroll:document.documentElement.scrollWidth}));
       assert.ok(dimensions.scroll<=dimensions.w+1,host+' '+route+' viewport '+width+' overflow '+JSON.stringify(dimensions));
       if(route==='/#home'&&width===390&&process.env.SCREENSHOT_DIR)await page.screenshot({path:process.env.SCREENSHOT_DIR+'/'+(cf?'cf':'github')+'.png',fullPage:true});

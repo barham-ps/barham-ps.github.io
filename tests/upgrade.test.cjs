@@ -57,7 +57,7 @@ test('visitor priorities are visible without authentication and print design rem
  assert.match(h,/<nav class="home-fallback"[\s\S]*?href="\.\/genealogy\/"/);
  assert.match(h,/<a href="\.\/genealogy\/" data-r="tree">شجرة العائلة<\/a>/);
  assert.equal(tree.match(/portal\.css\?v=(\d+)/)?.[1],h.match(/portal\.css\?v=(\d+)/)?.[1]);
- assert.ok(tree.includes('tree.css?v=10'));
+ assert.ok(tree.includes('tree.css?v=11'));
  assert.ok(css.includes('.verify-form')&&css.includes('.visitor-entry'));
 });
 

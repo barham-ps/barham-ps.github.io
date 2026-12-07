@@ -8,8 +8,8 @@
   if (!cloudflare || document.documentElement.hasAttribute('data-barham-next')) return;
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
-  stylesheet.href = '/cloudflare-2027.css?v=1';
-  stylesheet.integrity = 'sha384-F8u2GjyI4t90iN4tigd2+5GZWJ5vFfnCJq+OTrXjUoesHH4tKAyO/ZUed2cSvSgp';
+  stylesheet.href = '/cloudflare-2027.css?v=2';
+  stylesheet.integrity = 'sha384-Ga9U8lXiEX0HRw3G/krl/3LAwDJlXAl8AtPVQZXpm6sxpz/sZ+rNsE+ewlKD4M03';
   stylesheet.crossOrigin = 'anonymous';
   stylesheet.addEventListener('load', () => {
     document.documentElement.dataset.barhamNext = '2027';

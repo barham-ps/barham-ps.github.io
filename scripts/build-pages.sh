@@ -48,7 +48,7 @@ s = p.read_text(encoding="utf-8")
 assert "<html " in s and "</head>" in s
 assert "data-barham-next" not in s
 s = s.replace("<html ", '<html data-barham-next="2027" ', 1)
-s = s.replace("</head>", '<link rel="stylesheet" href="/cloudflare-2027.css?v=1" integrity="sha384-F8u2GjyI4t90iN4tigd2+5GZWJ5vFfnCJq+OTrXjUoesHH4tKAyO/ZUed2cSvSgp" crossorigin="anonymous"></head>', 1)
+s = s.replace("</head>", '<link rel="stylesheet" href="/cloudflare-2027.css?v=2" integrity="sha384-Ga9U8lXiEX0HRw3G/krl/3LAwDJlXAl8AtPVQZXpm6sxpz/sZ+rNsE+ewlKD4M03" crossorigin="anonymous"></head>', 1)
 p.write_text(s, encoding="utf-8")
 PY_DESIGN
 done

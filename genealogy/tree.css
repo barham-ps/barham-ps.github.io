@@ -108,3 +108,67 @@
     .genealogy-page .tree-hero h1{background:none;-webkit-text-fill-color:currentColor;animation:none!important;transform:none!important}
   }
 }
+
+/* V11 — a focused genealogy workspace, with navigation and a clear explorer.
+   Names, counts, search behavior, graph geometry and print output are preserved. */
+@media screen{
+  :root[data-theme] .genealogy-page .tree-hero{
+    width:min(1160px,calc(100% - 32px));margin:24px auto 0;isolation:isolate;
+    border:1px solid #557b66;border-radius:18px;overflow:hidden;
+    background:radial-gradient(circle at 12% 20%,#3b785a55,transparent 50%),linear-gradient(130deg,#184e3c,#0a3026);
+    box-shadow:0 8px 24px #001b1420;
+  }
+  :root[data-theme] .genealogy-page .tree-hero .wrap{max-width:none;padding:clamp(23px,4vw,44px);grid-template-columns:minmax(0,1.5fr) minmax(130px,.5fr);gap:24px}
+  :root[data-theme] .genealogy-page .tree-hero h1{font-size:clamp(35px,4.7vw,54px);line-height:1.42;color:#fff6dd;background:none;-webkit-text-fill-color:currentColor;animation:none;transform:none;margin-block:10px}
+  :root[data-theme] .genealogy-page .tree-hero h1 em{color:#ebd092}
+  :root[data-theme] .genealogy-page .tree-hero .eyebrow{display:inline-flex;color:#ebd092;padding:4px 9px;border:1px solid #ebd09255;border-radius:6px;font-size:12px}
+  :root[data-theme] .genealogy-page .tree-hero p{color:#d3e6db;font-size:16px}
+  .genealogy-page .hero-emblem{padding:10px}
+  .genealogy-page .hero-emblem .emblem-ring{width:min(100%,174px);outline-offset:6px;box-shadow:none;border-color:#e8cb7990;background:#133e32}
+  .genealogy-page .hero-emblem .emblem-ring img{width:62px;height:62px}
+  .genealogy-page .hero-emblem .emblem-ring span{font-size:31px}
+  .genealogy-page .hero-emblem .emblem-ring small{font-size:12px}
+  .genealogy-page .genealogy{width:min(1160px,calc(100% - 32px));padding:14px 0 36px;max-width:none}
+  .tree-jump-nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .tree-jump-nav a{color:var(--fg);background:var(--surface);border:1px solid var(--royal-line);border-radius:8px;padding:9px 13px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:600}
+  .tree-jump-nav a:first-child{border-block-start:3px solid var(--gold)}
+  .tree-jump-nav a:hover{border-color:var(--gold)}
+  :root[data-theme] .genealogy-page :is(.stats>div,.tree-toolbar,.tree-panel,.visual-panel,.source-panel){background:var(--surface);border:1px solid var(--royal-line);border-radius:16px;box-shadow:0 5px 16px #001b1418;backdrop-filter:none;-webkit-backdrop-filter:none}
+  :root[data-theme] .genealogy-page .stats{gap:10px;margin-bottom:14px}
+  :root[data-theme] .genealogy-page .stats>div{border-block-start:3px solid var(--gold);padding:16px 10px}
+  :root[data-theme] .genealogy-page .stats strong{font-size:clamp(29px,4vw,42px)}
+  :root[data-theme] .genealogy-page .stats span{color:var(--fg2)}
+  :root[data-theme] .genealogy-page .tree-toolbar{padding:clamp(18px,3vw,28px)}
+  .genealogy-page .tree-toolbar h2{font-size:clamp(27px,3.7vw,36px)}
+  .genealogy-page .tree-toolbar .search-grid{padding:16px;background:var(--band);border:1px solid var(--royal-line);border-radius:12px;margin-top:18px}
+  .genealogy-page .tree-toolbar .search-grid :is(input,select){background:var(--surface);border-color:var(--control-edge);border-radius:8px}
+  .genealogy-page .tree-toolbar .tree-actions{margin-block:14px 0}
+  .genealogy-page .tree-toolbar .tree-actions .btn{box-shadow:none;font-size:14px}
+  .genealogy-page .tree-toolbar .result-bar{border-top:1px solid var(--royal-line);padding-top:13px;margin-top:14px}
+  :root[data-theme] .genealogy-page .explorer-switch{margin:16px 0 10px;background:var(--surface);border:1px solid var(--royal-line);padding:16px 20px;border-radius:14px}
+  :root[data-theme] .genealogy-page .explorer-switch h2{font-size:clamp(26px,3vw,33px)}
+  .genealogy-page .explorer-switch .view-tabs{background:var(--band);box-shadow:none}
+  .genealogy-page .view-tab[aria-pressed=true],.genealogy-page .view-tab[aria-selected=true]{border-color:var(--gold);box-shadow:none}
+  .genealogy-page .visual-head{padding-block-end:12px;border-block-end:1px solid var(--royal-line)}
+  .genealogy-page .visual-chart{background:var(--bg);border:1px solid var(--royal-line);border-radius:14px;padding:24px 14px}
+  .genealogy-page .ancestor-path{border-radius:10px}
+  .genealogy-page .visual-card:not(.is-focused){box-shadow:none}
+  .genealogy-page .visual-stat{background:var(--band)}
+  :root[data-theme] .genealogy-page .source-panel{border-inline-start:3px solid var(--gold)}
+  .genealogy-page :is(#tree-explorer,#tree-contribute,#source,#explore){scroll-margin-top:20px}
+  @media(max-width:680px){
+    :root[data-theme] .genealogy-page .tree-hero{width:calc(100% - 24px);margin-top:14px}
+    :root[data-theme] .genealogy-page .tree-hero .wrap{grid-template-columns:1fr;padding:20px 17px}
+    .genealogy-page .genealogy{width:calc(100% - 24px)}
+    .genealogy-page .hero-emblem{display:none}
+    :root[data-theme] .genealogy-page .tree-hero h1{font-size:36px}
+    .tree-jump-nav a{flex:1 1 120px;font-size:13px;padding:8px}
+    .genealogy-page .tree-toolbar .search-grid{padding:10px}
+    .genealogy-page .tree-toolbar .tree-actions .btn{font-size:13px}
+    :root[data-theme] .genealogy-page .explorer-switch{padding:13px}
+    .genealogy-page .visual-chart{padding:18px 8px}
+  }
+  @media(max-width:400px){.genealogy-page .tree-toolbar .search-grid{grid-template-columns:minmax(0,1fr)}.genealogy-page .view-tab{min-width:0;white-space:normal}}
+  @media(prefers-reduced-data:reduce),(prefers-reduced-transparency:reduce){:root[data-theme] .genealogy-page :is(.tree-hero,.stats>div,.tree-toolbar,.tree-panel,.visual-panel,.source-panel){box-shadow:none}}
+}
+@media print{.tree-jump-nav{display:none!important}}

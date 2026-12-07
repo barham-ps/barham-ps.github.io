@@ -276,3 +276,42 @@ h1{font-size:clamp(2.5rem,10vw,3.7rem)}
   :root[data-low-data=true] h1{background:none;-webkit-text-fill-color:currentColor;animation:none}
   @media(prefers-reduced-motion:reduce),(prefers-reduced-data:reduce),(forced-colors:active),(prefers-contrast:more){h1{background:none;-webkit-text-fill-color:currentColor;animation:none!important;transform:none!important}}
 }
+
+/* V16 — dignified memorial layout. Keep the established navy identity,
+   make the regional selector and search one coherent tool area. */
+@media screen{
+  :root{--mem-interior-panel:#162438;--mem-interior-field:#0f1b2c;--mem-interior-line:#4c586a;--mem-interior-accent:#ead090;--mem-interior-shadow:0 6px 22px #040b1728}
+  :root[data-theme=light]{--mem-interior-panel:#fffdf8;--mem-interior-field:#edf1f0;--mem-interior-line:#c5ceca;--mem-interior-accent:#8a641c;--mem-interior-shadow:0 5px 18px #22374712}
+  :root[data-theme] .mem-top{background:var(--mem-interior-panel);border-block-end:1px solid var(--mem-interior-line);box-shadow:none}
+  .mem-wrap,.top-inner,.hero-frame{max-width:1160px}
+  .mem-hero{padding:clamp(18px,3vw,30px) 16px 14px}
+  :root[data-theme] .hero-frame{position:relative;overflow:hidden;isolation:isolate;border:1px solid #6b7d89;border-radius:18px;background:radial-gradient(ellipse at 14% 15%,#46627555,transparent 52%),linear-gradient(130deg,#20374c,#101d2e);box-shadow:var(--mem-interior-shadow);padding:clamp(24px,4vw,44px)}
+  .hero-frame::after{content:"";position:absolute;z-index:-1;pointer-events:none;inset-inline-end:-95px;inset-block-start:-135px;width:250px;height:250px;border:1px solid #e8cb7938;outline:1px solid #e8cb7922;outline-offset:18px;transform:rotate(45deg)}
+  .mem-crumbs{display:flex;gap:9px;align-items:center;justify-content:flex-start;font-size:13px;color:#d5e0e9;margin-bottom:10px;text-align:start}
+  .mem-crumbs a{color:#ead090;display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+  :root[data-theme] .hero-frame h1{font-size:clamp(39px,5vw,59px);line-height:1.35;color:#fff6e0;background:none;-webkit-text-fill-color:currentColor;animation:none;transform:none;margin:10px 0}
+  :root[data-theme] .hero-frame :is(.mem-kicker,.hero-mark){color:#ead090}
+  :root[data-theme] .hero-frame .hero-sub{color:#dce6ee}
+  :root[data-theme] .hero-frame .verse{background:#ffffff09;border:1px solid #b8c3ca45;border-radius:13px;margin:18px auto 0;padding:14px 20px;max-width:700px}
+  :root[data-theme] .hero-frame .verse p{color:#f4dfa8}
+  :root[data-theme] .hero-frame .verse span{color:#dce6ee}
+  .mem-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;background:var(--mem-interior-panel);border:1px solid var(--mem-interior-line);border-radius:16px;padding:17px;margin-block:10px 20px;box-shadow:var(--mem-interior-shadow)}
+  .mem-control-label,.mem-tools .mem-search label{display:block;color:var(--gold);font-size:14px;font-weight:700;line-height:1.6;margin-bottom:8px}
+  :root[data-theme] .mem-tools .region-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;background:none;border:0;padding:0;margin:0;box-shadow:none}
+  :root[data-theme] .mem-tools .region-nav a{background:var(--mem-interior-field);border:1px solid var(--mem-interior-line);border-radius:9px;color:var(--ivory);box-shadow:none;min-height:49px;font-size:14px;padding:9px 12px}
+  :root[data-theme] .mem-tools .region-nav a[aria-current=true]{border:2px solid var(--gold);box-shadow:none;color:var(--ivory)}
+  .mem-tools .mem-search{margin:0;gap:0}
+  :root[data-theme] .mem-tools .mem-search input{background:var(--mem-interior-field);border:1px solid var(--mem-interior-line);border-radius:9px;min-height:49px}
+  .mem-tools .mem-search p:not(:empty){margin-top:7px}
+  :root[data-theme] .mem-section .section-heading{padding:13px 16px;margin-bottom:13px;border:1px solid var(--mem-interior-line);border-inline-start:3px solid var(--gold);background:var(--mem-interior-panel);border-radius:12px}
+  :root[data-theme] .mem-section .section-heading h2{font-size:clamp(26px,3.7vw,36px);margin:0}
+  :root[data-theme] .mem-section .honor-list{background:none;border:0;box-shadow:none;display:grid;gap:11px}
+  :root[data-theme] .mem-section .honor-record,:root[data-theme] .mem-section .honor-record:last-child{background:var(--mem-interior-panel);border:1px solid var(--mem-interior-line);border-radius:13px;padding:clamp(15px,2.5vw,22px);box-shadow:none}
+  :root[data-theme] .mem-section .honor-record.featured{border-inline-start:3px solid var(--gold)}
+  :root[data-theme] .mem-section .mem-note{background:var(--mem-interior-panel);border:1px solid var(--mem-interior-line);border-inline-start:3px solid var(--gold);box-shadow:none}
+  .mem-wrap .provenance{margin-top:17px;padding:15px 17px;background:var(--mem-interior-field);border:1px solid var(--mem-interior-line);border-radius:12px}
+  @media(max-width:700px){.mem-tools{grid-template-columns:minmax(0,1fr);gap:14px}.mem-hero{padding-inline:12px}:root[data-theme] .hero-frame{padding:20px 17px}.mem-crumbs{margin-bottom:6px}:root[data-theme] .hero-frame h1{font-size:36px}.mem-tools .region-nav a{font-size:13px!important}}
+  @media(prefers-reduced-data:reduce),(prefers-reduced-transparency:reduce){.mem-tools,:root[data-theme] .hero-frame{box-shadow:none}}
+  @media(forced-colors:active){.hero-frame::after{display:none}}
+}
+@media print{.mem-tools,.mem-crumbs{display:none!important}}

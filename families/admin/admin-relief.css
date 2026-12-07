@@ -117,3 +117,59 @@ body.demo{background:radial-gradient(ellipse at 12% 0%,#d4e5ea 0,transparent 50%
 .admin-export-pin button{padding:.75rem;border-radius:9px;border:1px solid #18382e;background:#18382e;color:#fff;font-weight:700;cursor:pointer}
 .admin-export-pin button[type=button]{background:#fff;color:#18382e}
 .admin-export-pin :focus-visible{outline:3px solid #b89a57;outline-offset:3px}
+
+/* V28 — human-services administrative workspace. Navigation remains inside
+   the authenticated and MFA-authorized container; official print exports are
+   unaffected by screen-only design rules. */
+@media screen {
+  body.demo.relief-admin{background:#edf1f2;--admin-edge:#c9d8de;--admin-accent:#e9d092;--admin-panel:#fff;--admin-soft:#f0f5f6;--admin-title:#193e4a}
+  .relief-admin .demo-shell{width:min(1420px,calc(100% - 32px))}
+  .relief-admin .demo-top{background:#fff;border-bottom:1px solid var(--admin-edge);box-shadow:none;backdrop-filter:none}
+  .relief-admin .royal-heading{
+    position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(135deg,#214b5b,#143544);
+    padding:clamp(22px,4vw,38px);margin:12px 0 18px;border:1px solid #658798;border-radius:18px;box-shadow:0 7px 18px #14354418;
+  }
+  .relief-admin .royal-heading::after{content:"";width:240px;height:240px;position:absolute;z-index:-1;inset-inline-end:-80px;inset-block-start:-125px;border:1px solid #e9ce8950;outline:1px solid #e9ce892c;outline-offset:19px;transform:rotate(45deg);pointer-events:none}
+  .relief-admin .royal-heading small{display:inline-flex;border:1px solid #c9bb8360;padding:4px 10px;border-radius:6px;color:#f4deaa;font-size:12px}
+  .relief-admin .royal-heading h1{font:700 clamp(32px,4.5vw,50px)/1.4 var(--display);margin:12px 0 5px;color:#fff7e5}
+  .relief-admin .royal-heading p{color:#dcebf1;font-size:15px}
+  .relief-admin #gate{border:1px solid #a4bfc9;border-inline-start:4px solid #366a7b;border-radius:12px;background:#fff;padding:18px;color:#244654}
+  .relief-admin #admin-content{min-width:0}
+  .relief-admin .relief-admin-nav{display:flex;flex-wrap:wrap;gap:8px;padding:12px;margin:14px 0;background:#fff;border:1px solid var(--admin-edge);border-radius:13px}
+  .relief-admin .relief-admin-nav a{flex:1 1 110px;display:flex;align-items:center;justify-content:center;text-align:center;min-height:45px;padding:8px;border:1px solid #c0d1d6;border-radius:8px;background:var(--admin-soft);color:var(--admin-title);font-weight:700;font-size:14px;text-decoration:none}
+  .relief-admin .relief-admin-nav a:hover{border-color:#366a7b;background:#e0eef0}
+  .relief-admin #admin-content>section[id]{scroll-margin-top:20px}
+  .relief-admin .demo-stats.registry-stats{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-block:16px}
+  .relief-admin .demo-stat{min-width:0;display:flex;flex-direction:column;gap:7px;padding:16px 12px;background:#fff;border:1px solid var(--admin-edge);border-block-start:3px solid #477d88;border-radius:12px;box-shadow:0 4px 12px #1435440a;backdrop-filter:none}
+  .relief-admin .demo-stat span{min-height:0;color:#405b69;font-size:13px;line-height:1.6}
+  .relief-admin .demo-stat strong{font-size:clamp(25px,3.3vw,36px);line-height:1.4;color:#1b4654}
+  .relief-admin .demo-card:not(.royal-report){padding:clamp(18px,3vw,28px);margin-top:16px;background:#fff;border:1px solid var(--admin-edge);border-radius:16px;box-shadow:0 5px 18px #1435440b;backdrop-filter:none}
+  .relief-admin .demo-card:not(.royal-report)>h2,.relief-admin .demo-card:not(.royal-report)>.demo-row>h2{font-size:clamp(24px,3.4vw,31px);line-height:1.5;color:var(--admin-title)}
+  .relief-admin .demo-card:not(.royal-report)>h2{border-block-end:1px solid var(--admin-edge);padding-bottom:12px;margin-bottom:14px}
+  .relief-admin #service-settings .demo-switch{background:var(--admin-soft);border:1px solid var(--admin-edge);border-radius:10px;padding:13px 14px;margin-block:9px}
+  .relief-admin .registry-tools{gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr))}
+  .relief-admin .demo-card :is(input:not([type=checkbox]):not([type=file]),select,textarea){background:#f8fafb;border-color:#93aab5;border-radius:9px;min-height:46px;font-size:16px}
+  .relief-admin .demo-card button:not(.danger){transform:none;box-shadow:none;border-radius:9px}
+  .relief-admin .demo-card button:disabled{opacity:.55}
+  .relief-admin .demo-row{gap:10px}
+  .relief-admin .detail-scroll{border:1px solid #d5d7cc;border-radius:10px;scrollbar-gutter:stable}
+  .relief-admin .detail-scroll th{position:sticky;top:0;z-index:1}
+  .relief-admin .mail-center{padding:clamp(14px,2.5vw,22px);background:#f5f8f9;border:1px solid var(--admin-edge);border-radius:12px;margin-block-start:20px}
+  .relief-admin .mail-center h3{font-size:23px;color:var(--admin-title);margin:0 0 12px}
+  .relief-admin :is(.notice,.report-note){overflow-wrap:anywhere}
+  @media(max-width:1000px){.relief-admin .demo-stats.registry-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:600px){
+    .relief-admin .demo-shell{width:calc(100% - 24px)}
+    .relief-admin .demo-stats.registry-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+    .relief-admin .demo-stat{padding:13px 10px}
+    .relief-admin .demo-stat span{font-size:12px}
+    .relief-admin .royal-heading{padding:20px 16px}
+    .relief-admin .royal-heading h1{font-size:32px}
+    .relief-admin .demo-card:not(.royal-report){padding:16px 13px}
+    .relief-admin .relief-admin-nav{gap:6px;padding:9px}
+    .relief-admin .relief-admin-nav a{flex:1 1 105px;font-size:13px}
+    .relief-admin .demo-row>button{flex:1 1 140px;white-space:normal;overflow-wrap:anywhere}
+  }
+  @media(prefers-reduced-transparency:reduce),(prefers-reduced-motion:reduce){.relief-admin .demo-card,.relief-admin .demo-stat{box-shadow:none}.relief-admin button{transition:none}}
+  @media(forced-colors:active){.relief-admin .royal-heading::after{display:none}}
+}
