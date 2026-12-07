@@ -258,11 +258,18 @@
       const digest = await cryptoApi.subtle.digest('SHA-1', new TextEncoder().encode(password));
       const hash = Array.from(new Uint8Array(digest), x => x.toString(16).padStart(2,'0')).join('').toUpperCase();
       const response = await fetcher('https://api.pwnedpasswords.com/range/' + hash.slice(0,5), {
-        headers: {'Add-Padding':'true'}, credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer', signal:controller.signal
+        headers: {'Add-Padding':'true'}, credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer', redirect:'error', signal:controller.signal
       });
-      if (!response.ok) return 'unavailable';
-      const lines = (await response.text()).trim().split(/\r?\n/);
-      if (!lines.length || !lines.every(x => /^[A-F0-9]{35}:\d+$/i.test(x))) return 'unavailable';
+      if (!response.ok || !response.body || Number(response.headers.get('Content-Length')) > 262144) return 'unavailable';
+      const reader=response.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});
+      let raw='',size=0;
+      for (;;) {
+        const {value,done}=await reader.read();if(done)break;
+        size+=value.byteLength;if(size>262144){await reader.cancel();return 'unavailable';}
+        raw+=decoder.decode(value,{stream:true});
+      }
+      const lines = (raw+decoder.decode()).trim().split(/\r?\n/);
+      if (!lines.length || !lines.every(x => /^[A-F0-9]{35}:[0-9]{1,12}$/i.test(x))) return 'unavailable';
       return lines.some(x => x.slice(0,35).toUpperCase() === hash.slice(5) && Number(x.slice(36)) > 0) ? 'leaked' : 'not-found';
     } catch (_) { return 'unavailable'; }
     finally { clearTimeout(timer); }

@@ -9,7 +9,7 @@ trap 'rm -rf -- "$work"' EXIT
 failed=0
 probe() {
   local host=$1
-  if timeout 25 openssl s_client -connect "$host:443" -servername "$host" -verify_hostname "$host" -verify_return_error -tls1_3 -groups X25519MLKEM768 -brief </dev/null >"$work/out" 2>&1 && grep -qi X25519MLKEM768 "$work/out" && grep -qi 'Verification: OK' "$work/out"; then
+  if timeout 25 openssl s_client -connect "$host:443" -servername "$host" -verify_hostname "$host" -verify_return_error -tls1_3 -groups X25519MLKEM768 -brief </dev/null >"$work/out" 2>&1 && grep -Eqi '^Negotiated TLS1\.3 group: X25519MLKEM768[[:space:]]*$|^Peer temporary key: X25519MLKEM768([[:space:],]|$)|^Server Temp Key: X25519MLKEM768([[:space:],]|$)' "$work/out" && grep -Eqi '^Verification: OK[[:space:]]*$' "$work/out"; then
     printf '%s\n' "$host: TLS 1.3 X25519MLKEM768 certificate-verified handshake"
     return 0
   fi

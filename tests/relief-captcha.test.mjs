@@ -85,3 +85,60 @@ test('breach range response is bounded, validates format, ignores padded zero-co
   assert.equal((await h(req())).status,503);assert.equal(calls,2);
  }
 });
+
+// Recovery attack regression: no real accounts, tokens or passwords are used.
+const recovery={recovery:true,p_id:fixture.p_id,p_token:'a'.repeat(48),p_password:fixture.p_password};
+const recoveryHandler=({preflight=true,leak=false,fail=false,reset={ok:true}}={})=>{
+ const calls=[],hash=createHash('sha1').update(recovery.p_password).digest('hex').toUpperCase();
+ return {calls,handle:createHandler({...config,fetcher:async(url,opts)=>{
+  calls.push([url,opts]);
+  if(url.endsWith('/family_identity_recovery_preflight'))return Response.json(preflight);
+  if(url.startsWith('https://api.pwnedpasswords.com/'))return fail?new Response('',{status:503}):new Response(hash.slice(5)+':'+(leak?'8':'0'));
+  if(url.endsWith('/family_identity_reset_password'))return Response.json(reset);
+  throw Error('unexpected call');
+ }})};
+};
+test('recovery rejects extra fields, invalid token and weak passwords without backend calls',async()=>{
+ const x=recoveryHandler();
+ for(const body of [{...recovery,p_token:'bad'}, {...recovery,p_password:'short'}, {...recovery,p_id:'000000000'}, {...recovery,extra:1}]){
+  assert.equal((await x.handle(req(body))).status,400);
+ }
+ assert.equal(x.calls.length,0);
+});
+test('recovery invalid token never reaches HIBP, reset or CAPTCHA',async()=>{
+ for(const preflight of [false,{ok:true},null]){
+  const x=recoveryHandler({preflight});
+  const r=await x.handle(req(recovery));assert.equal(r.status,403);assert.deepEqual(await r.json(),{ok:false});
+  assert.equal(x.calls.length,1);assert.equal(new URL(x.calls[0][0]).pathname,'/rest/v1/rpc/family_identity_recovery_preflight');
+  assert.deepEqual(JSON.parse(x.calls[0][1].body),{p_id:recovery.p_id,p_token:recovery.p_token});
+ }
+});
+test('recovery leak rejection and provider failure do not consume reset token',async()=>{
+ for(const [opts,status,body] of [[{leak:true},422,{ok:false,reason:'password_exposed'}],[{fail:true},503,{ok:false}]]){
+  const x=recoveryHandler(opts),r=await x.handle(req(recovery));
+  assert.equal(r.status,status);assert.deepEqual(await r.json(),body);assert.equal(x.calls.length,2);
+  const h=x.calls[1];assert.match(h[0],/^https:\/\/api\.pwnedpasswords\.com\/range\/[A-F0-9]{5}$/);
+  assert.equal(h[1].body,undefined);assert.equal(h[1].headers['Add-Padding'],'true');
+  assert.ok(!JSON.stringify(h).includes(recovery.p_token));assert.ok(!JSON.stringify(h).includes(recovery.p_password));
+ }
+});
+test('recovery only resets through service role after token and exposure checks; atomic rejection preserved',async()=>{
+ for(const out of [{ok:true},{ok:false}]){
+  const x=recoveryHandler({reset:out}),r=await x.handle(req(recovery));
+  assert.equal(r.status,out.ok?200:422);assert.deepEqual(await r.json(),out);assert.equal(x.calls.length,3);
+  const [url,opts]=x.calls[2];assert.equal(new URL(url).pathname,'/rest/v1/rpc/family_identity_reset_password');assert.equal(opts.redirect,'error');
+  assert.equal(opts.headers.Authorization,'Bearer '+config.serviceKey);
+  assert.deepEqual(JSON.parse(opts.body),{p_id:recovery.p_id,p_token:recovery.p_token,p_password:recovery.p_password});
+ }
+});
+test('recovery browser never invokes legacy RPC and database migrations mount least privilege gate',()=>{
+ const js=readFileSync('families/registry-identity.js','utf8');
+ assert.match(js,/function recoverFamily\(fields\)/);
+ assert.match(js,/JSON\.stringify\(\{recovery:true,\.\.\.fields\}\)/);
+ assert.doesNotMatch(js,/rpc\('family_identity_reset_password'/);
+ const gate=readFileSync('database/v118_relief_recovery_gateway.sql','utf8'),acl=readFileSync('database/v118_relief_recovery_acl.sql','utf8');
+ assert.match(gate,/ENABLE ROW LEVEL SECURITY/);
+ assert.match(gate,/n>8/);assert.match(gate,/recovery-rate/);assert.match(gate,/extensions\.digest\(p_token,'sha256'\)/);
+ assert.match(gate,/expires_at>clock_timestamp\(\)/);
+ assert.match(acl,/REVOKE EXECUTE ON FUNCTION public\.family_identity_reset_password\(text,text,text\) FROM PUBLIC,anon,authenticated/);
+});
