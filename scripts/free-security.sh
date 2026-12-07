@@ -36,6 +36,12 @@ assert isinstance(rows, list)
 with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
     print(f"Zizmor: {len(rows)} findings; review required if nonzero.", file=f)
 print(f"Zizmor: {len(rows)} findings (advisory)")
+from collections import Counter
+import re
+categories=Counter(str(row.get("ident", row.get("rule", "unknown"))) for row in rows)
+for kind, count in sorted(categories.items()):
+    if re.fullmatch(r"[a-zA-Z0-9_-]{1,100}",kind):
+        print(f"Zizmor category: {kind}: {count}")
 PY
   archive https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 actionlint
   actionlint -version
@@ -51,6 +57,13 @@ assert int(sys.argv[2]) == 0 or rows, "Actionlint failed without diagnostics"
 with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
     print(f"Actionlint: {len(rows)} findings; review required if nonzero.", file=f)
 print(f"Actionlint: {len(rows)} findings (advisory)")
+import re
+for row in rows:
+    path=str(row.get("filepath",""))
+    kind=str(row.get("kind",""))
+    line=row.get("line")
+    if re.fullmatch(r"\.github/workflows/[a-zA-Z0-9_.-]+\.ya?ml",path) and re.fullmatch(r"[a-zA-Z0-9_-]{1,80}",kind) and isinstance(line,int):
+        print(f"Actionlint category: {path}:{line}: {kind}")
 PY
   ;;
 dependencies)
@@ -170,6 +183,9 @@ YARA
   report "YARA: positive and negative synthetic controls passed; public build checked for the test signature. This is not a full malware ruleset."
   ;;
 nikto)
+  sudo apt-get update -qq
+  sudo apt-get install -y --no-install-recommends libxml-writer-perl libnet-ssleay-perl libio-socket-ssl-perl
+  perl -MXML::Writer -e 1
   git init -q "$work/nikto"
   git -C "$work/nikto" fetch --depth=1 https://github.com/sullo/nikto.git d201dac320fc5187eac75e723dd07a716196ec5a
   git -C "$work/nikto" checkout --detach FETCH_HEAD
@@ -183,7 +199,17 @@ nikto)
     sleep 1
   done
   curl -fsS http://127.0.0.1:18765/ -o /dev/null
-  (cd "$work/nikto/program"; perl nikto.pl -h http://127.0.0.1:18765 -nointeractive -maxtime 90s -output "$work/nikto.json" -Format json > "$work/nikto.log" 2>&1)
+  if ! (cd "$work/nikto/program"; perl nikto.pl -h http://127.0.0.1:18765 -nointeractive -maxtime 90s -output "$work/nikto.json" -Format json > "$work/nikto.log" 2>&1); then
+    # Only classify known diagnostics, never output scanner report content.
+    if grep -q 'Required module not found' "$work/nikto.log"; then
+      echo 'Nikto required module missing' >&2
+    elif grep -q 'Could not find a valid nikto config' "$work/nikto.log"; then
+      echo 'Nikto configuration missing' >&2
+    else
+      echo 'Nikto scanner execution failed (unpublished log)' >&2
+    fi
+    exit 1
+  fi
   python3 - "$work/nikto.json" <<'PY'
 import json, os, sys
 s=json.load(open(sys.argv[1]))
