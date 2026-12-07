@@ -1,0 +1,33 @@
+name: Independent security signal review
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Exact 40-character commit SHA to review
+        required: true
+        type: string
+  schedule:
+    - cron: '19 5 * * *'
+permissions:
+  contents: read
+  checks: read
+jobs:
+  signal-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Correlate provider-authenticated security check results
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          umask 077
+          commit="${REQUESTED_COMMIT:-$GITHUB_SHA}"
+          [[ "$commit" =~ ^[a-f0-9]{40}$ ]]
+          checks="$RUNNER_TEMP/check-signals.json"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/commits/$commit/check-runs?per_page=100&filter=all" | jq '{total_count: .[0].total_count, check_runs: [.[].check_runs[]]}' > "$checks"
+          python3 scripts/security_signal_matrix.py "$commit" "$checks" --require-pass

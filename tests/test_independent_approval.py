@@ -1,0 +1,48 @@
+import hashlib,json,sys,tempfile,unittest
+from datetime import datetime,timedelta,timezone
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent.parent/"scripts"))
+from independent_approval import verify,run,public_fingerprint,ROLES
+from recovery_inventory import verify_recovery
+
+class IndependentApproval(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.root=Path(self.tmp.name);self.trust=self.root/"trust";self.bundle=self.root/"bundle"
+        self.trust.mkdir();self.bundle.mkdir();pins={}
+        for role in ROLES:
+            key=self.root/(role+".key");run("genpkey","-algorithm","Ed25519","-out",key)
+            pub=self.trust/(role+".pem");run("pkey","-in",key,"-pubout","-out",pub)
+            pins[role]=public_fingerprint(pub)
+        (self.trust/"trust.json").write_text(json.dumps(pins))
+        self.commit="a"*40;self.digest="b"*64
+    def sign(self,purpose="release",digest=None,expired=False):
+        now=datetime.now(timezone.utc)
+        issued=now-timedelta(hours=2);expires=now+timedelta(hours=-1 if expired else 1)
+        payload=dict(schema=1,purpose=purpose,commit=self.commit,digest=digest or self.digest,decision="approve",issued_at=issued.strftime("%Y-%m-%dT%H:%M:%SZ"),expires_at=expires.strftime("%Y-%m-%dT%H:%M:%SZ"))
+        f=self.bundle/"approval.json";f.write_text(json.dumps(payload,sort_keys=True,separators=(",",":")))
+        for role in ROLES:run("pkeyutl","-sign","-inkey",self.root/(role+".key"),"-rawin","-in",f,"-out",self.bundle/(role+".sig"))
+    def test_two_distinct_signatures(self):
+        self.sign();self.assertTrue(verify(self.bundle,self.trust,self.commit,self.digest,"release"))
+    def test_wrong_digest_and_wrong_purpose(self):
+        self.sign()
+        for digest,purpose in [("c"*64,"release"),(self.digest,"recovery")]:
+            with self.assertRaises(ValueError):verify(self.bundle,self.trust,self.commit,digest,purpose)
+    def test_repeated_key_rejected(self):
+        self.sign();p=self.trust/"trust.json";v=json.loads(p.read_text());v[ROLES[1]]=v[ROLES[0]];p.write_text(json.dumps(v))
+        with self.assertRaises(ValueError):verify(self.bundle,self.trust,self.commit,self.digest,"release")
+    def test_missing_or_expired(self):
+        self.sign(expired=True)
+        with self.assertRaises(ValueError):verify(self.bundle,self.trust,self.commit,self.digest,"release")
+        self.sign();(self.bundle/(ROLES[1]+".sig")).unlink()
+        with self.assertRaises(ValueError):verify(self.bundle,self.trust,self.commit,self.digest,"release")
+    def test_signed_recovery_inventory(self):
+        d=self.root/"recovery";d.mkdir();files=[]
+        for kind in ["database","storage"]:
+            data=("synthetic "+kind).encode();name=kind+".gpg";(d/name).write_bytes(data)
+            files.append(dict(name=name,kind=kind,sha256=hashlib.sha256(data).hexdigest(),bytes=len(data)))
+        raw=json.dumps(dict(schema=1,files=files)).encode();(d/"inventory.json").write_bytes(raw)
+        self.sign("recovery",hashlib.sha256(raw).hexdigest())
+        self.assertEqual(verify_recovery(d,self.commit,self.trust,self.bundle),2)
+        (d/"storage.gpg").write_bytes(b"altered")
+        with self.assertRaises(ValueError):verify_recovery(d,self.commit,self.trust,self.bundle)
