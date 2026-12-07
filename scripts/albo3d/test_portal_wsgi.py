@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from albo3d import call_wsgi
-from portal_wsgi import make_portal, ALLOWED, routes
+from portal_wsgi import make_portal, ALLOWED, routes, header_rules
 
 HEADERS = Path(__file__).resolve().parents[2] / "_headers"
 
@@ -27,6 +27,15 @@ class TestPortal(unittest.TestCase):
             self.assertEqual((status, data), (200, b"public fixture"))
             self.assertIn("content-security-policy", headers)
         self.assertEqual(call_wsgi(self.app, path="/families/")[1]["cache-control"], "no-store")
+
+    def test_cloudflare_header_removal(self):
+        policy = self.root / "_headers"
+        policy.write_text("/*\n  Content-Security-Policy: default-src 'self'\n  Access-Control-Allow-Origin: *\n/families/*\n  ! Access-Control-Allow-Origin\n")
+        rules = header_rules(policy)
+        self.assertIsNone(rules[-1][1]["access-control-allow-origin"])
+        app = make_portal(self.root, self.state, ("site.test",), b"x"*32)
+        self.assertEqual(call_wsgi(app, path="/")[1]["access-control-allow-origin"], "*")
+        self.assertNotIn("access-control-allow-origin", call_wsgi(app, path="/families/")[1])
 
     def test_private_files_and_unknown_routes_denied(self):
         for i, path in enumerate(("/_headers", "/scripts/albo3d.py", "/database/example.sql", "/unknown")):

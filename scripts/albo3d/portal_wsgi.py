@@ -44,6 +44,12 @@ def header_rules(path):
         if raw.startswith("/"):
             rules.append((raw, {}))
             continue
+        if raw.strip().startswith("! "):
+            key = raw.strip()[2:].strip()
+            if not rules or not re.fullmatch(r"[A-Za-z0-9-]+", key):
+                raise ValueError("Invalid release header removal")
+            rules[-1][1][key.lower()] = None
+            continue
         key, sep, value = raw.strip().partition(":")
         if not rules or not sep or not value.strip() or not re.fullmatch(r"[A-Za-z0-9-]+", key):
             raise ValueError("Invalid release header policy")
@@ -94,7 +100,11 @@ def make_portal(root: Path, state: Path, hosts: tuple[str, ...], secret: bytes,
         headers = {}
         for pattern, row in rules:
             if fnmatchcase(path, pattern):
-                headers.update(row)
+                for key, value in row.items():
+                    if value is None:
+                        headers.pop(key, None)
+                    else:
+                        headers[key] = value
         if status != 200:
             headers["cache-control"] = ("Cache-Control", "no-store")
         headers["content-type"] = ("Content-Type", TYPES.get(target.suffix, mimetypes.guess_type(name)[0] or "application/octet-stream"))

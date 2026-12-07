@@ -619,7 +619,7 @@
     const report=[['إجمالي العضويات',members.length],...Object.entries(statusLabels).map(([key,label])=>[label,members.filter(m=>m.status===key).length])];
     const table=make('table',adminReports);const header=make('tr',table);make('th',header,'المؤشر');make('th',header,'العدد');
     for(const [label,n] of report){const row=make('tr',table);make('td',row,label);make('td',row,new Intl.NumberFormat('ar-EG').format(n));}
-    action(adminReports,'تصدير تقرير CSV (Excel)',()=>{const csv='\ufeffالمؤشر,العدد\r\n'+report.map(([label,n])=>label+','+n).join('\r\n')+'\r\n\r\nتاريخ ووقت الإصدار,"'+formatPortalTime(new Date()).replace(/"/g,'""')+'"\r\nالجهة المصدرة,إدارة آل برهم';saveDownload(new Blob([csv],{type:'text/csv;charset=utf-8'}),'albarham-membership-report.csv',adminReports);});
+    action(adminReports,'تصدير تقرير CSV (Excel)',async()=>{const csv='\ufeffالمؤشر,العدد\r\n'+report.map(([label,n])=>label+','+n).join('\r\n')+'\r\n\r\nتاريخ ووقت الإصدار,"'+formatPortalTime(new Date()).replace(/"/g,'""')+'"\r\nالجهة المصدرة,إدارة آل برهم';try{await saveDownload(new Blob([csv],{type:'text/csv;charset=utf-8'}),'albarham-membership-report.csv',adminReports);}catch(e){alert('تعذر تأكيد التصدير.');}});
   }
   // Private roster: use the existing MFA-protected administrative RPC, never public tables.
   async function readMemberDirectory(){
@@ -692,6 +692,7 @@
         if(!confirm('يتضمن التقرير بيانات اتصال خاصة. احفظه في مكان آمن ولا تشاركه خارج الإدارة. هل تريد المتابعة؟'))return;
         this.disabled=true;
         try{
+          if(await confirmExportPin('portal_print',true,()=>epoch===directoryEpoch&&activeAdminPanel==='directory'&&location.hash==='#admin')!=='admin')return;
           // Recheck live admin authorization and refresh data immediately before exporting.
           const fresh=await readMemberDirectory();
           if(epoch!==directoryEpoch||activeAdminPanel!=='directory'||location.hash!=='#admin')return;
@@ -839,12 +840,24 @@
     downloadLinks.clear();
   }
   window.addEventListener('hashchange',clearDownloads);
-  function saveDownload(blob,name,parent){
+  async function confirmExportPin(scope,required=false,extra=()=>true){
+    const actor=recoveredSession?.user.id,route=location.hash;
+    if(!actor)return null;
+    return window.AdminExportPin.confirm(client(),scope,()=>recoveredSession?.user.id===actor&&location.hash===route&&!document.hidden&&extra(),required);
+  }
+  async function saveDownload(blob,name,parent,authorized=null){
+    if(authorized===null)authorized=await confirmExportPin('portal_download',location.hash==='#admin',()=>parent.isConnected);
+    if(!authorized||document.hidden)return;
     if(!(blob instanceof Blob)||!blob.size||!parent.isConnected)throw Error('File unavailable');
     const url=URL.createObjectURL(blob),link=document.createElement('a');
     link.href=url;link.download=String(name).replace(/[\u0000-\u001f\u007f<>:"/\\|?*\u202a-\u202e\u2066-\u2069]/g,'-').trim()||'albarham-file';
     link.className='btn btn-ghost sm';link.textContent='إعادة محاولة التنزيل';link.rel='noopener';
     parent.appendChild(link);
+    // Administrators must explicitly request a fresh PIN for every download, including retries.
+    if(authorized==='admin'){
+      try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+      return;
+    }
     const timer=setTimeout(()=>{link.remove();URL.revokeObjectURL(url);downloadLinks.delete(url);},120000);
     downloadLinks.set(url,{link,timer});try{link.click();}catch(e){/* retry link remains available */}
   }
@@ -992,7 +1005,7 @@
   certBody.className = 'cert-prev';
   var certControls = make('div', cert);
   certControls.className = 'row';
-  var printButton = action(certControls, 'طباعة / حفظ PDF', () => {const stamp=certBody.querySelector('.certificate-copy-time');if(stamp)stamp.textContent='تاريخ ووقت إعداد النسخة: '+formatPortalTime(new Date());window.print();});
+  var printButton = action(certControls, 'طباعة / حفظ PDF', async () => {try{if(!await confirmExportPin('portal_print',false,()=>location.hash==='#certificate'))return;}catch{alert('تعذر تأكيد الطباعة.');return;}const stamp=certBody.querySelector('.certificate-copy-time');if(stamp)stamp.textContent='تاريخ ووقت إعداد النسخة: '+formatPortalTime(new Date());window.print();});
   var downloadCertificate=action(certControls,'تنزيل الشهادة PDF',async()=>{
     const box=certBody.querySelector('.membership-document');
     if(!box||location.hash!=='#certificate'||!recoveredSession)return;
@@ -1006,7 +1019,7 @@
       if(!box.isConnected||location.hash!=='#certificate'||recoveredSession?.user.id!==sessionId)return;
       box.querySelector('.certificate-copy-time').textContent='تاريخ ووقت إعداد النسخة: '+formatPortalTime(new Date());
       const number=box.querySelector('.md-fields strong').textContent;
-      saveDownload(certificatePdf(box),'albarham-certificate-'+number+'.pdf',certControls);
+      await saveDownload(certificatePdf(box),'albarham-certificate-'+number+'.pdf',certControls);
     }catch(e){alert('تعذر إنشاء ملف PDF أو تحميل عناصر الشهادة. أعد المحاولة أو استخدم الطباعة.');}finally{downloadCertificate.disabled=false;}
   });
   printButton.textContent='طباعة الشهادة';
@@ -1460,9 +1473,10 @@
     const download=action(parent,'تنزيل المرفق',async function(){
       this.disabled=true;
       try{
+        const actor=recoveredSession?.user.id;const authorization=await confirmExportPin('portal_attachment',location.hash==='#member-services-admin',()=>parent.isConnected);if(!authorization)return;
         const file=await downloadPrivateAttachment(requestFilesBucket,uid+'/'+row.id);
-        if(!parent.isConnected||!recoveredSession||!['#member-hub','#member-services-admin'].includes(location.hash))return;
-        saveDownload(file,'albarham-request-'+row.id+fileExtension(file),parent);
+        if(!parent.isConnected||recoveredSession?.user.id!==actor||!['#member-hub','#member-services-admin'].includes(location.hash))return;
+        await saveDownload(file,'albarham-request-'+row.id+fileExtension(file),parent,authorization);
       }catch(e){alert('المرفق غير متاح أو لم يكتمل رفعه. تحقق من صلاحية الوصول.');}
       finally{refreshState();}
     });
@@ -1537,7 +1551,7 @@
             });
           }
           if (cq.length && window.QRCode) {
-            action(card, 'حفظ البطاقة كصورة', () => {
+            action(card, 'حفظ البطاقة كصورة', async () => {
               var canvas = document.createElement('canvas');
               canvas.width = 1200;
               canvas.height = 720;
@@ -1566,7 +1580,7 @@
               ctx.font = '30px Arial';
               ctx.fillText('إدارة آل برهم — بطاقة عضوية رقمية',600,632,1090);
               ctx.font='23px Arial';ctx.fillText('إعداد النسخة: '+formatPortalTime(new Date()),600,665,1090);
-              try{saveDownload(new Blob([canvasBytes(canvas,'image/png')],{type:'image/png'}),'albarham-membership.png',card);}catch(e){alert('تعذر حفظ البطاقة. أعد المحاولة.');}
+              try{await saveDownload(new Blob([canvasBytes(canvas,'image/png')],{type:'image/png'}),'albarham-membership.png',card);}catch(e){alert('تعذر حفظ البطاقة. أعد المحاولة.');}
             });
           }
           var certA = make('a', card, 'عرض الشهادة وتنزيلها');
@@ -1761,9 +1775,10 @@
               if (x.attachment_path) action(item, 'تنزيل المرفق', async function() {
                 this.disabled = true;
                 try {
+                  const actor=recoveredSession?.user.id;const authorization=await confirmExportPin('portal_attachment',false,()=>item.isConnected);if(!authorization)return;
                   var file = await downloadPrivateAttachment('family-archive',x.attachment_path);
-                  if(!item.isConnected||!recoveredSession||location.hash!=='#member-hub')return;
-                  saveDownload(file,x.title+fileExtension(file),item);
+                  if(!item.isConnected||recoveredSession?.user.id!==actor||location.hash!=='#member-hub')return;
+                  await saveDownload(file,x.title+fileExtension(file),item,authorization);
                 } catch (e) {
                   alert('تعذر تنزيل المرفق.');
                 } finally {
