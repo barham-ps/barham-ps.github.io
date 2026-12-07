@@ -856,7 +856,7 @@ html{padding-block:0!important;scroll-padding-top:0}
 .footer-seal img{display:block;width:56px;height:56px;object-fit:contain}
 
 /* V55: automatic month beneath the existing gold English wordmark. */
-.family-footer .footer-date{display:flex;align-items:center;justify-content:center;gap:11px;color:#d3b77c;font:500 clamp(11px,2.6vw,13px)/1.5 Georgia,'Times New Roman',serif;letter-spacing:.23em;text-transform:uppercase}
+.family-footer .footer-date{display:flex;align-items:center;justify-content:center;gap:11px;color:#d3b77c;font:700 clamp(11px,2.6vw,13px)/1.5 var(--royal-ar);letter-spacing:normal}
 .family-footer .footer-date::before,.family-footer .footer-date::after{content:"";width:clamp(20px,5vw,34px);height:1px;background:linear-gradient(90deg,transparent,#bda166)}
 .family-footer .footer-date::after{transform:scaleX(-1)}
 
@@ -1208,7 +1208,7 @@ html{padding-block:0!important;scroll-padding-top:0}
   .compact-footer .footer-seal img{width:32px;height:32px}
   .compact-footer .footer-wordmark{font-size:21px;line-height:1.4}
   .compact-footer .footer-english{font-size:15px;letter-spacing:.02em;white-space:nowrap}
-  .compact-footer .footer-date{font-size:10px;letter-spacing:.04em;gap:0}
+  .compact-footer .footer-date{font-size:10px;letter-spacing:normal;gap:0}
   .compact-footer .footer-date::before,.compact-footer .footer-date::after{display:none}
   footer.site.compact-footer .copy{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;padding-block:4px 12px;border:0}
   .compact-footer .footer-links{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 5px;width:100%;margin:0}
