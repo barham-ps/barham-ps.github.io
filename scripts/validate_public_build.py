@@ -19,6 +19,20 @@ fonts/amiri-400-arabic.woff2 fonts/amiri-400-latin.woff2 fonts/amiri-700-arabic.
 fonts/amiri-OFL.txt fonts/plex-OFL.txt
 """.split())
 
+def public_paths():
+    """The single route allowlist shared by both Cloudflare edge runtimes."""
+    paths = set()
+    for name in ALLOWED - {'_headers'}:
+        paths.add('/' + name)
+        if name == 'index.html':
+            paths.add('/')
+        elif name.endswith('/index.html'):
+            directory = '/' + name[:-len('/index.html')]
+            paths.update((directory, directory + '/'))
+        elif name.endswith('.html'):
+            paths.add('/' + name[:-5])
+    return sorted(paths)
+
 class GenealogyPublication(HTMLParser):
     def __init__(self):
         super().__init__()

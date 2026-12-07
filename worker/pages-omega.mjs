@@ -1,3 +1,4 @@
+import {readCspBody} from "./csp-body.mjs";
 // Same-origin CSP collector. Only fixed enum values leave Pages; raw reports may
 // contain private document URLs, queries, source samples or credentials.
 const CSP_PATH='/__security/csp';
@@ -11,14 +12,10 @@ async function sanitizedCsp(request){
  if(!['application/csp-report','application/reports+json'].includes(type))return {status:415};
  if(request.headers.get('Sec-Fetch-Site')==='cross-site' ||
     (request.headers.get('Origin') && request.headers.get('Origin')!==new URL(request.url).origin))return {status:403};
- if(!request.body)return {status:400};
- const max=8192;if(Number(request.headers.get('Content-Length'))>max)return {status:413};
  try{
-  const reader=request.body.getReader(), decoder=new TextDecoder('utf-8',{fatal:true});
-  let raw='',size=0;
-  for(;;){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;
-   if(size>max){await reader.cancel();return {status:413};}raw+=decoder.decode(value,{stream:true});}
-  const parsed=JSON.parse(raw+decoder.decode());
+  const body=await readCspBody(request);
+  if(body.status)return {status:body.status};
+  const parsed=body.value;
   const reports=type==='application/csp-report'?
    [{type:'csp-violation',body:{effectiveDirective:parsed?.['csp-report']?.['effective-directive'],disposition:parsed?.['csp-report']?.disposition}}]:parsed;
   if(!Array.isArray(reports)||!reports.length||reports.length>10||

@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+python3 scripts/verify-edge-paths.py
 mkdir -p dist
 # Fail before publication if a previous build left unexpected files.
 python3 scripts/validate_public_build.py --allow-incomplete dist
