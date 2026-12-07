@@ -15,4 +15,18 @@ if bash "$script" "$work/input" "$work/backup.gpg" "$fingerprint"; then
 	echo 'Existing archive was overwritten' >&2
 	exit 1
 fi
-echo 'Synthetic encryption/decryption and overwrite protection passed.'
+encrypted=$(sha256sum <"$work/backup.gpg" | cut -d ' ' -f 1)
+plaintext=$(sha256sum <"$work/input" | cut -d ' ' -f 1)
+restore=scripts/backup-verify-restore.sh
+bash "$restore" "$work/backup.gpg" "$work/recovered" "$encrypted" "$plaintext"
+cmp "$work/recovered" "$work/input"
+bad=$(printf '%064d' 0)
+if bash "$restore" "$work/backup.gpg" "$work/wrong" "$encrypted" "$bad"; then exit 1; fi
+test ! -e "$work/wrong"
+if bash "$restore" "$work/backup.gpg" "$work/wrong" "$bad" "$plaintext"; then exit 1; fi
+test ! -e "$work/wrong"
+if bash "$restore" "$work/backup.gpg" "$work/recovered" "$encrypted" "$plaintext"; then exit 1; fi
+cp "$work/backup.gpg" "$work/tampered.gpg"; printf 'x' >> "$work/tampered.gpg"
+if bash "$restore" "$work/tampered.gpg" "$work/wrong" "$encrypted" "$plaintext"; then exit 1; fi
+test ! -e "$work/wrong"
+echo 'Synthetic encryption, recovery, ciphertext/plaintext hash rejection and overwrite protection passed.'
