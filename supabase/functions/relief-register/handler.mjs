@@ -6,6 +6,12 @@ const valid=(x)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).lengt
  typeof x.p_phone==='string'&&/^05[69][0-9]{7}$/.test(x.p_phone)&&typeof x.p_area==='string'&&x.p_area.trim().length>=2&&x.p_area.length<=100&&
  Number.isInteger(x.p_size)&&x.p_size>=1&&x.p_size<=50&&typeof x.p_password==='string'&&Array.from(x.p_password).length>=15&&new TextEncoder().encode(x.p_password).length<=72&&x.p_password.trim()!==''&&
  x.p_consent===true&&Number.isInteger(x.p_needs)&&x.p_needs>=0&&x.p_needs<=127&&typeof x.captcha_token==='string'&&x.captcha_token.length>=1&&x.captcha_token.length<=2048;
+const RECOVERY_KEYS=['recovery','p_id','p_token','p_password'];
+const validRecovery=x=>x&&typeof x==='object'&&!Array.isArray(x)&&
+ Object.keys(x).length===RECOVERY_KEYS.length&&RECOVERY_KEYS.every(k=>Object.hasOwn(x,k))&&
+ x.recovery===true&&typeof x.p_id==='string'&&/^[0-9]{9}$/.test(x.p_id)&&x.p_id!=='000000000'&&
+ typeof x.p_token==='string'&&/^[0-9a-f]{48}$/.test(x.p_token)&&typeof x.p_password==='string'&&
+ Array.from(x.p_password).length>=15&&new TextEncoder().encode(x.p_password).length<=72&&x.p_password.trim()!=='';
 async function readBounded(req){
  if(Number(req.headers.get('content-length'))>MAX||!req.body)throw Error('size');
  const reader=req.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let size=0,s='';
@@ -39,6 +45,27 @@ export function createHandler({secret,serviceKey,baseURL,fetcher=fetch}){
   if((req.headers.get('content-type')||'').split(';')[0].toLowerCase()!=='application/json')return reply(415,{ok:false});
   let data;
   try{data=await readBounded(req);}catch{return reply(400,{ok:false});}
+  if(data?.recovery===true){
+   if(!validRecovery(data))return reply(400,{ok:false});
+   const {p_id,p_token,p_password}=data;
+   try{
+    const dbCall=async(name,fields)=>{
+     const dest=new URL('/rest/v1/rpc/'+name,baseURL);
+     if(dest.protocol!=='https:'||dest.hostname!=='vfxxghfmkmgdqrczeowx.supabase.co'||dest.port||dest.username||dest.password)throw Error('invalid backend');
+     const r=await fetcher(dest.href,{method:'POST',redirect:'error',signal:AbortSignal.timeout(12000),
+      headers:{'Content-Type':'application/json',apikey:serviceKey,Authorization:'Bearer '+serviceKey},body:JSON.stringify(fields)});
+     if(!r.ok)throw Error('backend unavailable');
+     return await r.json();
+    };
+    // High-entropy one-time recovery token must pass the private bounded check
+    // before an external HIBP request. Never send identity or token to HIBP.
+    if(await dbCall('family_identity_recovery_preflight',{p_id,p_token})!==true)return reply(403,{ok:false});
+    if(await passwordExposure(p_password,fetcher))return reply(422,{ok:false,reason:'password_exposed'});
+    // Atomic existing RPC still validates/consumes token and invalidates sessions.
+    const out=await dbCall('family_identity_reset_password',{p_id,p_token,p_password});
+    return reply(out?.ok===true?200:422,{ok:out?.ok===true});
+   }catch{return reply(503,{ok:false});}
+  }
   const probe=data&&typeof data==='object'&&!Array.isArray(data)&&Object.keys(data).length===2&&data.probe===true&&typeof data.captcha_token==='string'&&data.captcha_token.length>=1&&data.captcha_token.length<=2048;
   if(!probe&&!valid(data))return reply(400,{ok:false});
   const {captcha_token,...fields}=data;
@@ -55,7 +82,7 @@ export function createHandler({secret,serviceKey,baseURL,fetcher=fetch}){
    if(await passwordExposure(fields.p_password,fetcher))return reply(422,{ok:false,reason:'password_exposed'});
    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(captcha_token))),v=>v.toString(16).padStart(2,'0')).join('');
    const dest=new URL('/rest/v1/rpc/family_identity_register_verified',baseURL);
-   if(dest.protocol!=='https:'||dest.hostname!=='vfxxghfmkmgdqrczeowx.supabase.co')return reply(503,{ok:false});
+   if(dest.protocol!=='https:'||dest.hostname!=='vfxxghfmkmgdqrczeowx.supabase.co'||dest.port||dest.username||dest.password)return reply(503,{ok:false});
    const r=await fetcher(dest.href,{method:'POST',redirect:'error',signal:AbortSignal.timeout(12000),
     headers:{'Content-Type':'application/json',apikey:serviceKey,Authorization:'Bearer '+serviceKey},body:JSON.stringify({...fields,p_captcha_digest:digest})});
    if(!r.ok)return reply(503,{ok:false});

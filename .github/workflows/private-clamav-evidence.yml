@@ -1,0 +1,34 @@
+name: Isolated private ClamAV engine evidence
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/private-av-scanner.py'
+      - 'tests/clamav-engine-smoke.py'
+      - '.github/workflows/private-clamav-evidence.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/private-av-scanner.py'
+      - 'tests/clamav-engine-smoke.py'
+      - '.github/workflows/private-clamav-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install real ClamAV engine from runner distribution
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clamav-daemon
+          clamd --version
+      - name: Test private adapter with artificial signatures only
+        run: |
+          python3 tests/clamav-engine-smoke.py
+          echo 'Isolated real engine test using a synthetic signature. Not production antivirus deployment or signature freshness evidence.' >> "$GITHUB_STEP_SUMMARY"
