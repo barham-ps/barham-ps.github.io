@@ -909,3 +909,13 @@ test('security metric distinguishes unavailable values from zero',()=>{
  assert.equal(count(null),'—');assert.equal(count(undefined),'—');assert.equal(count(''),'—');assert.equal(count(-1),'—');
  assert.notEqual(count(0),'—');
 });
+
+test('passkeys are restricted to the configured WebAuthn origin without bypassing MFA',()=>{
+ const src=js.slice(js.indexOf('function passkeysForOrigin('),js.indexOf('function client()'));
+ const check=vm.runInNewContext('('+src.trim()+')');
+ const cfg={passkeysEnabled:true};
+ assert.equal(check(cfg,'https://barham-ps.github.io'),true);
+ for(const origin of ['https://barham-ps.pages.dev','https://barham-ps.github.io.example.invalid','http://barham-ps.github.io','https://barham-ps-github-io.m0had-b0rh0m.workers.dev'])assert.equal(check(cfg,origin),false);
+ assert.equal(check({passkeysEnabled:false},'https://barham-ps.github.io'),false);
+ assert.match(js,/level.nextLevel === 'aal2' && level.currentLevel !== 'aal2'/);
+});
