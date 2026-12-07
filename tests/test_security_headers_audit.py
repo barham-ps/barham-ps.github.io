@@ -1,0 +1,66 @@
+import unittest
+from scripts import security_headers_audit as audit
+
+
+class SecurityHeaderTests(unittest.TestCase):
+    def setUp(self):
+        self.headers = {
+            "content-security-policy": "default-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'",
+            "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+            "x-frame-options": "DENY", "x-content-type-options": "nosniff",
+            "referrer-policy": "no-referrer",
+            "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+            "cross-origin-opener-policy": "same-origin", "cross-origin-resource-policy": "same-origin",
+            "cache-control": "no-store", "x-robots-tag": "noindex, nofollow, noarchive",
+            "x-family-guard": "omega-pages"
+        }
+
+    def test_strict_values_not_presence(self):
+        self.assertTrue(all(audit.header_checks(self.headers, "relief").values()))
+        for key, value, label in [
+            ("strict-transport-security", "max-age=0", "HSTS >= 1 year"),
+            ("strict-transport-security", "max-age=31536000; max-age=0", "HSTS >= 1 year"),
+            ("strict-transport-security", "max-age=31536000, max-age=0", "HSTS >= 1 year"),
+            ("content-security-policy", "default-src *; frame-ancestors *", "CSP"),
+            ("permissions-policy", "camera=*", "Permissions-Policy"),
+            ("x-content-type-options", "wrong", "X-Content-Type-Options"),
+            ("cache-control", "public, max-age=60", "No-store"),
+            ("access-control-allow-origin", "*", "No cross-origin browser read"),
+        ]:
+            with self.subTest(key=key, value=value):
+                self.assertFalse(audit.header_checks({**self.headers, key: value}, "relief")[label])
+
+    def test_final_response_is_used_and_duplicates_visible(self):
+        status, headers = audit.parse_headers("HTTP/1.1 200 Connection established\r\nX-Untrusted: yes\r\n\r\nHTTP/2 404\r\nX-Foo: one\r\nx-foo: two\r\n")
+        self.assertEqual(status, 404)
+        self.assertEqual(headers, {"x-foo": "one, two"})
+
+    def test_github_gaps_not_passes_and_pages_fails(self):
+        headers = {"strict-transport-security": "max-age=31556952"}
+        fake = lambda *_: (200, headers)
+        route = ("/", "public", 200)
+        github = audit.inspect(audit.GITHUB, route, fake)["checks"]
+        pages = audit.inspect(audit.PAGES, route, fake)["checks"]
+        self.assertEqual(github["HSTS >= 1 year"], "PASS")
+        self.assertEqual(github["X-Content-Type-Options"], "HOSTING_LIMIT")
+        self.assertEqual(pages["X-Content-Type-Options"], "FAIL")
+        self.assertEqual(pages["Edge guard"], "FAIL")
+
+    def test_redirect_does_not_follow_or_accept_external_host(self):
+        fake = lambda *args: (301, {"location": "https://external.invalid/"})
+        self.assertEqual(audit.inspect_redirect(audit.PAGES, fake)["checks"]["HTTPS redirect"], "FAIL")
+        fake = lambda *args: (308, {"location": "https://" + audit.PAGES + "/"})
+        self.assertEqual(audit.inspect_redirect(audit.PAGES, fake)["checks"]["HTTPS redirect"], "PASS")
+
+    def test_denial_requires_isolation_and_noindex(self):
+        result = audit.inspect(audit.PAGES, ("/unknown", "guard", 404),
+                               lambda *_: (404, {**self.headers, "x-family-guard": "omega-denied"}))
+        self.assertNotIn("FAIL", result["checks"].values())
+
+    def test_owned_hosts_only(self):
+        with self.assertRaises(ValueError):
+            audit.probe("external.invalid", "/")
+
+
+if __name__ == "__main__":
+    unittest.main()

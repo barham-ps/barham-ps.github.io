@@ -20,7 +20,7 @@ export function inspectOmegaRequest(request, allowed) {
   return {status:0,kind:'public',path};
 }
 function denial(result) {
-  const h=new Headers({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'Referrer-Policy':'no-referrer','Strict-Transport-Security':'max-age=31536000; includeSubDomains; preload','X-Family-Guard':result.kind==='health'?'active':'omega-denied'});
+  const h=new Headers({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'Referrer-Policy':'no-referrer','Strict-Transport-Security':'max-age=31536000; includeSubDomains; preload','Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), display-capture=(), accelerometer=(), gyroscope=(), magnetometer=(), publickey-credentials-get=(), publickey-credentials-create=()','Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Resource-Policy':'same-origin','X-Robots-Tag':'noindex, nofollow, noarchive','X-Family-Guard':result.kind==='health'?'active':'omega-denied'});
   if(result.status===405)h.set('Allow','GET, HEAD');
   if(result.status===503)h.set('Retry-After','60');
   return new Response(null,{status:result.status,headers:h});
@@ -48,11 +48,20 @@ export function createPagesGuard(config) {
       // Pages Functions do not reliably inherit _headers; generated rules mirror them.
       for(const [pattern,headers] of config.headers) {
         if(pattern.endsWith('*') ? result.path.startsWith(pattern.slice(0,-1)) : result.path===pattern) {
-          for(const [key,value] of Object.entries(headers)) response.headers.set(key,value);
+          for(const [key,value] of Object.entries(headers)) {
+            if(value===null)response.headers.delete(key);
+            else response.headers.set(key,value);
+          }
         }
       }
       // Protect both canonical and non-trailing-slash private route aliases.
       if(result.path==='/genealogy'||result.path.startsWith('/genealogy/')){response.headers.set('Cache-Control','no-store');response.headers.set('X-Robots-Tag','noindex, noarchive');}
+      // Do not expose these static responses to unrelated origins via browser CORS.
+      // This is not authentication; anonymous clients may still navigate public pages.
+      if(/^\/(?:families|genealogy)(?:\/|$)/.test(result.path)){
+        response.headers.delete('Access-Control-Allow-Origin');
+        response.headers.delete('Access-Control-Allow-Credentials');
+      }
       response.headers.set('X-Family-Guard','omega-pages');
       response.headers.delete('X-Powered-By');
       response.headers.delete('Set-Cookie');

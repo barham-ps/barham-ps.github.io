@@ -143,3 +143,22 @@ test('GitHub Pages excludes development and non-release family paths',async()=>{
 
 // Include the isolated family registration security regression in the deployment gate.
 import './relief-captcha.test.mjs';
+
+test('worker errors isolate browser features and sensitive static routes strip permissive CORS',async()=>{
+ const x=setup();
+ x.env.ASSETS.fetch=async()=>new Response('fixture',{headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Credentials':'true'}});
+ for(const path of ['/families','/families/admin/','/genealogy/','/genealogy/gaza.json']){
+  const r=await x.probe(path);
+  assert.equal(r.status,200);
+  assert.equal(r.headers.get('Access-Control-Allow-Origin'),null);
+  assert.equal(r.headers.get('Access-Control-Allow-Credentials'),null);
+  assert.equal(r.headers.get('Cache-Control'),'no-store');
+ }
+ assert.equal((await x.probe('/portal.js')).headers.get('Access-Control-Allow-Origin'),'*');
+ for(const r of [await x.probe('/.env'),await x.probe('/','POST'),await x.probe('/security-firewall-check')]){
+  assert.match(r.headers.get('Permissions-Policy'),/camera=\(\)/);
+  assert.equal(r.headers.get('Cross-Origin-Opener-Policy'),'same-origin');
+  assert.equal(r.headers.get('Cross-Origin-Resource-Policy'),'same-origin');
+  assert.match(r.headers.get('X-Robots-Tag'),/noindex/);
+ }
+});

@@ -22,6 +22,11 @@ def config():
         if raw.startswith('/'):
             rules.append([raw,{}]);continue
         if not rules or not raw.startswith('  '): raise ValueError('unexpected headers syntax')
+        if raw.strip().startswith('! '):
+            key=raw.strip()[2:].strip()
+            if not key or ':' in key or any(c.isspace() for c in key): raise ValueError('invalid header removal')
+            rules[-1][1][key]=None
+            continue
         key,sep,value=raw.strip().partition(':')
         if not sep or not value.strip(): raise ValueError('invalid header')
         rules[-1][1][key]=value.strip()

@@ -16,10 +16,12 @@ on:
       - '.well-known/**'
       - 'security.txt'
       - 'scripts/production_monitor.py'
+      - 'scripts/security_headers_audit.py'
+      - 'worker/pages-omega.mjs'
       - '.github/workflows/production-monitor.yml'
       - '_config.yml'
   workflow_run:
-    workflows: ['pages build and deployment']
+    workflows: ['pages build and deployment', 'Deploy Cloudflare static portal']
     types: [completed]
     branches: [main]
   schedule:
@@ -60,3 +62,16 @@ jobs:
           exit 1
       - name: Inspect Brotli and HTTP3 support
         run: bash scripts/protocol_probe.sh
+
+      - name: Independently audit HTTP headers on both public hosts
+        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Deploy Cloudflare static portal'))
+        run: |
+          set -o pipefail
+          python3 scripts/security_headers_audit.py | tee security-headers-evidence.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Deploy Cloudflare static portal'))
+        with:
+          name: live-http-security-headers
+          path: security-headers-evidence.json
+          retention-days: 30
+          if-no-files-found: warn
