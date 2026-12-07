@@ -19,8 +19,8 @@ class TestPortal(unittest.TestCase):
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_bytes(HEADERS.read_bytes() if name == "_headers" else b"public fixture")
         root = self.root
-        (root/"genealogy/gaza.json").write_text('{"publicationStatus":"privacy-review","personCount":0,"nodes":[{"id":0,"name":"عائلة برهم","generation":0,"parent":null}]}',encoding="utf-8")
-        (root/"genealogy/index.html").write_text('<li data-node="0" data-name="عائلة برهم" data-generation="0" data-search=""></li>',encoding="utf-8")
+        for filename in ("index.html", "gaza.json", "tree.css", "tree.js", "explorer.js"):
+            (root/"genealogy"/filename).write_bytes((HEADERS.parent/"genealogy"/filename).read_bytes())
         self.state = self.base / "private"
         self.app = make_portal(self.root, self.state, ("site.test",), b"x"*32, enforce=True)
 
