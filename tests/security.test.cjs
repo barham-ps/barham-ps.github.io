@@ -883,3 +883,29 @@ test('official primary and secondary hosting and updated evidence are explicit',
 
 // Host-specific 2027 regression coverage runs with the existing security gate.
 require("./cloudflare-2027.test.cjs");
+
+test('security workspaces are accessible, exclusive and preserve real navigation',()=>{
+ const source=js.slice(js.indexOf('function mountSecurityNavigation('),js.indexOf('function mountSecurityReleases('));
+ const create=(tag,parent,t)=>{const e={tag,children:[],attrs:{},textContent:t||'',hidden:false,setAttribute(k,v){this.attrs[k]=v},focus(){this.focused=true},scrollIntoView(){this.scrolled=true}};parent?.children.push(e);return e;};
+ const action=(p,t,fn)=>{const e=create('button',p,t);e.click=fn;return e;};
+ const mount=vm.runInNewContext(source+';mountSecurityNavigation',{make:create,action});
+ const root=create('div'),{panels,show}=mount(root),buttons=root.children[0].children;
+ assert.equal(Object.keys(panels).length,7);assert.equal(Object.values(panels).filter(x=>!x.hidden).length,1);
+ assert.equal(buttons[0].attrs['aria-pressed'],'true');buttons[2].click();
+ assert.equal(panels.overview.hidden,true);assert.equal(panels.defense.hidden,false);
+ assert.equal(buttons[2].attrs['aria-controls'],panels.defense.id);assert.equal(buttons[2].attrs['aria-pressed'],'true');
+ show('scan',true);assert.equal(panels.scan.focused,true);assert.equal(panels.scan.scrolled,true);
+ show('missing');assert.equal(Object.values(panels).filter(x=>!x.hidden).length,1);
+ assert.match(js,/await client\(\)\.rpc\('family_security_summary'\)/);
+ assert.match(js,/await mountSecurityScanner\(panels\.scan,panels,d\.latest_scan,refreshDashboard\)/);
+ assert.match(js,/family_run_security_scan/);assert.match(js,/family_security_scan_history/);
+ assert.match(js,/scope: 'others'/);assert.match(js,/scope: 'global'/);
+ assert.match(js,/albo3d-security\.yml/);
+ assert.match(fs.readFileSync('portal.css','utf8'),/soc-workspace\[hidden\]/);
+});
+test('security metric distinguishes unavailable values from zero',()=>{
+ const src=js.slice(js.indexOf('function securityCount('),js.indexOf('// Security workspaces'));
+ const count=vm.runInNewContext('('+src.trim()+')');
+ assert.equal(count(null),'—');assert.equal(count(undefined),'—');assert.equal(count(''),'—');assert.equal(count(-1),'—');
+ assert.notEqual(count(0),'—');
+});

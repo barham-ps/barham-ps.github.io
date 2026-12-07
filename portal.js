@@ -3359,18 +3359,78 @@
   let securityEpoch=0,securityTimer=null;
   function stopSecurityRefresh(){if(securityTimer!==null){clearInterval(securityTimer);securityTimer=null;}}
   window.addEventListener('hashchange',()=>{if(location.hash!=='#security'){securityEpoch++;stopSecurityRefresh();}});
-  function securityCount(value){return Number.isFinite(Number(value))&&Number(value)>=0?new Intl.NumberFormat('ar').format(Number(value)):'—';}
+  function securityCount(value){return value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))&&Number(value)>=0?new Intl.NumberFormat('ar').format(Number(value)):'—';}
+  // Security workspaces are created only after the server authorizes the admin RPC.
+  function mountSecurityNavigation(parent){
+    const nav=make('nav',parent);nav.className='soc-navigation';nav.setAttribute('aria-label','أقسام مركز الأمن');
+    const area=make('div',parent);area.className='soc-workspaces';
+    const panels={},buttons={};
+    const entries=[['overview','01','العمليات','المؤشرات والتنبيهات'],['scan','02','الفحوص','قاعدة البيانات والاتصال'],['defense','03','طبقات الدفاع','التقنيات وحالتها'],['evidence','04','أدلة التشغيل','السجلات ونتائج CI'],['activity','05','التدقيق','العمليات والعضوية'],['settings','06','ضبط الحماية','الجلسات والمزودون'],['releases','07','التطورات','التاريخ والأدلة']];
+    function show(key,focus=false){
+      if(!panels[key])return;
+      for(const [id,panel] of Object.entries(panels)){panel.hidden=id!==key;buttons[id].setAttribute('aria-pressed',String(id===key));}
+      if(focus){panels[key].focus();panels[key].scrollIntoView({block:'start'});}
+    }
+    for(const [id,num,label,detail] of entries){
+      const btn=action(nav,'',()=>show(id));btn.className='soc-nav-button';btn.setAttribute('aria-controls','soc-panel-'+id);
+      make('span',btn,num).className='soc-nav-shape';const caption=make('span',btn);make('strong',caption,label);make('small',caption,detail);
+      const panel=make('section',area);panel.id='soc-panel-'+id;panel.className='soc-workspace';panel.tabIndex=-1;panel.setAttribute('aria-label',label);panels[id]=panel;buttons[id]=btn;
+    }
+    show('overview');return {panels,show};
+  }
+  function mountSecurityReleases(parent){
+    const panel=section(parent,'سجل تطوير الحماية');
+    make('p',panel,'سجل توثيقي للإصدارات المدمجة؛ الأعداد أدلة اختبارات وقت الإصدار وليست قياسًا حاليًا للحماية.');
+    const list=make('div',panel);list.className='soc-release-grid';
+    const releases=[
+      ['60','البعد القاطع · تكامل WSGI','86 اختبارًا؛ 98 مسارًا مطابقًا في وضع المراقبة؛ يحتاج مضيف Python دائم للتطبيق على الزوار.'],
+      ['59','البعد القاطع Plus','ست وحدات إضافية، 78 اختبارًا وقت الإصدار؛ ليست إثباتًا للنشر الحي.'],
+      ['58','البعد القاطع · الأساس','11 طبقة و40 اختبارًا وقت الإصدار.'],
+      ['57','بوابة الإغاثة الأمنية','46 اختبار Node وقت الإصدار؛ قياسات مجهولة الهوية.'],
+      ['56','منع تسريب التصدير ودليل الأمان','206 ضوابط موثقة: 81 مصدرًا أو جزئيًا، 55 عند المزودين، 68 تخصصية أو بحثية، 2 غير متحققة؛ 29 تهديدًا.'],
+      ['55','AEGIS','توقيع الإصدار القائم على التجزئة، حارس التدقيق وسياسة التشغيل.'],
+      ['54','OMEGA','حماية معاملات البيانات ودفاع حافة الشبكة.'],
+      ['53','دفاع 2027','سلامة SRI، أقل الصلاحيات وقياسات أمنية خاصة.'],
+      ['51','أمان المراسلات','مركز مراسلات الإغاثة؛ بيانات المرسل خاصة.'],
+      ['50','خصوصية السجل الإنساني','تحديث سجل الإغاثة وحماية الإدارة.'],
+      ['48','Cloudflare Pages','تحصين نسخة المرآة والإبقاء على الموقع الأساسي.'],
+      ['47','التقرير الأمني اليومي','جدولة التقرير العربي مع فصل تنبيهات الحوادث.'],
+      ['44','ATOMIC','دفاع متعدد الطبقات و48 ضابط حوكمة.'],
+      ['43','تحصين المتصفح','مراجعة 40 ضابطًا دفاعيًا.'],
+      ['37','MFA الإنتاج','التحقق الثنائي من الخادم والشفافية.'],
+      ['36','سلامة الإصدار','مطابقة ملفات الإنتاج العامة.'],
+      ['35','TLS / أقل الصلاحيات','تحقق النقل وتحسين سياسات المتصفح.'],
+      ['34','الدفاع المتعدد','حارس حافة الشبكة وإصلاحات مختبرة.'],
+      ['33','التشخيص والصيانة','تشخيص دوري ومرشحات إصلاح محمية.'],
+      ['32','تشخيص مستقل','13 محركًا لفحص الجودة.'],
+      ['19','التعافي','تمرين استعادة ومراجعة تشغيل قاعدة البيانات.'],
+      ['13','الخصوصية والمرونة','جاهزية MFA والنسخ غير القابلة للتغيير وفحص البرمجيات الخبيثة وPQC.']
+    ];
+    const repo='https://github.com/barham-ps/barham-ps.github.io';
+    const previous=make('details',panel);make('summary',previous,'الإصدارات السابقة · '+securityCount(releases.length-5));const older=make('div',previous);older.className='soc-release-grid';
+    for(const [id,title,description] of releases){
+      const card=make('article',Number(id)>=56?list:older);card.className='soc-release-card';make('span',card,'PR #'+id).className='soc-release-number';make('h3',card,title);make('p',card,description);
+      const link=make('a',card,'دليل الإصدار');link.href=repo+'/pull/'+id;link.target='_blank';link.rel='noopener noreferrer';link.className='btn btn-ghost';
+    }
+    const archive=section(parent,'الأرشيف الكامل والتقنيات السابقة');
+    for(const [label,url] of [['سجل تحديثات المستودع',repo+'/commits/main/'],['كل طلبات الدمج',repo+'/pulls?q=is%3Apr+is%3Amerged'],['كل اختبارات AEGIS وATOMIC',repo+'/actions'],['دليل تشغيل البعد القاطع',repo+'/tree/main/scripts/albo3d'],['مركز الشفافية العام','./trust/']]){
+      const a=make('a',archive,label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.className='btn btn-ghost';
+    }
+  }
   function renderSecurityDashboard(target,d){
+    const expanded=Array.from(target.querySelectorAll('details.soc-detail')).map(x=>x.open);
     target.replaceChildren();
     const stamp=make('p',target,'آخر قراءة من الخادم: '+formatPortalTime(d.generated_at));stamp.className='soc-stamp';
     const grid=make('div',target);grid.className='soc-grid';
     const last=d.latest_scan,checks=Array.isArray(last?.checks)?last.checks:[];
-    const failed=checks.filter(x=>x.state==='fail').length,warn=checks.filter(x=>x.state==='warn').length;
+    const failed=checks.filter(x=>x.state==='fail').length,warn=checks.filter(x=>x.state==='warn'||(x.state==='pass'&&['storage','upload_limits'].includes(x.id)&&x.value!==5)).length;
     const cards=[
       ['جلسة الإدارة',d.current_aal==='aal2'&&d.mfa_enabled?'AAL2':'غير مؤكد','التحقق الثنائي',d.current_aal==='aal2'&&d.mfa_enabled?'pass':'warn'],
       ['عمليات مدققة · ٧ أيام',securityCount(d.events_7d),'تعديلات مسجلة بالخادم','neutral'],
       ['أحداث المصادقة · ٧ أيام',d.auth_latest_at?securityCount(d.auth_events_7d):'لا بيانات','سجل Auth المتاح',d.auth_latest_at?'neutral':'warn'],
-      ['آخر فحص',checks.length?securityCount(failed)+' خلل':'لم يُفحص',checks.length?securityCount(warn)+' تنبيه':'لا نتيجة لهذا المسؤول',checks.length?(failed?'fail':warn?'warn':'pass'):'warn']
+      ['الجلسات المسجلة',securityCount(d.sessions),'جلسات الحساب','neutral'],
+      ['مخازن خاصة',securityCount(d.private_buckets),'حسب ملخص الخادم','neutral'],
+      ['آخر فحص',checks.length?securityCount(failed)+' خلل':'لم يُفحص',checks.length?securityCount(warn)+' تنبيه':'لا نتيجة لهذا المسؤول',checks.length?(failed?'fail':'warn'):'warn']
     ];
     for(const [title,value,detail,state] of cards){const c=make('div',grid);c.className='soc-metric '+state;make('small',c,title);make('strong',c,value);make('span',c,detail);}
     const inventory=d.security_inventory;
@@ -3387,7 +3447,7 @@
       for(const [label,value,pass] of rows){const row=make('div',inventoryBox);row.className='scan-result';make('strong',row,label);const mark=make('span',row,value);mark.className='scan-state '+(pass?'pass':'fail');}
       make('small',inventoryBox,'الجرد يثبت الإعدادات المحددة الآن؛ لا يُعدّ اختبار اختراق أو فحصًا لمحتويات الملفات.');
     }
-    const alerts=make('div',target);alerts.className='soc-alerts';
+    const alerts=make('div',target);alerts.className='soc-alerts';make('h3',alerts,'التنبيهات التي تتطلب مراجعة');
     if(!d.auth_latest_at)make('p',alerts,'لا توجد سجلات مصادقة متاحة في قاعدة البيانات؛ لا يعني ذلك أن محاولات الدخول معدومة.');
     if(!checks.length)make('p',alerts,'شغّل فحص الحماية للحصول على نتائج موثقة.');
     for(const x of checks.filter(x=>x.state==='fail'||x.state==='warn')){const row=make('p',alerts,(scanNames[x.id]?.[0]||x.id)+' — '+(x.state==='fail'?'خلل':'تنبيه'));row.className=x.state;}
@@ -3396,6 +3456,7 @@
     if(attachmentCounts.awaiting_scanner||attachmentCounts.error)make('p',alerts,'تنبيه تشغيلي: مرفقات بانتظار الفحص أو تعذر فحصها — '+securityCount((attachmentCounts.awaiting_scanner||0)+(attachmentCounts.error||0))).className='warn';
     const recovery=(Array.isArray(d.auth_actions)?d.auth_actions:[]).filter(x=>['password_recovery_requested','user_recovery_requested'].includes(x.action)).reduce((n,x)=>n+(Number(x.total)||0),0);
     if(recovery>=10)make('p',alerts,'مؤشر للمراجعة: '+securityCount(recovery)+' حدث استعادة حساب في ٧ أيام. لا يثبت ذلك وجود هجوم.').className='warn';
+    if(alerts.children.length===1)make('p',alerts,'لا تنبيهات من المؤشرات المتاحة؛ لا يعني انعدام المخاطر.');
     const daily=Array.isArray(d.daily_activity)?d.daily_activity:[];
     const chart=make('div',target);chart.className='soc-chart';
     make('h3',chart,'نشاط آخر سبعة أيام · توقيت غزة');
@@ -3406,12 +3467,12 @@
       for(const [kind,n] of [['operations',x.operations],['auth',x.auth_events]]){const line=make('div',group);line.className='soc-bar-line';const bar=make('div',line);bar.className='soc-bar '+kind;bar.style.width=Math.min(100,Math.max(0,(Number(n)||0)/max*100))+'%';make('span',line,securityCount(n));}
     }
     if(!daily.length)make('p',chart,'لا بيانات متاحة.');
-    const auth=make('div',target);auth.className='soc-detail';
-    make('h3',auth,'تصنيف أحداث المصادقة');
+    const auth=make('details',target);auth.className='soc-detail';auth.open=Boolean(expanded[0]);
+    make('summary',auth,'تصنيف أحداث المصادقة');
     const authNames={login:'دخول',logout:'خروج',signup:'تسجيل',user_signedup:'تسجيل مستخدم',user_updated:'تحديث حساب',user_deleted:'حذف حساب',password_recovery_requested:'استعادة كلمة المرور',token_refreshed:'تجديد الجلسة',token_revoked:'إلغاء رمز',mfa_factor_enrolled:'إضافة عامل تحقق',mfa_factor_unenrolled:'إزالة عامل تحقق',mfa_challenge_verified:'تحقق ثنائي',user_recovery_requested:'استعادة الحساب',user_confirmation_requested:'تأكيد الحساب',user_invited:'دعوة مستخدم',other:'أخرى'};
     for(const x of d.auth_actions||[]){const row=make('div',auth);row.className='scan-result';make('span',row,authNames[x.action]||'أخرى');make('strong',row,securityCount(x.total));}
     if(!(d.auth_actions||[]).length)make('p',auth,'لا أحداث متاحة في الفترة؛ افحص إعداد سجل Auth عند المزود.');
-    const files=make('div',target);files.className='soc-detail';make('h3',files,'مراقبة عزل المرفقات');
+    const files=make('details',target);files.className='soc-detail';files.open=Boolean(expanded[1]);make('summary',files,'مراقبة عزل المرفقات');
     const states={clean:'اجتاز الفحص',pending:'قيد الفحص',awaiting_scanner:'بانتظار محرك الفحص',blocked:'محظور',infected:'مصاب',rejected:'مرفوض',error:'تعذر الفحص',not_requested:'غير مطلوب'};
     for(const x of d.attachments||[]){const row=make('div',files);row.className='scan-result';make('span',row,states[x.state]||'حالة أخرى');make('strong',row,securityCount(x.total));}
     if(!(d.attachments||[]).length)make('p',files,'لا مرفقات مطلوبة مسجلة.');
@@ -3426,7 +3487,11 @@
       var d = ok(await client().rpc('family_security_summary'));
       if(!current())return;
       secBody.replaceChildren();
-      const command=section(secBody,'لوحة العمليات الأمنية');
+      const hero=make('div',secBody);hero.className='soc-hero';
+      const title=make('div',hero);make('span',title,'SECURITY OPERATIONS CENTER · SOC').className='soc-kicker';make('h2',title,'غرفة القيادة الأمنية');make('p',title,'البيانات المباشرة، أدلة التشغيل، وإدارة الحماية من مكان واحد.');
+      const seal=make('div',hero);seal.className='soc-seal';seal.setAttribute('aria-hidden','true');make('span',seal,'SOC');
+      const {panels,show}=mountSecurityNavigation(secBody);
+      const command=section(panels.overview,'لوحة العمليات الأمنية');
       command.classList.add('soc-command');
       make('p',command,'مراقبة إدارية من سجلات الخادم، دون تعقب الزوار أو عرض عناوين IP أو رموز الجلسات. لا تُعد إحصاءات السجل كشفًا لكل الهجمات.');
       const commandActions=make('div',command);commandActions.className='row';
@@ -3437,25 +3502,18 @@
       async function refreshDashboard(){
         if(refreshing||!current()||document.hidden)return;
         refreshing=true;
-        try{const updated=ok(await client().rpc('family_security_summary'));if(!current())return;renderSecurityDashboard(dashboard,updated);drawEvents(updated.recent_events);updateMsg.textContent='تم تحديث مؤشرات الخادم.';}
+        try{const updated=ok(await client().rpc('family_security_summary'));if(!current())return;renderSecurityDashboard(dashboard,updated);drawEvents(updated.recent_events);drawReviews(updated.recent_reviews);updateMsg.textContent='تم تحديث مؤشرات الخادم.';}
         catch(_){if(current()){stopSecurityRefresh();securityEpoch++;secBody.replaceChildren();make('p',secBody,'تعذر تأكيد صلاحية الإدارة من الخادم. أُخفيت البيانات لحماية خصوصيتك.');action(secBody,'إعادة التحقق',loadSecurity).className='btn btn-gold';}}
         finally{refreshing=false;}
       }
       action(commandActions,'تحديث المؤشرات',refreshDashboard).className='btn btn-gold';
-      const jump=action(commandActions,'إجراء فحص الحماية',()=>secBody.querySelector('.security-scan')?.scrollIntoView({block:'start'}));jump.className='btn btn-ghost';
+      const jump=action(commandActions,'إجراء فحص الحماية',()=>show('scan',true));jump.className='btn btn-ghost';
       make('small',command,'تحديث تلقائي كل ٦٠ ثانية أثناء عرض اللوحة فقط.');
-      var overview = section(secBody, 'حالة الحماية');
-      make('p', overview, 'التحقق الثنائي: ' + (d.mfa_enabled ? 'مفعّل' : 'يحتاج إلى تفعيل'));
-      make('p', overview, 'مستوى التحقق الحالي: ' + (d.current_aal === 'aal2' ? 'AAL2 — تحقق ثنائي مؤكد' : 'غير مؤكد'));
-      make('p', overview, 'الجلسات المسجلة: ' + d.sessions);
-      make('p', overview, 'مخازن الملفات الخاصة: ' + d.private_buckets);
-      make('p',overview,'مرفقات الطلبات: عزل إجباري حتى اجتياز فحص ClamAV. عند غياب المحرك تبقى المرفقات معزولة.');
-      make('p',overview,'آخر تحديث للعرض: '+formatPortalTime(new Date()));
-      make('p', overview, 'عمليات آخر سبعة أيام: ' + d.events_7d);
+      var overview = section(panels.settings, 'التحقق والخصوصية');
+      make('p',overview,'مرفقات الطلبات معزولة حتى اجتياز فحص ClamAV. عند غياب المحرك تبقى معزولة.');
       var m = make('a', overview, 'إعداد التحقق الثنائي');
-      m.href = '#mfa';
-      m.className = 'btn btn-gold';
-      var sessions = section(secBody, 'إدارة الجلسات');
+      m.href = '#mfa';m.className = 'btn btn-gold';
+      var sessions = section(panels.settings, 'إدارة الجلسات');
       make('p', sessions, 'يمكنك إنهاء جلسات أجهزتك الأخرى مع بقاء هذه الجلسة.');
       action(sessions, 'إنهاء الجلسات الأخرى', async function() {
         if (!confirm('إنهاء جميع الجلسات الأخرى؟')) return;
@@ -3485,7 +3543,7 @@
           this.disabled = false;
         }
       });
-      var log = section(secBody, 'سجل العمليات الحساسة');
+      var log = section(panels.activity, 'سجل العمليات الحساسة');
       var names = {
           family_news: 'الأخبار',
           family_member_content: 'المحتوى',
@@ -3509,9 +3567,12 @@
         for(const e of matches){const row=make('div',events);row.className='soc-event';make('strong',row,(names[e.resource]||e.resource)+' — '+(ops[e.action]||e.action));const t=make('time',row,formatPortalTime(e.occurred_at));t.dateTime=e.occurred_at;}
       }
       filter.addEventListener('input',()=>drawEvents());drawEvents(d.recent_events);
-      var reviews = section(secBody, 'قرارات العضوية الأخيرة');
-      for (const e of d.recent_reviews) make('p', reviews, statusLabels[e.action] || e.action);
-      await mountSecurityScanner(secBody);
+      var reviews = section(panels.activity, 'قرارات العضوية الأخيرة');
+      const reviewList=make('div',reviews);
+      function drawReviews(rows){reviewList.replaceChildren();for(const e of Array.isArray(rows)?rows:[])make('p',reviewList,statusLabels[e.action]||e.action);if(!reviewList.children.length)make('p',reviewList,'لا قرارات متاحة.');}
+      drawReviews(d.recent_reviews);
+      mountSecurityReleases(panels.releases);
+      await mountSecurityScanner(panels.scan,panels,d.latest_scan,refreshDashboard);
       if(current())securityTimer=setInterval(refreshDashboard,60000);
     } catch (e) {
       if(!current())return;
@@ -3596,10 +3657,15 @@
     return 'warn';
   }
 
-  function mountInfrastructureStatus(parent) {
+  function mountInfrastructureStatus(parent,settings=parent) {
     const panel = section(parent, 'طبقات الحماية — ما يعمل وما ينقص');
     make('p', panel, 'حالة الخدمات الخارجية لا تُعدّ مفعّلة لمجرد وجود ملف إعداد. افحصها بعد الربط والنشر.');
     const items = [
+      ['albo3d','ALBO3D / Plus / WSGI','11 طبقة أساسية وست إضافات؛ تكامل WSGI واختبار مطابق للموقع. يلزم تشغيل Python دائم لحماية زيارات الإنتاج.','warn','اختُبر؛ النشر غير مؤكد'],
+      ['omega','OMEGA / حماية المعاملات','حماية معاملات البيانات ودفاع الحافة؛ الدليل في سجل الإصدار.','neutral','موثق'],
+      ['atomic','ATOMIC / سلامة الإصدار','تحقق من سلامة الملفات ونشر الموقع؛ راجع دليل الإصدار وسجلات التشغيل.','neutral','راجع الأدلة'],
+      ['relief','بوابة الإغاثة / Rate Guard','ضبط طلبات ومراقبة EWMA دون تخزين هوية الزائر في المقاييس؛ حالة المزود تُراجع منفصلة.','neutral','اختُبر برمجيًا'],
+      ['handbook','دليل ضوابط الأمن / DLP','تتبع 206 ضوابط و29 تهديدًا؛ لا تعني القائمة تطبيق جميع الضوابط.','neutral','موثق'],
       ['mfa','MFA / Zero Trust','تفرض قاعدة البيانات AAL2 على الإدارة. يلزم الفحص للتحقق من الجلسة الحالية.','warn','بانتظار الفحص'],
       ['data','RLS / RBAC / تخزين خاص','فحص مباشر للجداول والسجلات الخاصة ودوال الإدارة ومخازن الملفات.','warn','بانتظار الفحص'],
       ['ci','DevSecOps / فحوص الكود / SRI','يُقرأ آخر تشغيل للفرع الرئيسي من GitHub؛ راجع تفاصيل المهام.','warn','بانتظار النتيجة'],
@@ -3616,10 +3682,18 @@
       ['mail','تسليم البريد الإلكتروني','يلزم تثبيت تسليم رسائل التسجيل والاستعادة وتغيير البريد عبر SMTP واختبار صندوق بريد حقيقي.','warn','بحاجة إلى تحقق'],
       ['antivirus','فحص المرفقات بمكافح الفيروسات','العزل قائم؛ لا تُقبل المرفقات قبل نجاح المحرك. ربط وفحص محرك خاص يحتاج دليلًا مستقلًا.','warn','المحرك غير مؤكد']
     ];
-    const marks = new Map();
+    const marks = new Map(),rows=new Map();
+    const search=make('input',panel);search.type='search';search.placeholder='بحث في التقنيات';search.setAttribute('aria-label','بحث في تقنيات الحماية');
+    const filter=make('select',panel);filter.setAttribute('aria-label','تصفية حالة التقنيات');
+    for(const [value,label] of [['all','كل الحالات'],['pass','اجتاز التحقق'],['fail','خلل'],['warn','يحتاج تحقق'],['neutral','موثق / مختبر']]){const opt=make('option',filter,label);opt.value=value;}
+    const grid=make('div',panel);grid.className='soc-defense-grid';
+    const empty=make('p',panel,'لا تقنيات مطابقة.');empty.hidden=true;
+    function applyFilter(){let visible=0;for(const [id,row] of rows){row.hidden=!(row.textContent.toLowerCase().includes(search.value.trim().toLowerCase())&&(filter.value==='all'||marks.get(id).classList.contains(filter.value)));if(!row.hidden)visible++;}empty.hidden=visible!==0;}
+    search.addEventListener('input',applyFilter);filter.addEventListener('change',applyFilter);
     for (const [id,name,detail,status,statusLabel] of items) {
-      const row = make('div', panel); row.className = 'scan-result';
-      const label = make('div', row); make('strong', label, name); make('small', label, detail);
+      const row = make('article', grid); row.className = 'soc-defense-card';
+      const label = make('div', row); make('strong', label, name); const info=make('details',label);make('summary',info,'التفاصيل');make('p',info,detail);
+      rows.set(id,row);
       const mark = make('span', row, statusLabel); mark.className = 'scan-state ' + status;
       marks.set(id,mark);
     }
@@ -3627,9 +3701,9 @@
       const mark = marks.get(id);
       if (!mark) return;
       mark.className = 'scan-state ' + state;
-      mark.textContent = label;
+      mark.textContent = label;applyFilter();
     };
-    const links = section(parent, 'استكمال إعدادات الحماية');
+    const links = section(settings, 'استكمال إعدادات الحماية');links.classList.add('soc-provider-links');
     for (const [name, url] of [
       ['Cloudflare — لوحة إدارة Worker وWAF وTurnstile', 'https://dash.cloudflare.com/'],
       ['Cloudflare — نسخة Pages المحمية بالترويسات', 'https://barham-ps.pages.dev/'],
@@ -3666,7 +3740,7 @@
       ['الإصدار وحافة الشبكة',[
         ['aegis-operational-evidence.yml','AEGIS Operational — فحص يومي حي لحدود الأمان'],['cloudflare-deploy.yml','نشر Cloudflare وفحص الترويسات الست'],['cloudflare-security.yml','فحص Cloudflare المستقل وعزل المسارات'],['cloudflare-transport.yml','دليل TLS / HTTP3 / PQC'],['production-monitor.yml','المراقبة الخارجية'],['production-independent-evidence.yml','سلامة ملفات الإنتاج'],['live-release-evidence.yml','مطابقة الإصدار المنشور'],['release-provenance.yml','دليل منشأ الإصدار'],['@pages','نشر GitHub Pages']]],
       ['سلامة الكود وسلسلة التوريد',[
-        ['security.yml','فحوص الأمان الأساسية'],['advanced-security.yml','الفحص المتقدم وسلسلة التوريد'],['scorecard.yml','OpenSSF Scorecard'],['@dependabot','Dependabot — مراقبة الاعتماديات'],['upgrade-checks.yml','فحص الترقيات'],['cross-browser.yml','التوافق بين المتصفحات'],['browser-upgrade.yml','فحص تحديث المتصفح']]],
+        ['security.yml','فحوص الأمان الأساسية'],['advanced-security.yml','الفحص المتقدم وسلسلة التوريد'],['albo3d-security.yml','البعد القاطع — الاختبارات البرمجية'],['scorecard.yml','OpenSSF Scorecard'],['@dependabot','Dependabot — مراقبة الاعتماديات'],['upgrade-checks.yml','فحص الترقيات'],['cross-browser.yml','التوافق بين المتصفحات'],['browser-upgrade.yml','فحص تحديث المتصفح']]],
       ['الحماية الإضافية AEGIS',[
         ['aegis-defense.yml','مصفوفة الدفاع AEGIS'],['aegis-integrity.yml','سلامة AEGIS المستقلة'],['aegis-generation-three.yml','AEGIS III'],['aegis-absolute.yml','AEGIS IV'],['aegis-guardian.yml','Guardian'],['aegis-nemesis.yml','Nemesis'],['aegis-cosmic.yml','Cosmic Core'],['aegis-atlas-independent.yml','Atlas'],['aegis-axiom-independent.yml','Axiom'],['aegis-eternity-independent.yml','Eternity'],['aegis-horizon-independent.yml','Horizon'],['aegis-neural-independent.yml','Neural — قياس شذوذ أزمنة CI (لا يرصد الهجمات)'],['aegis-prism-independent.yml','Prism'],['aegis-singularity-independent.yml','Singularity'],['aegis-vault-independent.yml','Vault — تدقيق صلاحيات سير العمل (لا يدير الأسرار)']]],
       ['التعافي والحوكمة',[
@@ -3680,7 +3754,7 @@
       for(const run of runs){const key=keyOf(typeof run?.path==='string'?run.path:'');if(key&&(!latest.has(key)||Date.parse(run.created_at)>Date.parse(latest.get(key).created_at)))latest.set(key,run);}
       list.replaceChildren();
       let passed=0,failed=0,unknown=0;
-      for(const [name,entries] of groups){const detail=make('details',list);detail.className='scan-history';detail.open=true;make('summary',detail,name);
+      for(const [name,entries] of groups){const detail=make('details',list);detail.className='scan-history';make('summary',detail,name+' · '+securityCount(entries.length));
         for(const [key,label] of entries){
           const run=latest.get(key);const [state,message]=workflowEvidenceState(run,Date.now(),key==='aegis-operational-evidence.yml'?2*86400000:7*86400000);
           if(state==='pass')passed++;else if(state==='fail')failed++;else unknown++;
@@ -3713,7 +3787,7 @@
     void refresh();
   }
 
-  async function mountSecurityScanner(parent) {
+  async function mountSecurityScanner(parent,panels,initialScan,refreshDashboard) {
     var scanner = section(parent, 'فحص الحماية المباشر');
     const command=parent.querySelector('.soc-command');if(command)command.after(scanner);else parent.prepend(scanner);
     scanner.classList.add('security-scan');
@@ -3732,6 +3806,7 @@
         }
         msg.textContent = 'اكتمل فحص قاعدة البيانات.';
         await refreshHistory();
+        await refreshDashboard();
       } catch (e) {
         updateInfrastructure('mfa','warn','تعذر التحقق');
         updateInfrastructure('data','warn','تعذر التحقق');
@@ -3776,9 +3851,10 @@
       } finally { headerBtn.disabled = false; }
     });
     headerBtn.className = 'btn btn-dark';
-    const updateInfrastructure = mountInfrastructureStatus(parent);
-    mountSecurityEvidence(parent, updateInfrastructure);
-    const production=section(parent,'المراقبة الخارجية للموقع المنشور');
+    const updateInfrastructure = mountInfrastructureStatus(panels.defense,panels.settings);
+    if(initialScan){renderScan(results,initialScan);for(const [id,required] of [['mfa',['mfa','session']],['data',['rls','private_tables','admin_rpc','storage','upload_limits']]]){const state=verifiedCheckState(initialScan,required);updateInfrastructure(id,state==='fail'?'fail':'warn',state==='fail'?'خلل في آخر فحص':'راجع نتيجة آخر فحص');}}
+    mountSecurityEvidence(panels.evidence, updateInfrastructure);
+    const production=section(panels.evidence,'المراقبة الخارجية للموقع المنشور');
     make('p',production,'فحص اصطناعي للصفحات العامة وشهادة TLS كل ست ساعات تقريبًا عبر GitHub Actions، دون حسابات أو تتبع الزوار. قد تتأخر الجدولة؛ التحذيرات لا تعني توقف الموقع.');
     const prodMsg=make('p',production,'لم تُقرأ نتيجة الفحص بعد.');prodMsg.setAttribute('role','status');
     const prodButton=action(production,'قراءة آخر فحص خارجي',async()=>{
@@ -3793,7 +3869,7 @@
       }catch(_){prodMsg.textContent='تعذر التحقق من سجل المراقبة الخارجية.';}finally{prodButton.disabled=false;}
     });prodButton.className='btn btn-gold';
     const prodLink=make('a',production,'سجل المراقبة الخارجية');prodLink.href='https://github.com/barham-ps/barham-ps.github.io/actions/workflows/production-monitor.yml';prodLink.target='_blank';prodLink.rel='noopener noreferrer';prodLink.className='btn btn-ghost';
-    var gh = section(parent, 'نتائج فحص الكود في GitHub');
+    var gh = section(panels.evidence, 'نتائج فحص الكود في GitHub');
     var ghMsg = make('p', gh, 'يمكنك قراءة آخر نتيجة متاحة للفرع الرئيسي من سجل GitHub Actions.');
     ghMsg.setAttribute('role', 'status');
     var ghBtn = action(gh, 'قراءة نتيجة فحص الكود', async () => {
@@ -3815,8 +3891,8 @@
           ghMsg.textContent = 'لا يوجد تشغيل ظاهر للفحص حتى الآن.';
           return;
         }
-        const ciState = item.status === 'completed' ? (item.conclusion === 'success' ? 'pass' : item.conclusion === 'failure' ? 'fail' : 'warn') : 'warn';
-        updateInfrastructure('ci',ciState,ciState === 'pass' ? 'نجح آخر تشغيل' : ciState === 'fail' ? 'فشل آخر تشغيل' : 'غير مكتمل');
+        const [ciState,ciMessage] = workflowEvidenceState(item);
+        updateInfrastructure('ci',ciState,ciMessage);
         var labels = {
           success: 'نجح',
           failure: 'فشل',
