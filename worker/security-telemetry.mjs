@@ -19,7 +19,7 @@ export async function deliverSecurityEvent(env, event, fetcher=fetch) {
   const url=endpoint(env);
   if (!url || !env.SECURITY_EVENT_LIMIT) return 'unconfigured';
   // Global per-location event budget, independent from denial/Telegram budgets.
-  try { if (!(await env.SECURITY_EVENT_LIMIT.limit({key:'siem-egress'})).success) return 'throttled'; }
+  try { if (!(await env.SECURITY_EVENT_LIMIT.limit({key:event.kind==='health_probe'?'siem-heartbeat-egress':'siem-egress'})).success) return 'throttled'; }
   catch { return 'limiter-failed'; }
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3000);
   try {
