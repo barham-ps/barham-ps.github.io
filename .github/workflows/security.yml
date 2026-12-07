@@ -143,3 +143,10 @@ jobs:
           console.log('Browser-global SDK smoke test passed');
           JS
 
+
+  free-open-source-tooling:
+    if: github.event_name != 'schedule'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/free-security.yml
