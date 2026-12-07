@@ -35,3 +35,11 @@ test('daily heartbeat uses a fixed non-incident schema',async()=>{
  const e=env();const result=await deliverSecurityHeartbeat(e,async(url,opts)=>{const p=JSON.parse(opts.body);assert.equal(p.kind,'health_probe');assert.equal(p.severity,'low');assert.equal(p.source,'barham-edge');assert.deepEqual(Object.keys(p).sort(),['id','kind','schema','severity','source','time']);return new Response(null,{status:204});});assert.equal(result,'delivered');
 });
 
+
+test('scheduled SIEM heartbeat fails task on missing or rejected collector',async(t)=>{
+ const e=env(),seen=[];
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{seen.push(JSON.parse(opts.body));return new Response(null,{status:204});});
+ await guard.scheduled({cron:'*/15 * * * *'},e,{});
+ assert.equal(seen.length,1);assert.equal(seen[0].kind,'health_probe');
+ await assert.rejects(guard.scheduled({cron:'*/15 * * * *'},{},{}),/siem_heartbeat_not_delivered/);
+});

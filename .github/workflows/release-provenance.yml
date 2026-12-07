@@ -64,6 +64,7 @@ jobs:
             ${{ runner.temp }}/crypto-evidence/slh-signature.bin
             ${{ runner.temp }}/crypto-evidence/ml-public.pem
             ${{ runner.temp }}/crypto-evidence/ml-signature.bin
+            ${{ runner.temp }}/crypto-evidence/signature-policy.txt
             ${{ runner.temp }}/crypto-evidence/pages-edge.sha256
       - name: Verify signed build provenance
         env:
