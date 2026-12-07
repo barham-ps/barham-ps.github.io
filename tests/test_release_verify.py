@@ -34,7 +34,14 @@ class ReleaseTests(unittest.TestCase):
                 f=p/name
                 f.parent.mkdir(parents=True,exist_ok=True)
                 f.write_bytes(b"x")
+            root=p
+            (root/"genealogy/gaza.json").write_text('{"publicationStatus":"privacy-review","personCount":0,"nodes":[{"id":0,"name":"عائلة برهم","generation":0,"parent":null}]}',encoding="utf-8")
+            (root/"genealogy/index.html").write_text('<li data-node="0" data-name="عائلة برهم" data-generation="0" data-search=""></li>',encoding="utf-8")
             self.assertEqual(validate(p),len(ALLOWED))
+            (p/'genealogy/gaza.json').write_text('{"nodes":[{"name":"synthetic"}]}')
+            with self.assertRaises(ValueError): validate(p)
+            (root/"genealogy/gaza.json").write_text('{"publicationStatus":"privacy-review","personCount":0,"nodes":[{"id":0,"name":"عائلة برهم","generation":0,"parent":null}]}',encoding="utf-8")
+            (root/"genealogy/index.html").write_text('<li data-node="0" data-name="عائلة برهم" data-generation="0" data-search=""></li>',encoding="utf-8")
             (p/"private.txt").write_bytes(b"x")
             with self.assertRaises(ValueError): validate(p,True)
     def test_symlink_rejected(self):

@@ -14,3 +14,6 @@
 - https://supabase.com/docs/guides/database/postgres/row-level-security
 - https://docs.clamav.net/
 - https://csrc.nist.gov/projects/post-quantum-cryptography
+
+## 2026-12-07: publication quarantine
+The public genealogy HTML and legacy JSON are reduced to a non-person family root during consent and age review. Existing links, branding, private correction request paths and navigation remain. The current build rejects person records in these structured assets until review is approved. This is a temporary removal from current public releases, not deletion from Git history, forks, prior caches or downloaded copies. The owner must review consent and arrange private, authorized storage before publishing any records; do not restore the old public file wholesale. No production DB records changed.

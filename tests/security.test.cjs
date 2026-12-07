@@ -206,12 +206,15 @@ test('V41 design tokens and touch baseline are present', () => {
 
 test('V43 motion respects reduced motion preferences',()=>{const css=fs.readFileSync('portal.css','utf8').split('/* V43:')[1];assert.match(css,/prefers-reduced-motion:no-preference/);assert.match(css,/prefers-reduced-motion:reduce/);assert.match(css,/animation:none!important/);});
 
-test('genealogy preserves all source nodes, spellings and parent hierarchy', () => {
+test('public genealogy contains only the approved non-person root while privacy review is pending', () => {
  const data=JSON.parse(fs.readFileSync('genealogy/gaza.json','utf8'));
  const tree=fs.readFileSync('genealogy/index.html','utf8');
  const nodes=data.nodes;
- assert.equal(nodes.length,367);
- assert.equal(data.personCount,366);
+ assert.equal(nodes.length,1);
+ assert.equal(data.personCount,0);
+ assert.equal(data.publicationStatus,'privacy-review');
+ assert.deepEqual(nodes,[{id:0,name:'عائلة برهم',generation:0,parent:null}]);
+ assert.equal((tree.match(/data-search="[^"]*"/g)||[]).length,1);
  assert.equal(new Set(nodes.map(n=>n.id)).size,nodes.length);
  const stack=[],rendered=[];
  const escape=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -795,7 +798,7 @@ test('production MFA gate is restrictive and covers private RPCs and storage',()
 
 test('genealogy privacy notice and edge cache restrictions are explicit',()=>{
  const tree=fs.readFileSync('genealogy/index.html','utf8');
- assert.ok(tree.includes('السجل التاريخي منشور للعامة'));
+ assert.ok(tree.includes('أُوقف نشر أسماء الأفراد والفروع العامة مؤقتًا'));
  assert.ok(tree.includes('حقوق الخصوصية وطلب الحجب'));
  assert.match(fs.readFileSync('_headers','utf8'),/\/genealogy\/\*\n  Cache-Control: no-store\n  X-Robots-Tag: noindex, noarchive/);
  const v=JSON.parse(fs.readFileSync('vercel.json','utf8'));

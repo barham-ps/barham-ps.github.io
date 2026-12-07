@@ -22,6 +22,10 @@ def check(host):
     assert s==405 and h.get('Allow')=='POST' and body==b'', 'CSP route not confined to POST'
     s,h,body=request('POST','/__security/csp',b'{}')
     assert s==400 and body==b'', 'CSP receiver accepted invalid input'
+    # A minimal synthetic CSP violation contains no user data and confirms
+    # the collector actually accepts a report, not merely the rejection path.
+    s,h,body=request('POST','/__security/csp',b'{"csp-report":{"effective-directive":"script-src","disposition":"report"}}')
+    assert s==204 and h.get('X-Family-Guard')=='omega-csp-received' and body==b'', 'CSP collector delivery not confirmed'
     s,h,_=request('HEAD','/families/'); assert s==200 and h.get('Cache-Control')=='no-store' and 'noindex' in h.get('X-Robots-Tag',''), 'private route protection missing'
     for method,path,status in [('GET','/security-firewall-check',204),('GET','/_worker.js',404),('GET','/database/omega-test.sql',404),('POST','/',405)]:
         actual,h,body=request(method,path)
