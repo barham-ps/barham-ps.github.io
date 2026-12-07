@@ -14,6 +14,6 @@ class ContentPolicyTest(unittest.TestCase):
         self.assertEqual(edge,policy+"; report-uri /__security/csp")
         self.assertIn("style-src 'self' https://hcaptcha.com",headers.split('Content-Security-Policy-Report-Only: ',1)[1].splitlines()[0])
         self.assertIn('Cross-Origin-Embedder-Policy-Report-Only: credentialless',headers)
-        self.assertNotIn("\\n  Cross-Origin-Embedder-Policy: ",headers)
+        self.assertNotRegex(headers,r'(?m)^  Cross-Origin-Embedder-Policy:')
         self.assertNotIn("'unsafe-inline'",next(d for d in meta.split(';') if d.strip().startswith('script-src ')))
 if __name__=='__main__': unittest.main()
