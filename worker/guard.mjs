@@ -16,6 +16,10 @@ function blocked(status, label, atomicTrace) {
     "Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "Referrer-Policy":"no-referrer",
     "Strict-Transport-Security":"max-age=31536000; includeSubDomains; preload",
+    "Permissions-Policy":"camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), display-capture=(), accelerometer=(), gyroscope=(), magnetometer=(), publickey-credentials-get=(), publickey-credentials-create=()",
+    "Cross-Origin-Opener-Policy":"same-origin",
+    "Cross-Origin-Resource-Policy":"same-origin",
+    "X-Robots-Tag":"noindex, nofollow, noarchive",
     "X-Family-Guard":label,
     "X-Atomic-Shield":atomicTrace?"ENGAGED":"ACTIVE"
   });
@@ -155,6 +159,10 @@ async function handleRequest(request,env,ctx,notify=queueAtomicAlert){
           const policy=response.headers.get(name);
           if (policy && !/(?:^|;)\s*report-to\s/i.test(policy)) response.headers.set(name,policy+"; report-to portal-csp");
         }
+      }
+      if (/^\/(?:families|genealogy)(?:\/|$)/.test(path)) {
+        response.headers.delete("Access-Control-Allow-Origin");
+        response.headers.delete("Access-Control-Allow-Credentials");
       }
       if (path==="/families" || path.startsWith("/families/")) {
         response.headers.set("Cache-Control","no-store");

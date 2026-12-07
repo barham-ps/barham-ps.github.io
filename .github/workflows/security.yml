@@ -47,6 +47,7 @@ jobs:
           rm -rf "$stage"
           node --test tests/security.test.cjs tests/upgrade.test.cjs tests/family-admin.test.cjs
           python3 -m unittest discover -s tests -p 'test_production_monitor.py'
+          python3 -m unittest discover -s tests -p 'test_security_headers_audit.py'
           python3 -m unittest discover -s tests -p test_release_transparency.py
           node -e "JSON.parse(require('fs').readFileSync('vercel.json'))"
           python3 - <<'PY'

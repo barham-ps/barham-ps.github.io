@@ -25,22 +25,38 @@
 /icon.svg
   Cache-Control: public, max-age=300, must-revalidate
 
-# Privacy-sensitive public historical record: reduce intermediary/browser retention.
+# Privacy-sensitive pages: restrict cross-origin browser reads and caching.
+# This is defense in depth; public files are still public, not access-controlled.
+/genealogy
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, noarchive
+  ! Access-Control-Allow-Origin
+  ! Access-Control-Allow-Credentials
 /genealogy/*
   Cache-Control: no-store
   X-Robots-Tag: noindex, noarchive
+  ! Access-Control-Allow-Origin
+  ! Access-Control-Allow-Credentials
 /genealogy/
   Cache-Control: no-store
   X-Robots-Tag: noindex, noarchive
+  ! Access-Control-Allow-Origin
+  ! Access-Control-Allow-Credentials
 
 # Relief forms and private administration are not search-engine content.
 # These are response-cache controls, not authorization controls.
 /families
   Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow, noarchive
+  ! Access-Control-Allow-Origin
+  ! Access-Control-Allow-Credentials
 /families/*
   Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow, noarchive
+  ! Access-Control-Allow-Origin
+  ! Access-Control-Allow-Credentials
 /families/
   Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow, noarchive
+  ! Access-Control-Allow-Origin
+  ! Access-Control-Allow-Credentials

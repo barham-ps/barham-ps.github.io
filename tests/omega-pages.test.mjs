@@ -42,3 +42,29 @@ test('HTML and redirect responses must not be cached even if assets request cach
  env.ASSETS.fetch=async()=>new Response(null,{status:301,headers:{Location:'/families/','Cache-Control':'public'}});
  assert.equal((await g.fetch(req('/families'),env)).headers.get('Cache-Control'),'no-store');
 });
+
+test('privacy-sensitive routes detach cross-origin access without altering public navigation',async()=>{
+ const g=createPagesGuard({...config,headers:[...config.headers,['/families/*',{'Access-Control-Allow-Origin':null}]]});
+ const env={ASSETS:{fetch:async()=>new Response('static fixture',{headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Credentials':'true'}})}};
+ for(const path of ['/families','/families/','/genealogy']){
+  const r=await g.fetch(req(path),env);
+  assert.equal(r.status,200);assert.equal(await r.text(),'static fixture');
+  assert.equal(r.headers.get('Access-Control-Allow-Origin'),null);
+  assert.equal(r.headers.get('Access-Control-Allow-Credentials'),null);
+ }
+ assert.equal((await g.fetch(req('/portal.js'),env)).headers.get('Access-Control-Allow-Origin'),'*');
+});
+test('all synthetic guard responses have isolation, privacy and browser security headers',async()=>{
+ const g=createPagesGuard(config);
+ const env={ASSETS:{fetch:async()=>{throw Error('fixture');}}};
+ for(const [path,method,status] of [['/missing','GET',404],['/','POST',405],['/security-firewall-check','HEAD',204],['/','GET',503]]){
+  const r=await g.fetch(req(path,method),env);
+  assert.equal(r.status,status);
+  assert.match(r.headers.get('Permissions-Policy'),/camera=\(\)/);
+  assert.equal(r.headers.get('Cross-Origin-Opener-Policy'),'same-origin');
+  assert.equal(r.headers.get('Cross-Origin-Resource-Policy'),'same-origin');
+  assert.match(r.headers.get('X-Robots-Tag'),/noindex/);
+  assert.equal(r.headers.get('X-Content-Type-Options'),'nosniff');
+  assert.equal(r.headers.get('Cache-Control'),'no-store');
+ }
+});
