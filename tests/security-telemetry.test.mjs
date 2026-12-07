@@ -43,3 +43,14 @@ test('scheduled SIEM heartbeat fails task on missing or rejected collector',asyn
  assert.equal(seen.length,1);assert.equal(seen[0].kind,'health_probe');
  await assert.rejects(guard.scheduled({cron:'*/15 * * * *'},{},{}),/siem_heartbeat_not_delivered/);
 });
+
+test('heartbeat has an independent bounded egress budget even when incident queue is saturated',async()=>{
+ const e=env(),keys=[];
+ e.SECURITY_EVENT_LIMIT.limit=async({key})=>{keys.push(key);return {success:key==='siem-heartbeat-egress'}};
+ const send=async()=>new Response(null,{status:204});
+ assert.equal(await deliverSecurityEvent(e,{kind:'canary'},send),'throttled');
+ assert.equal(await deliverSecurityHeartbeat(e,send),'delivered');
+ assert.deepEqual(keys,['siem-egress','siem-heartbeat-egress']);
+ e.SECURITY_EVENT_LIMIT.limit=async()=>({success:false});
+ assert.equal(await deliverSecurityHeartbeat(e,()=>assert.fail()),'throttled');
+});
