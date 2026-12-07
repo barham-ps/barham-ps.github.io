@@ -47,3 +47,12 @@ export function recordSecurityEvent(env,ctx,kind) {
   })();
   ctx.waitUntil(work);
 }
+
+// Scheduled proof of connectivity, not a threat event. Not callable via an HTTP route.
+export async function deliverSecurityHeartbeat(env,fetcher=fetch){
+ const e={schema:1,source:'barham-edge',kind:'health_probe',severity:'low',id:crypto.randomUUID(),time:new Date().toISOString()};
+ const result=await deliverSecurityEvent(env,e,fetcher);
+ if(result!=='unconfigured')console.info('portal_security_heartbeat',result,e.id);
+ return result;
+}
+

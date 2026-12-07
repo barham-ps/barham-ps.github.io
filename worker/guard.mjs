@@ -2,7 +2,7 @@
 import {classifyAtomic,queueAtomicAlert} from "./atomic-edge.mjs";
 import {omegaSignal} from "./omega-signal.mjs";
 export {OmegaSignal} from "./omega-signal.mjs";
-import {recordSecurityEvent} from "./security-telemetry.mjs";
+import {recordSecurityEvent,deliverSecurityHeartbeat} from "./security-telemetry.mjs";
 import {runScheduledDailyReport,DAILY_CRON} from "./daily-health.mjs";
 const SECRET_PATH = /^\/(?:\.git(?:\/|$)|\.github(?:\/|$)|\.env(?:[./]|$)|database(?:\/|$)|scripts(?:\/|$)|tests(?:\/|$)|supabase(?:\/|$)|worker(?:\/|$)|backups(?:\/|$)|compliance(?:\/|$)|isms(?:\/|$)|dist(?:\/|$)|node_modules(?:\/|$)|vendor(?:\/|$)|wp-admin(?:\/|$)|wp-login\.php(?:\/|$))/i;
 const DEVELOPMENT_FILE = /(?:^|\/)(?:_config\.yml|_headers|wrangler\.jsonc|vercel\.json|package(?:-lock)?\.json)(?:\/|$)|\.(?:sql|sh|py|cjs|mjs|ts|md|toml|ya?ml|bak|backup|old|dump)(?:\/|$)/i;
@@ -174,6 +174,8 @@ export default {
     if(controller.cron!==DAILY_CRON)return;
     // No public endpoint, no attacker-supplied probe URL, no synthetic incident warning.
     const probe=(request)=>handleRequest(request,env,undefined,()=>crypto.randomUUID());
-    await runScheduledDailyReport(env,probe,controller.scheduledTime);
+    try { await runScheduledDailyReport(env,probe,controller.scheduledTime); }
+    finally { await deliverSecurityHeartbeat(env); }
   }
 };
+

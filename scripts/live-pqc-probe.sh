@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Explicit TLS 1.3 hybrid-only handshake. No credentials, no application data.
+set -euo pipefail
+openssl version
+if ! openssl list -tls-groups | grep -qi X25519MLKEM768; then echo 'Hybrid TLS group unavailable; no evidence'; exit 1; fi
+umask 077
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+failed=0
+probe() {
+  local host=$1
+  if timeout 25 openssl s_client -connect "$host:443" -servername "$host" -verify_hostname "$host" -verify_return_error -tls1_3 -groups X25519MLKEM768 -brief </dev/null >"$work/out" 2>&1 && grep -qi X25519MLKEM768 "$work/out" && grep -qi 'Verification: OK' "$work/out"; then
+    printf '%s\n' "$host: TLS 1.3 X25519MLKEM768 certificate-verified handshake"
+    return 0
+  fi
+  printf '%s\n' "$host: hybrid key agreement NOT verified"
+  return 1
+}
+# Fail the Cloudflare evidence job if either required hostname is not verified.
+for host in barham-ps.pages.dev barham-ps-github-io.m0had-b0rh0m.workers.dev; do probe "$host" || failed=1; done
+# Independent providers, observed separately; no false claim of complete PQC.
+for host in barham-ps.github.io vfxxghfmkmgdqrczeowx.supabase.co; do probe "$host" || true; done
+exit "$failed"
+

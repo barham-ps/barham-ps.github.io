@@ -3386,6 +3386,8 @@
     make('p',panel,'سجل توثيقي للإصدارات المدمجة؛ الأعداد أدلة اختبارات وقت الإصدار وليست قياسًا حاليًا للحماية.');
     const list=make('div',panel);list.className='soc-release-grid';
     const releases=[
+      ['62','تفعيل حماية التكافل وPasskeys','Turnstile مفروض من الخادم؛ اجتاز اختبار النطاقين دون إنشاء سجل أسرة.'],
+      ['61','مركز العمليات الأمنية','لوحة إدارة موحدة لمؤشرات الأمان والأدلة.'],
       ['60','البعد القاطع · تكامل WSGI','86 اختبارًا؛ 98 مسارًا مطابقًا في وضع المراقبة؛ يحتاج مضيف Python دائم للتطبيق على الزوار.'],
       ['59','البعد القاطع Plus','ست وحدات إضافية، 78 اختبارًا وقت الإصدار؛ ليست إثباتًا للنشر الحي.'],
       ['58','البعد القاطع · الأساس','11 طبقة و40 اختبارًا وقت الإصدار.'],
@@ -3410,7 +3412,7 @@
       ['13','الخصوصية والمرونة','جاهزية MFA والنسخ غير القابلة للتغيير وفحص البرمجيات الخبيثة وPQC.']
     ];
     const repo='https://github.com/barham-ps/barham-ps.github.io';
-    const previous=make('details',panel);make('summary',previous,'الإصدارات السابقة · '+securityCount(releases.length-5));const older=make('div',previous);older.className='soc-release-grid';
+    const previous=make('details',panel);make('summary',previous,'الإصدارات السابقة · '+securityCount(releases.filter(x=>Number(x[0])<56).length));const older=make('div',previous);older.className='soc-release-grid';
     for(const [id,title,description] of releases){
       const card=make('article',Number(id)>=56?list:older);card.className='soc-release-card';make('span',card,'PR #'+id).className='soc-release-number';make('h3',card,title);make('p',card,description);
       const link=make('a',card,'دليل الإصدار');link.href=repo+'/pull/'+id;link.target='_blank';link.rel='noopener noreferrer';link.className='btn btn-ghost';
@@ -3419,6 +3421,11 @@
     for(const [label,url] of [['سجل تحديثات المستودع',repo+'/commits/main/'],['كل طلبات الدمج',repo+'/pulls?q=is%3Apr+is%3Amerged'],['كل اختبارات AEGIS وATOMIC',repo+'/actions'],['دليل تشغيل البعد القاطع',repo+'/tree/main/scripts/albo3d'],['مركز الشفافية العام','./trust/']]){
       const a=make('a',archive,label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.className='btn btn-ghost';
     }
+  }
+  function siemEvidence(summary,now=Date.now()){
+    const stamp=Date.parse(summary?.latest_at||'');
+    if(!Number.isFinite(stamp)||stamp>now+60000||now-stamp>36*3600000)return ['warn','لا دليل وصول حديث'];
+    return ['pass','وصل حدث أمني فعلي'];
   }
   function renderSecurityDashboard(target,d){
     const expanded=Array.from(target.querySelectorAll('details.soc-detail')).map(x=>x.open);
@@ -3436,6 +3443,22 @@
       ['آخر فحص',checks.length?securityCount(failed)+' خلل':'لم يُفحص',checks.length?securityCount(warn)+' تنبيه':'لا نتيجة لهذا المسؤول',checks.length?(failed?'fail':'warn'):'warn']
     ];
     for(const [title,value,detail,state] of cards){const c=make('div',grid);c.className='soc-metric '+state;make('small',c,title);make('strong',c,value);make('span',c,detail);}
+    const live=make('div',target);live.className='soc-detail';
+    make('h3',live,'SIEM · استقبال أحداث الحافة المباشر');
+    const captchaRow=make('div',live);captchaRow.className='scan-result';make('strong',captchaRow,'CAPTCHA الإجباري لتسجيل الأسر');
+    const captchaStatus=make('span',captchaRow,d.relief_captcha_required===true?'مفروض بالخادم':d.relief_captcha_required===false?'غير مفروض':'غير مؤكد');captchaStatus.className='scan-state '+(d.relief_captcha_required===true?'pass':'warn');
+    const siem=d.siem,[siemState,siemLabel]=siemEvidence(siem);
+    const statusRow=make('div',live);statusRow.className='scan-result';make('strong',statusRow,'Cloudflare → Supabase');make('span',statusRow,siemLabel).className='scan-state '+siemState;
+    if(siem){
+      make('p',live,'آخر وصول: '+(siem.latest_at?formatPortalTime(siem.latest_at):'لم يصل حدث بعد')+' • آخر نبضة: '+(siem.heartbeat_at?formatPortalTime(siem.heartbeat_at):'لم تصل بعد'));
+      const counts=make('div',live);counts.className='soc-grid';
+      for(const [label,num,style] of [['أحداث الحافة · ٢٤ ساعة',siem.events_24h,'neutral'],['أحداث عالية الأولوية · ٢٤ ساعة',siem.high_24h,siem.high_24h>0?'warn':'neutral']]){
+        const tile=make('div',counts);tile.className='soc-metric '+style;make('small',tile,label);make('strong',tile,securityCount(num));
+      }
+      const kinds={malformed_request:'طلبات مشوهة',blocked_method:'طرق محجوبة',blocked_path:'مسارات محجوبة',canary:'مؤشرات فخ أمني',scanner:'مؤشرات فحص',rate_limited:'تجاوز المعدل',csp_violation:'انتهاكات CSP',asset_unavailable:'تعذر أصل الملفات'};
+      for(const x of Array.isArray(siem.by_kind)?siem.by_kind:[]){if(!Object.hasOwn(kinds,x.kind))continue;const row=make('div',live);row.className='scan-result';make('span',row,kinds[x.kind]);make('strong',row,securityCount(x.total));}
+      make('small',live,'تجميع محدود لمدة ١٤ يومًا، دون معلومات تعريفية. لا يمثل جميع الزيارات أو منصة XDR مؤسسية.');
+    }
     const inventory=d.security_inventory;
     const inventoryBox=make('div',target);inventoryBox.className='soc-detail';
     make('h3',inventoryBox,'الجرد الأمني المباشر من قاعدة البيانات');
@@ -3575,7 +3598,7 @@
       function drawReviews(rows){reviewList.replaceChildren();for(const e of Array.isArray(rows)?rows:[])make('p',reviewList,statusLabels[e.action]||e.action);if(!reviewList.children.length)make('p',reviewList,'لا قرارات متاحة.');}
       drawReviews(d.recent_reviews);
       mountSecurityReleases(panels.releases);
-      await mountSecurityScanner(panels.scan,panels,d.latest_scan,refreshDashboard);
+      await mountSecurityScanner(panels.scan,panels,d.latest_scan,refreshDashboard,d);
       if(current())securityTimer=setInterval(refreshDashboard,60000);
     } catch (e) {
       if(!current())return;
@@ -3660,7 +3683,7 @@
     return 'warn';
   }
 
-  function mountInfrastructureStatus(parent,settings=parent) {
+  function mountInfrastructureStatus(parent,settings=parent,summary={}) {
     const panel = section(parent, 'طبقات الحماية — ما يعمل وما ينقص');
     make('p', panel, 'حالة الخدمات الخارجية لا تُعدّ مفعّلة لمجرد وجود ملف إعداد. افحصها بعد الربط والنشر.');
     const items = [
@@ -3679,7 +3702,9 @@
       ['captcha','CAPTCHA (hCaptcha / Turnstile)',window.familyCaptcha.enabled ? 'مفتاح عام موجود؛ يلزم إثبات فرض CAPTCHA في Auth.' : 'التكامل جاهز برمجيًا؛ لا يوجد مفتاح موقع مفعّل.','warn',window.familyCaptcha.enabled ? 'بانتظار التحقق' : 'غير مفعّل'],
       ['passkeys','Passkeys / FIDO2','التسجيل والدخول بمفتاح المرور على نطاق GitHub الأساسي فقط؛ تبقى المصادقة الثنائية للإدارة، ويحتاج اختبار المفتاح بجهاز حقيقي.','warn',window.FAMILY_SECURITY_CONFIG?.passkeysEnabled===true?'مهيأ؛ تحقق بالجهاز':'غير مفعّل'],
       ['pqc','PQC / RASP','يلزم دعم مزود TLS أو بيئة تشغيل خلفية مناسبة.','warn','غير مؤكد'],
-      ['siem','SIEM / XDR','سجل التدقيق الداخلي ليس SIEM؛ يلزم مزود تنبيهات ومراقبة مستقل.','warn','غير متكامل'],
+      ['siem','SIEM / XDR','استقبال Cloudflare إلى قاعدة خاصة ومراقبة محدودة. XDR المؤسسي غير مفعّل؛ راجع زمن آخر وصول في لوحة العمليات.',...siemEvidence(summary.siem)],
+      ['relief-captcha','Turnstile / التكافل','الحالة من قاعدة الإنتاج؛ لا تعتمد على مفتاح موقع فقط.',summary.relief_captcha_required===true?'pass':'warn',summary.relief_captcha_required===true?'مفروض بالخادم':'غير مؤكد'],
+      ['privacy-crypto','FHE / ZKP / MPC','تتطلب بروتوكولًا وحالة استخدام ومراجعة مستقلة؛ لا تستخدم لتشفير عام دون تصميم.', 'warn','غير مطبّق إنتاجيًا'],
       ['backup','Immutable Backups','يلزم وجهة مستقلة ذات قفل احتفاظ واختبار استعادة البيانات والملفات.','warn','غير مؤكد'],
       ['password','كلمات المرور المسربة','فحص HIBP في واجهة إنشاء وتغيير كلمة المرور؛ فرضه على خادم Supabase يتطلب خطة مناسبة وتفعيل الإعداد.','warn','فحص الواجهة فقط'],
       ['mail','تسليم البريد الإلكتروني','يلزم تثبيت تسليم رسائل التسجيل والاستعادة وتغيير البريد عبر SMTP واختبار صندوق بريد حقيقي.','warn','بحاجة إلى تحقق'],
@@ -3790,7 +3815,7 @@
     void refresh();
   }
 
-  async function mountSecurityScanner(parent,panels,initialScan,refreshDashboard) {
+  async function mountSecurityScanner(parent,panels,initialScan,refreshDashboard,summary) {
     var scanner = section(parent, 'فحص الحماية المباشر');
     const command=parent.querySelector('.soc-command');if(command)command.after(scanner);else parent.prepend(scanner);
     scanner.classList.add('security-scan');
@@ -3854,7 +3879,7 @@
       } finally { headerBtn.disabled = false; }
     });
     headerBtn.className = 'btn btn-dark';
-    const updateInfrastructure = mountInfrastructureStatus(panels.defense,panels.settings);
+    const updateInfrastructure = mountInfrastructureStatus(panels.defense,panels.settings,summary);
     if(initialScan){renderScan(results,initialScan);for(const [id,required] of [['mfa',['mfa','session']],['data',['rls','private_tables','admin_rpc','storage','upload_limits']]]){const state=verifiedCheckState(initialScan,required);updateInfrastructure(id,state==='fail'?'fail':'warn',state==='fail'?'خلل في آخر فحص':'راجع نتيجة آخر فحص');}}
     mountSecurityEvidence(panels.evidence, updateInfrastructure);
     const production=section(panels.evidence,'المراقبة الخارجية للموقع المنشور');
