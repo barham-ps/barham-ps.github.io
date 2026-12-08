@@ -99,7 +99,7 @@ export function createPagesGuard(config,{fetcher=fetch,now=Date.now}={}) {
         if(asset.body)void asset.body.cancel().catch(()=>{});
         return denial({status:503,kind:'unavailable'});
       }
-      const response=cleanStaticResponse(new Response(asset.body,asset));
+      const response=cleanStaticResponse(new Response(asset.body,asset),result.path);
       if(location)response.headers.set('Location',location);
       else response.headers.delete('Location');
       // Pages Functions do not reliably inherit _headers; generated rules mirror them.

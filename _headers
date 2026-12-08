@@ -47,43 +47,64 @@
 # Enforce COEP only on verified script-free public pages; CAPTCHA pages stay report-only.
 /about
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp
 /about/
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp
 /about/index.html
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp
 /history
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp
 /history/
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp
 /history/index.html
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp
 /membership
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp
 /membership/
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp
 /membership/index.html
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp
 /en
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp
 /en/
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp
 /en/index.html
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp
 /en/history
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp
 /en/history/
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp
 /en/history/index.html
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp
 /en/membership
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp
 /en/membership/
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp
 /en/membership/index.html
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp
 /trust
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp
 /trust/
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp
 /trust/index.html
   Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp

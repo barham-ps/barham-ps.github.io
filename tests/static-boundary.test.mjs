@@ -76,3 +76,15 @@ test('CSP body rejects oversized header envelopes and conflicting message framin
  }
  assert.deepEqual(await readCspBody(new Request('https://example.invalid/',{method:'POST',headers:{'Content-Length':'2'},body:'{}'})),{status:0,value:{}});
 });
+
+for(const [name,impl] of implementations){
+ test(name+' strips document and redirect CORS but retains public asset CORS',async()=>{
+  for(const [path,type,status] of [['/','text/html; charset=utf-8',200],['/membership','text/plain',301],['/','',304],['/portal.js','application/javascript',200]]){
+   const headers={'Content-Type':type,'Access-Control-Allow-Origin':'*','Access-Control-Allow-Credentials':'true','Access-Control-Expose-Headers':'ETag','Access-Control-Allow-Private-Network':'true'};
+   if(status===301)headers.Location='/membership/';
+   const r=await impl.fetch(new Request('https://example.invalid'+path),{ASSETS:{fetch:async()=>new Response(status===301||status===304?null:'fixture',{status,headers})}});
+   assert.equal(r.status,status);
+   for(const key of Object.keys(headers).filter(x=>x.startsWith('Access-Control-')))assert.equal(r.headers.get(key),path==='/portal.js'?headers[key]:null,key);
+  }
+ });
+}

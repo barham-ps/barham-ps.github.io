@@ -167,7 +167,7 @@ async function handleRequest(request,env,ctx,notify=queueAtomicAlert){
         if(original.body)void original.body.cancel().catch(()=>{});
         return blocked(503,"unavailable");
       }
-      const response=cleanStaticResponse(new Response(original.body,original));
+      const response=cleanStaticResponse(new Response(original.body,original),path);
       if(location)response.headers.set("Location",location);
       else response.headers.delete("Location");
       response.headers.set("X-Atomic-Shield","ACTIVE");

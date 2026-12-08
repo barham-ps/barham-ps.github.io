@@ -67,6 +67,21 @@ class SecurityHeaderTests(unittest.TestCase):
                                lambda *_: (404, {**self.headers, "x-family-guard": "omega-denied"}))
         self.assertNotIn("FAIL", result["checks"].values())
 
+    def test_static_strict_csp_and_document_cors(self):
+        policy = self.headers["content-security-policy"].replace("script-src 'self'", "script-src 'none'")
+        policy += "; style-src 'self'; form-action 'none'; trusted-types 'none'; require-trusted-types-for 'script'"
+        good = {**self.headers, "content-security-policy": policy, "cross-origin-embedder-policy": "credentialless"}
+        route = ("/about/", "public", 200)
+        self.assertNotIn("FAIL", audit.inspect(audit.PAGES, route, lambda *_: (200, good))["checks"].values())
+        bad = {**good, "content-security-policy": policy.replace("style-src 'self'", "style-src 'self' 'unsafe-inline'"),
+               "access-control-allow-origin": "*"}
+        checks = audit.inspect(audit.PAGES, route, lambda *_: (200, bad))["checks"]
+        self.assertEqual(checks["Strict static CSP"], "FAIL")
+        self.assertEqual(checks["No cross-origin document read"], "FAIL")
+        bad = {**good, "content-security-policy": self.headers["content-security-policy"],
+               "content-security-policy-report-only": policy}
+        self.assertEqual(audit.inspect(audit.PAGES, route, lambda *_: (200, bad))["checks"]["Strict static CSP"], "FAIL")
+
     def test_owned_hosts_only(self):
         with self.assertRaises(ValueError):
             audit.probe("external.invalid", "/")
