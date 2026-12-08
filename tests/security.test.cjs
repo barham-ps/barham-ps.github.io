@@ -11,7 +11,7 @@ test('HTML policy excludes unsafe script execution and mixed content', () => {
   assert.ok(!/unsafe-inline|unsafe-eval/.test(scripts));
   const wildcards = scripts.trim().split(/\s+/).filter(x => x.includes('*'));
   assert.deepEqual(wildcards, ['https://*.hcaptcha.com']);
-  for (const rule of ["object-src 'none'", "base-uri 'self'", "form-action 'self'", "upgrade-insecure-requests"]) assert.ok(csp.includes(rule));
+  for (const rule of ["default-src 'none'", "script-src-attr 'none'", "object-src 'none'", "base-uri 'none'", "form-action 'self'", "upgrade-insecure-requests"]) assert.ok(csp.includes(rule));
   assert.match(html, /name="referrer" content="no-referrer"/);
   assert.doesNotMatch(html, /\s(onclick|onload|onerror|onsubmit)\s*=/i);
 });

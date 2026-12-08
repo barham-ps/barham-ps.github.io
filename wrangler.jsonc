@@ -26,7 +26,15 @@
       "name": "ABUSE_LIMIT",
       "namespace_id": "621126",
       "simple": {
-        "limit": 60,
+        "limit": 20,
+        "period": 60
+      }
+    },
+    {
+      "name": "SENSITIVE_NAV_LIMIT",
+      "namespace_id": "621129",
+      "simple": {
+        "limit": 20,
         "period": 60
       }
     },
@@ -43,6 +51,14 @@
       "namespace_id": "621128",
       "simple": {
         "limit": 30,
+        "period": 60
+      }
+    },
+    {
+      "name": "PUBLIC_READ_LIMIT",
+      "namespace_id": "621130",
+      "simple": {
+        "limit": 600,
         "period": 60
       }
     }
@@ -62,5 +78,57 @@
         "OmegaSignal"
       ]
     }
-  ]
+  ],
+  "previews": {
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "OMEGA_SIGNAL",
+          "class_name": "OmegaSignal"
+        }
+      ]
+    },
+    "ratelimits": [
+      {
+        "name": "ABUSE_LIMIT",
+        "namespace_id": "1621126",
+        "simple": {
+          "limit": 20,
+          "period": 60
+        }
+      },
+      {
+        "name": "SENSITIVE_NAV_LIMIT",
+        "namespace_id": "1621129",
+        "simple": {
+          "limit": 20,
+          "period": 60
+        }
+      },
+      {
+        "name": "ATOMIC_ALERT_LIMIT",
+        "namespace_id": "1621127",
+        "simple": {
+          "limit": 2,
+          "period": 60
+        }
+      },
+      {
+        "name": "SECURITY_EVENT_LIMIT",
+        "namespace_id": "1621128",
+        "simple": {
+          "limit": 30,
+          "period": 60
+        }
+      },
+      {
+        "name": "PUBLIC_READ_LIMIT",
+        "namespace_id": "1621130",
+        "simple": {
+          "limit": 600,
+          "period": 60
+        }
+      }
+    ]
+  }
 }

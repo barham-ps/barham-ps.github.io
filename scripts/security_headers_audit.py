@@ -66,9 +66,11 @@ def header_checks(headers, category):
     """Check effective directives/values, not merely the existence of headers."""
     csp = headers.get("content-security-policy", "").lower()
     directives = {}
+    duplicate = False
     for part in csp.split(";"):
         words = part.split()
         if words:
+            duplicate |= words[0] in directives
             directives.setdefault(words[0], words[1:])
     hsts = headers.get("strict-transport-security", "")
     ages = re.findall(r"(?:^|;)\s*max-age\s*=\s*(\d+)\s*(?=;|$)", hsts, re.I)
@@ -77,7 +79,11 @@ def header_checks(headers, category):
     robots = {v.strip().lower() for v in headers.get("x-robots-tag", "").split(",")}
     checks = {
         "HSTS >= 1 year": len(ages) == 1 and "," not in hsts and int(ages[0]) >= 31536000,
-        "CSP": directives.get("default-src") in (["'self'"], ["'none'"])
+        "CSP": not duplicate and directives.get("default-src") == ["'none'"]
+        and directives.get("base-uri") == ["'none'"]
+        and directives.get("script-src-attr", directives.get("script-src", directives.get("default-src"))) == ["'none'"]
+        and all(not any(x in directives.get(d, []) for x in ("*", "http:", "https:", "data:", "blob:", "'unsafe-inline'", "'unsafe-eval'"))
+                for d in ("script-src", "script-src-elem"))
         and directives.get("object-src", directives.get("default-src")) == ["'none'"]
         and directives.get("frame-ancestors") == ["'none'"]
         and not any(x in directives.get("script-src", []) for x in ("*", "'unsafe-inline'", "'unsafe-eval'")),
@@ -89,6 +95,7 @@ def header_checks(headers, category):
         "COOP": headers.get("cross-origin-opener-policy", "") == "same-origin",
         "CORP": headers.get("cross-origin-resource-policy", "") == "same-origin",
         "No cookies": "set-cookie" not in headers,
+        "No-store": "no-store" in cache,
     }
     if category in ("relief", "genealogy", "guard"):
         checks["No-store"] = "no-store" in cache
@@ -120,6 +127,9 @@ def inspect(host, route, fetch=probe):
                 "https://" + host + "/families/admin/identity")
         required = set(checks) if host == PAGES else {"HTTP status", "HSTS >= 1 year", "Same-origin HTTPS redirect"}
         if host == PAGES:
+            if path == "/trust/":
+                checks["COEP credentialless"] = headers.get("cross-origin-embedder-policy", "").lower() == "credentialless"
+                required.add("COEP credentialless")
             checks["Edge guard"] = headers.get("x-family-guard") == (
                 "active" if status == 204 else "omega-denied" if category == "guard" else "omega-pages")
             required.add("Edge guard")

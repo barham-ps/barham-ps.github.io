@@ -24,6 +24,10 @@ jobs:
           python3 scripts/verify-sri.py
           python3 scripts/validate_public_build.py --check-source .
           python3 -m unittest discover -s tests -p 'test_public_privacy_gate.py'
+          python3 -m unittest discover -s tests -p test_independent_approval.py
+          python3 -m unittest discover -s tests -p test_continuity_probe.py
+          node --test tests/waf-policy.test.mjs
+          python3 -m unittest discover -s tests -p test_security_signal_matrix.py
           node --test tests/siem-collector.test.mjs tests/security-telemetry.test.mjs tests/omega-signal.test.mjs tests/omega-pages.test.mjs tests/aegis-runtime.test.mjs tests/relief-captcha.test.mjs tests/worker-guard.test.mjs
           node --check portal.js
           node --check atomic-guard.js
@@ -35,12 +39,15 @@ jobs:
           node --check martyrs/admin.js
           node --check footer.js
           bash tests/backup-smoke.sh
+          node --test tests/offline-vault.test.cjs
+          python3 scripts/check-public-credentials.py --self-test
           bash -n scripts/backup-object-lock.sh scripts/pqc-probe.sh
           python3 -m unittest discover -s tests -p 'test_private_av_scanner.py'
           node --check sw.js
           node --check captcha.js
           node --check security-config.js
           sh scripts/build-pages.sh
+          python3 scripts/check-public-credentials.py dist
           test -f dist/_headers && test -f dist/captcha.js
           stage=$(mktemp -d)
           cp -a dist/. "$stage/"

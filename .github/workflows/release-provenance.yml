@@ -38,6 +38,15 @@ jobs:
           cp -a dist/. "$stage/"
           python3 scripts/build-pages-edge.py "$stage"
           sha256sum "$stage/_worker.js" | awk '{print $1 "  _worker.js"}' > "$RUNNER_TEMP/crypto-evidence/pages-edge.sha256"
+          python3 scripts/edge_release_manifest.py dist "$stage" > "$RUNNER_TEMP/crypto-evidence/edge-full-manifest.txt"
+          python3 - <<'PYCODE'
+          import hashlib,json,os
+          from pathlib import Path
+          temp=Path(os.environ["RUNNER_TEMP"])
+          names=["portal.tar","SHA256SUMS","crypto-evidence/merkle.json","crypto-evidence/pages-edge.sha256","crypto-evidence/edge-full-manifest.txt"]
+          data={"schema":2,"commit":os.environ["GITHUB_SHA"],"artifacts":{name:hashlib.sha256((temp/name).read_bytes()).hexdigest() for name in names}}
+          (temp/"crypto-evidence/release-commitment.json").write_text(json.dumps(data,sort_keys=True,separators=(",",":")))
+          PYCODE
           rm -rf "$stage"
       - name: Sign release commitment using NIST SLH-DSA and ML-DSA
         run: |
@@ -46,14 +55,14 @@ jobs:
           algorithms=$(openssl list -signature-algorithms)
           if grep -q SLH-DSA-SHA2-128s <<< "$algorithms" && grep -q ML-DSA-87 <<< "$algorithms" && openssl list -kem-algorithms | grep -q ML-KEM-1024; then
             bash scripts/pqc-probe.sh > "$out/kem-self-test.txt"
-            bash scripts/sign-release-pqc.sh "$out/merkle.json" "$out"
+            bash scripts/sign-release-pqc.sh "$out/release-commitment.json" "$out"
           else
             image=ubuntu@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
             docker pull "$image"
             work=$(mktemp -d)
             printf 'FROM %s\nRUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*\n' "$image" > "$work/Dockerfile"
             docker build -t aegis-release-pqc "$work"
-            docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:rw,nosuid,nodev --user "$(id -u):$(id -g)" -v "$PWD/scripts/sign-release-pqc.sh:/sign.sh:ro" -v "$PWD/scripts/pqc-probe.sh:/pqc-probe.sh:ro" -v "$out:/evidence:rw" aegis-release-pqc bash -c 'bash /pqc-probe.sh > /evidence/kem-self-test.txt && bash /sign.sh /evidence/merkle.json /evidence'
+            docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:rw,nosuid,nodev --user "$(id -u):$(id -g)" -v "$PWD/scripts/sign-release-pqc.sh:/sign.sh:ro" -v "$PWD/scripts/pqc-probe.sh:/pqc-probe.sh:ro" -v "$out:/evidence:rw" aegis-release-pqc bash -c 'bash /pqc-probe.sh > /evidence/kem-self-test.txt && bash /sign.sh /evidence/release-commitment.json /evidence'
           fi
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
@@ -61,6 +70,8 @@ jobs:
             ${{ runner.temp }}/portal.tar
             ${{ runner.temp }}/SHA256SUMS
             ${{ runner.temp }}/crypto-evidence/merkle.json
+            ${{ runner.temp }}/crypto-evidence/edge-full-manifest.txt
+            ${{ runner.temp }}/crypto-evidence/release-commitment.json
             ${{ runner.temp }}/crypto-evidence/slh-public.pem
             ${{ runner.temp }}/crypto-evidence/slh-signature.bin
             ${{ runner.temp }}/crypto-evidence/ml-public.pem

@@ -162,3 +162,57 @@ test('worker errors isolate browser features and sensitive static routes strip p
   assert.match(r.headers.get('X-Robots-Tag'),/noindex/);
  }
 });
+
+test('Worker static asset binding receives no visitor credentials and preserves conditional requests',async()=>{
+ const x=setup();
+ x.env.ASSETS.fetch=async r=>{
+  for(const name of ['Cookie','Authorization','Proxy-Authorization'])assert.equal(r.headers.get(name),null);
+  assert.equal(r.headers.get('If-None-Match'),'"fixture"');
+  assert.equal(r.method,'HEAD');assert.equal(r.redirect,'manual');
+  return new Response(null,{status:304});
+ };
+ const r=await guard.fetch(new Request('https://portal.invalid/portal.js?v=1',{method:'HEAD',headers:{Cookie:'fixture=1',Authorization:'Bearer fixture','Proxy-Authorization':'Basic fixture','If-None-Match':'"fixture"'}}),x.env);
+ assert.equal(r.status,304);
+});
+
+test('native admin entry budget rejects exhaustion before assets and leaves ordinary assets alone',async()=>{
+ const x=setup();let checked=0;
+ x.env.SENSITIVE_NAV_LIMIT={limit:async({key})=>{assert.equal(key,'admin-entry:192.0.2.1');checked++;return {success:false}}};
+ for(const route of ['/families/admin','/families/admin/','/families/admin/index.html','/families/admin/identity','/families/admin/identity.html']){
+  const r=await x.probe(route);assert.equal(r.status,429);assert.equal(r.headers.get('Retry-After'),'60');
+ }
+ assert.equal(checked,5);assert.equal(x.calls.filter(x=>x[0]==='asset').length,0);
+ assert.equal((await x.probe('/families/admin/admin-live.js')).status,200);
+});
+
+test('Worker exact allowlist rejects unpublished paths even if storage would return content',async()=>{
+ const x=setup();
+ for(const path of ['/unexpected.png','/private-export.xlsx','/families/preview/','/unknown-dir/index.html','/portal.js/unknown','/security-firewall-check/']){
+  const r=await x.probe(path);assert.equal(r.status,404,path);assert.equal(await r.text(),'');
+ }
+ assert.equal(x.calls.length,0);
+ x.env.ASSETS.fetch=async()=>new Response(null,{status:302,headers:{Location:'/unexpected.png'}});
+ assert.equal((await x.probe('/membership')).status,503);
+});
+test('Worker and Pages have exactly the same generated public route set',async()=>{
+ const {execFileSync}=await import('node:child_process');
+ const {isPublicPath}=await import('../worker/public-paths.mjs');
+ const paths=JSON.parse(execFileSync('python3',['-c','import sys,json;sys.path.insert(0,"scripts");from validate_public_build import public_paths;print(json.dumps(public_paths()))'],{encoding:'utf8'}));
+ const x=setup();
+ for(const path of paths){assert.equal(isPublicPath(path),true,path);assert.equal((await x.probe(path)).status,200,path);}
+ assert.equal(x.calls.filter(c=>c[0]==='asset').length,paths.length);
+});
+
+test('CSP body limits reject slow streams, bad UTF-8, compressed bodies and invalid length',async()=>{
+ const {readCspBody}=await import('../worker/csp-body.mjs');
+ const make=(body,headers={})=>new Request('https://portal.invalid/__security/csp',{method:'POST',body,headers,duplex:'half'});
+ const slow=new ReadableStream({start(controller){controller.enqueue(new Uint8Array([123]));}});
+ assert.equal((await readCspBody(make(slow),{timeoutMs:20})).status,400);
+ assert.equal((await readCspBody(make(new Uint8Array([255])))).status,400);
+ assert.equal((await readCspBody(make('{}',{'Content-Encoding':'gzip'}))).status,415);
+ assert.equal((await readCspBody(make('{}',{'Content-Length':'3'}))).status,400);
+ assert.equal((await readCspBody(make('{}'))).status,0);
+ const x=setup();
+ const r=await guard.fetch(make('{}',{'Content-Type':'application/csp-report','Content-Encoding':'gzip'}),x.env);
+ assert.equal(r.status,415);
+});

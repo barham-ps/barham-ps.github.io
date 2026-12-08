@@ -9,7 +9,7 @@ test('exhaustive finite release policy: all generated paths and 8 method classes
  const allowed=new Set(cfg.paths);
  for(const p of cfg.paths)for(const method of ['GET','HEAD','POST','PATCH','OPTIONS','DELETE','PUT','TRACE']){
    // Fetch API refuses TRACE; use an independent minimal request object for pure policy analysis.
-   const r=inspectOmegaRequest({url:'https://portal.invalid'+p,method},allowed);
+   const r=inspectOmegaRequest({url:'https://portal.invalid'+p,method,body:null,headers:new Headers()},allowed);
    assert.equal(r.status,['GET','HEAD'].includes(method)?0:405,p+' '+method);
  }
  assert.ok(cfg.paths.length>69);

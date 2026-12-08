@@ -1,3 +1,6 @@
+import {readCspBody} from "./csp-body.mjs";
+import {staticAssetRequest,staticRedirect,cleanStaticResponse} from "./static-boundary.mjs";
+import {validReadEnvelope,authorizeStatic,looksLikeScanner} from "./waf-policy.mjs";
 // Same-origin CSP collector. Only fixed enum values leave Pages; raw reports may
 // contain private document URLs, queries, source samples or credentials.
 const CSP_PATH='/__security/csp';
@@ -11,14 +14,10 @@ async function sanitizedCsp(request){
  if(!['application/csp-report','application/reports+json'].includes(type))return {status:415};
  if(request.headers.get('Sec-Fetch-Site')==='cross-site' ||
     (request.headers.get('Origin') && request.headers.get('Origin')!==new URL(request.url).origin))return {status:403};
- if(!request.body)return {status:400};
- const max=8192;if(Number(request.headers.get('Content-Length'))>max)return {status:413};
  try{
-  const reader=request.body.getReader(), decoder=new TextDecoder('utf-8',{fatal:true});
-  let raw='',size=0;
-  for(;;){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;
-   if(size>max){await reader.cancel();return {status:413};}raw+=decoder.decode(value,{stream:true});}
-  const parsed=JSON.parse(raw+decoder.decode());
+  const body=await readCspBody(request);
+  if(body.status)return {status:body.status};
+  const parsed=body.value;
   const reports=type==='application/csp-report'?
    [{type:'csp-violation',body:{effectiveDirective:parsed?.['csp-report']?.['effective-directive'],disposition:parsed?.['csp-report']?.disposition}}]:parsed;
   if(!Array.isArray(reports)||!reports.length||reports.length>10||
@@ -40,11 +39,13 @@ export function inspectOmegaRequest(request, allowed) {
     if(path.split('/').some(p=>p==='.'||p==='..')) return {status:400,kind:'traversal'};
   } catch { return {status:400,kind:'malformed'}; }
   if(!['GET','HEAD'].includes(request.method)) return {status:405,kind:'method'};
+  if(!validReadEnvelope(request))return {status:400,kind:'envelope'};
   if(path==='/security-firewall-check') return {status:204,kind:'health'};
   const lower=path.toLowerCase();
   if(lower!=='/.well-known/security.txt' && (path.split('/').some(p=>p.startsWith('.')) || /(?:^|\/)(?:database|scripts|tests|supabase|worker|backups|compliance|isms|node_modules|dist)(?:\/|$)/i.test(path) || /(?:^|\/)(?:_worker\.js|_headers|_routes\.json|_config\.yml|wrangler\.jsonc|vercel\.json)(?:\/|$)|\.(?:sql|sh|py|cjs|mjs|ts|md|toml|ya?ml|bak|backup|old|dump)(?:\/|$)/i.test(path))) return {status:404,kind:'private'};
   // An exact release allowlist covers even new file types and unknown aliases.
-  if(!allowed.has(path)) return {status:404,kind:'unknown'};
+  if(looksLikeScanner(request))return {status:403,kind:'scanner'};
+  if(!authorizeStatic(['GET','HEAD'].includes(request.method),validReadEnvelope(request),allowed.has(path),false,looksLikeScanner(request))) return {status:404,kind:'unknown'};
   return {status:0,kind:'public',path};
 }
 function denial(result) {
@@ -86,20 +87,21 @@ export function createPagesGuard(config,{fetcher=fetch,now=Date.now}={}) {
     const result=inspectOmegaRequest(request,allowed);
     if(result.status)return denial(result);
     try {
-      // Forward only the exact decoded canonical path; preserve benign query and method.
-      const target=new URL(request.url);target.pathname=result.path;
-      const asset=await env.ASSETS.fetch(new Request(target,request));
-      // Static assets must never delegate requests to unapproved origins or paths.
-      if(asset.status>=300&&asset.status<400&&asset.status!==304){
-        const location=asset.headers.get('Location');
-        if(!location)return denial({status:503,kind:'unavailable'});
-        const dest=new URL(location,target);
-        if(dest.origin!==target.origin||dest.username||dest.password||!allowed.has(dest.pathname)){
-          if(asset.body)await asset.body.cancel().catch(()=>{});
+      const asset=await env.ASSETS.fetch(staticAssetRequest(request,result.path));
+      let location=null;
+      if([301,302,303,307,308].includes(asset.status)){
+        location=staticRedirect(asset,request,p=>allowed.has(p));
+        if(!location){
+          if(asset.body)void asset.body.cancel().catch(()=>{});
           return denial({status:503,kind:'unavailable'});
         }
+      }else if(asset.status>=300&&asset.status<400&&asset.status!==304){
+        if(asset.body)void asset.body.cancel().catch(()=>{});
+        return denial({status:503,kind:'unavailable'});
       }
-      const response=new Response(asset.body,asset);
+      const response=cleanStaticResponse(new Response(asset.body,asset));
+      if(location)response.headers.set('Location',location);
+      else response.headers.delete('Location');
       // Pages Functions do not reliably inherit _headers; generated rules mirror them.
       for(const [pattern,headers] of config.headers) {
         if(pattern.endsWith('*') ? result.path.startsWith(pattern.slice(0,-1)) : result.path===pattern) {

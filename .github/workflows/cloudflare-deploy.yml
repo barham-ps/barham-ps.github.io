@@ -1,11 +1,28 @@
 name: Deploy Cloudflare static portal
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
     paths:
       - '.github/workflows/cloudflare-deploy.yml'
       - 'scripts/build-pages.sh'
+      - 'scripts/check-public-credentials.py'
+      - 'scripts/verify-edge-paths.py'
+      - 'scripts/clamav-release-scan.sh'
+      - 'scripts/release_inventory.py'
+      - 'scripts/edge_release_manifest.py'
+      - 'scripts/soar_policy.py'
+      - 'scripts/prove_waf_policy.py'
+      - 'tests/waf-policy.test.mjs'
+      - 'tests/test_soar_policy.py'
+      - 'scripts/pqc-probe.sh'
+      - 'scripts/sign-release-pqc.sh'
+      - 'tests/static-boundary.test.mjs'
+      - 'tests/test_edge_release_manifest.py'
+      - 'tests/offline-vault.test.cjs'
+      - 'scripts/offline-vault/**'
       - 'scripts/build-pages-edge.py'
       - 'scripts/security_headers_audit.py'
       - 'scripts/verify-pages-edge.py'
@@ -48,10 +65,48 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: cloudflare-portal-deploy
+  group: cloudflare-portal-deploy-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  release-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      release_digest: ${{ steps.digest.outputs.release_digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate source, cryptography and exact public release
+        run: |
+          python3 scripts/verify-sri.py
+          python3 scripts/verify-edge-paths.py
+          node --test tests/security.test.cjs tests/worker-guard.test.mjs tests/omega-pages.test.mjs tests/static-boundary.test.mjs tests/waf-policy.test.mjs tests/atomic.test.mjs tests/aegis-runtime.test.mjs tests/offline-vault.test.cjs
+          python3 -m unittest discover -s tests -p test_edge_release_manifest.py
+          python3 -m unittest discover -s tests -p test_soar_policy.py
+          python3 scripts/soar_policy.py --model-check
+          if ! python3 -c 'import ctypes.util; assert ctypes.util.find_library("z3")'; then sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libz3-4; fi
+          python3 scripts/prove_waf_policy.py
+          python3 -m unittest discover -s tests -p test_content_policy.py
+          python3 -m unittest discover -s tests -p test_security_headers_audit.py
+          bash scripts/clamav-release-scan.sh
+          python3 scripts/check-public-credentials.py dist
+      - name: Bind passing gate to exact public release digest
+        id: digest
+        run: |
+          set -euo pipefail
+          stage=$(mktemp -d)
+          trap 'rm -rf "$stage"' EXIT
+          cp -a dist/. "$stage/"
+          python3 scripts/build-pages-edge.py "$stage"
+          cp "$stage/_worker.js" "$RUNNER_TEMP/pages-gate.mjs"
+          node --check "$RUNNER_TEMP/pages-gate.mjs"
+          python3 scripts/edge_release_manifest.py dist "$stage" > "$RUNNER_TEMP/release-gate-manifest"
+          digest=$(sha256sum "$RUNNER_TEMP/release-gate-manifest" | cut -d ' ' -f 1)
+          printf 'release_digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
   deploy:
+    needs: release-gate
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -62,8 +117,21 @@ jobs:
         run: |
           python3 scripts/verify-sri.py
           sh scripts/build-pages.sh
+      - name: Verify rebuilt release matches the credential-free security gate
+        env:
+          EXPECTED_DIGEST: ${{ needs.release-gate.outputs.release_digest }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          stage="$RUNNER_TEMP/approved-pages-release"
+          mkdir "$stage"
+          cp -a dist/. "$stage/"
+          python3 scripts/build-pages-edge.py "$stage"
+          python3 scripts/edge_release_manifest.py dist "$stage" > "$RUNNER_TEMP/deploy-manifest"
+          actual=$(sha256sum "$RUNNER_TEMP/deploy-manifest" | cut -d ' ' -f 1)
+          test "$actual" = "$EXPECTED_DIGEST"
       - name: Run security regression before deployment
-        run: node --test tests/family-admin.test.cjs tests/admin-export-pin.test.cjs tests/security.test.cjs tests/worker-guard.test.mjs tests/atomic.test.mjs tests/security-telemetry.test.mjs tests/omega-signal.test.mjs tests/omega-pages.test.mjs tests/aegis-runtime.test.mjs tests/relief-captcha.test.mjs
+        run: node --test tests/family-admin.test.cjs tests/admin-export-pin.test.cjs tests/security.test.cjs tests/worker-guard.test.mjs tests/atomic.test.mjs tests/security-telemetry.test.mjs tests/omega-signal.test.mjs tests/omega-pages.test.mjs tests/static-boundary.test.mjs tests/aegis-runtime.test.mjs tests/relief-captcha.test.mjs
       - name: Deploy to existing Cloudflare Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -124,10 +192,8 @@ jobs:
               sys.exit("Pages project access/production branch not verified; grant the scoped deployment token Pages Edit access.")
           PY
           )
-          stage=$(mktemp -d)
-          trap 'rm -rf "$stage"' EXIT
-          cp -a dist/. "$stage/"
-          python3 scripts/build-pages-edge.py "$stage"
+          stage="$RUNNER_TEMP/approved-pages-release"
+          # Use the already verified Pages directory; do not regenerate after credentials are present.
           # Avoid applying the Workers-only wrangler.jsonc to the Pages project.
           (cd "$stage" && npx --yes wrangler@4.168.0 pages deploy . --project-name=barham-ps --branch="$production_branch" --commit-hash="$GITHUB_SHA")
           python3 scripts/verify-pages-edge.py barham-ps.pages.dev

@@ -22,6 +22,8 @@ jobs:
         run: |
           set -eu
           umask 077
+          test "$(git rev-parse --is-shallow-repository)" = false
+          git fsck --full --no-dangling >/dev/null 2>&1
           work=$(mktemp -d)
           trap 'rm -rf -- "$work"' EXIT
           curl --fail --silent --show-error --location --max-time 90 https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz -o "$work/tool.tar.gz"
@@ -117,11 +119,14 @@ jobs:
           persist-credentials: false
       - name: Build allowlisted static portal
         run: sh scripts/build-pages.sh
+      - name: Validate preview resource isolation
+        run: python3 -m unittest discover -s tests -p test_worker_preview_config.py
       - name: Test the pinned current Wrangler release without credentials or deployment
         env:
           WRANGLER_SEND_METRICS: 'false'
         run: |
           set -eu
+          npm exec --yes --package=wrangler@4.168.0 -- wrangler preview --help
           npm exec --yes --package=wrangler@4.168.0 -- wrangler deploy --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run"
 
   pqc-assurance:

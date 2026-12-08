@@ -1,4 +1,8 @@
 // Defense in depth for all edge requests; retain static asset handler and existing controls.
+import {readCspBody} from "./csp-body.mjs";
+import {validReadEnvelope,authorizeStatic} from "./waf-policy.mjs";
+import {staticAssetRequest,staticRedirect,cleanStaticResponse} from "./static-boundary.mjs";
+import {isPublicPath} from "./public-paths.mjs";
 import {classifyAtomic,queueAtomicAlert,deliverSoarAlert} from "./atomic-edge.mjs";
 import {omegaSignal} from "./omega-signal.mjs";
 export {OmegaSignal} from "./omega-signal.mjs";
@@ -76,20 +80,9 @@ async function receiveCspReport(request, env, ctx) {
       try { if(!(await omegaSignal(env,"csp_budget")).allowed)return blocked(429,"report-limited"); }
       catch { return blocked(503,"report-unavailable"); }
     }
-    const max=8192;
-    if (Number(request.headers.get("Content-Length"))>max) return blocked(413,"report-size");
-    if (!request.body) return blocked(400,"report-invalid");
-    const reader=request.body.getReader();
-    const decoder=new TextDecoder();let count=0,raw="";
-    for (;;) {
-      const {value,done}=await reader.read();
-      if (done) break;
-      count+=value.byteLength;
-      if (count>max) { await reader.cancel(); return blocked(413,"report-size"); }
-      raw+=decoder.decode(value,{stream:true});
-    }
-    raw+=decoder.decode();
-    const parsed=JSON.parse(raw);
+    const body=await readCspBody(request);
+    if(body.status)return blocked(body.status,body.status===413?"report-size":body.status===415?"report-type":"report-invalid");
+    const parsed=body.value;
     const reports=type==="application/csp-report"
       ? [{type:"csp-violation",body:{"effectiveDirective":parsed?.["csp-report"]?.["effective-directive"],disposition:parsed?.["csp-report"]?.disposition}}]
       : parsed;
@@ -111,8 +104,12 @@ async function handleRequest(request,env,ctx,notify=queueAtomicAlert){
       if(url.search.length>8192)throw new Error("query budget");
       path=pathOf(request.url);
     } catch { recordSecurityEvent(env,ctx,"malformed_request"); return blocked(400,"rejected"); }
-    if (path === REPORT_PATH) return receiveCspReport(request,env,ctx);
+    if (path === REPORT_PATH) {
+      if(new URL(request.url).search)return blocked(400,"report-invalid");
+      return receiveCspReport(request,env,ctx);
+    }
     if (!["GET","HEAD"].includes(request.method)) { recordSecurityEvent(env,ctx,"blocked_method"); return blocked(405,"method-blocked"); }
+    if(!validReadEnvelope(request)){recordSecurityEvent(env,ctx,"malformed_request");return blocked(400,"rejected");}
     if (path === "/security-firewall-check") return blocked(204,"active");
     const atomic=classifyAtomic(path,request.headers.get("User-Agent"));
     if (sensitive(path)||atomic) {
@@ -130,26 +127,48 @@ async function handleRequest(request,env,ctx,notify=queueAtomicAlert){
       recordSecurityEvent(env,ctx,"blocked_path");
       return blocked(404,"path-blocked");
     }
+    // Fail before touching static storage for every path outside the reviewed release.
+    if(!authorizeStatic(["GET","HEAD"].includes(request.method),validReadEnvelope(request),isPublicPath(path),sensitive(path),Boolean(atomic))){
+      recordSecurityEvent(env,ctx,"blocked_path");
+      return blocked(404,"path-blocked");
+    }
+    // This protects only the static admin entry; Supabase auth/RPC are separate origins.
+    if(/^\/families\/admin(?:\/?|\/index\.html|\/identity(?:\.html)?)$/.test(path) && env.SENSITIVE_NAV_LIMIT){
+      try{
+        const source=request.headers.get("CF-Connecting-IP") || "missing-edge-source";
+        if(!(await env.SENSITIVE_NAV_LIMIT.limit({key:"admin-entry:"+source})).success){
+          recordSecurityEvent(env,ctx,"rate_limited");return blocked(429,"limited");
+        }
+      }catch{return blocked(503,"unavailable");}
+    }
+    // A high-ceiling native rate budget limits automated public scraping on this
+    // Worker, independently of the lower sensitive-entry and event budgets.
+    if(env.PUBLIC_READ_LIMIT){
+      try{
+        const source=request.headers.get("CF-Connecting-IP") || "missing-edge-source";
+        if(!(await env.PUBLIC_READ_LIMIT.limit({key:"public:"+source})).success){
+          recordSecurityEvent(env,ctx,"rate_limited");return blocked(429,"limited");
+        }
+      }catch{return blocked(503,"unavailable");}
+    }
     try {
-      const target=new URL(request.url);
-      target.pathname=path;
-      const original=await env.ASSETS.fetch(new Request(target,request));
-      if(original.status>=300&&original.status<400&&original.status!==304){
-        const location=original.headers.get("Location");
-        let dest;
-        try { dest=new URL(location||"",target); } catch {}
-        if(!location||!dest||dest.origin!==target.origin||dest.username||dest.password||sensitive(pathOf(dest.href))){
-          if(original.body)await original.body.cancel().catch(()=>{});
+      const original=await env.ASSETS.fetch(staticAssetRequest(request,path));
+      let location=null;
+      if([301,302,303,307,308].includes(original.status)){
+        location=staticRedirect(original,request,p=>isPublicPath(p)&&!sensitive(p));
+        if(!location){
+          if(original.body)void original.body.cancel().catch(()=>{});
           recordSecurityEvent(env,ctx,"asset_unavailable");
           return blocked(503,"unavailable");
         }
+      }else if(original.status>=300&&original.status<400&&original.status!==304){
+        if(original.body)void original.body.cancel().catch(()=>{});
+        return blocked(503,"unavailable");
       }
-      const response=new Response(original.body,original);
+      const response=cleanStaticResponse(new Response(original.body,original));
+      if(location)response.headers.set("Location",location);
+      else response.headers.delete("Location");
       response.headers.set("X-Atomic-Shield","ACTIVE");
-      response.headers.delete("X-Powered-By");
-      response.headers.delete("Server");
-      response.headers.delete("Set-Cookie");
-      if(response.status>=300)response.headers.set("Cache-Control","no-store");
       // Report only through the Worker: static Pages has no collector binding.
       // Keep report-uri as a legacy fallback and preserve all CSP directives.
       if ((response.headers.get("Content-Type")||"").includes("text/html")) {
