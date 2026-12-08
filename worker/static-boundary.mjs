@@ -28,7 +28,7 @@ export function staticRedirect(response,request,isAllowed){
   return dest.pathname+dest.search;
  }catch{return null;}
 }
-export function cleanStaticResponse(response){
+export function cleanStaticResponse(response,path=''){
  // Remove dynamic/session or intermediary directives from static storage.
  for(const key of ['Set-Cookie','Set-Cookie2','Server','X-Powered-By','X-AspNet-Version','Refresh','Alt-Svc','X-Accel-Redirect','X-Sendfile','Clear-Site-Data','Proxy-Authenticate','WWW-Authenticate',
   // These headers can initiate browser requests, install persistent reporting,
@@ -36,6 +36,15 @@ export function cleanStaticResponse(response){
   'Link','Report-To','Reporting-Endpoints','NEL','Content-Location','Service-Worker-Allowed',
   'Accept-CH','Critical-CH','Origin-Trial','Attribution-Reporting-Register-Source',
   'Attribution-Reporting-Register-Trigger','Expires','Surrogate-Control','CDN-Cache-Control','Cloudflare-CDN-Cache-Control'])response.headers.delete(key);
+ // Public documents and navigation redirects do not need cross-origin reads.
+ // Leave reviewed public resource CORS unchanged; private paths are additionally
+ // stripped by each caller even when their content-type is not HTML.
+ const documentPath=path.endsWith('/')||path.endsWith('.html')||Boolean(path&&!path.split('/').pop().includes('.'));
+ if(documentPath||(response.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase()==='text/html' ||
+    [301,302,303,307,308].includes(response.status)) {
+  for(const key of ['Access-Control-Allow-Origin','Access-Control-Allow-Credentials','Access-Control-Allow-Headers',
+   'Access-Control-Allow-Methods','Access-Control-Expose-Headers','Access-Control-Max-Age','Access-Control-Allow-Private-Network'])response.headers.delete(key);
+ }
  response.headers.set('Cache-Control','no-store');
  return response;
 }

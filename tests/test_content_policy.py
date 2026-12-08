@@ -21,4 +21,17 @@ class ContentPolicyTest(unittest.TestCase):
         self.assertEqual(enforced,expected)
         self.assertIn('  Cache-Control: no-store',headers.split('/families',1)[0])
         self.assertNotIn("'unsafe-inline'",next(d for d in meta.split(';') if d.strip().startswith('script-src ')))
+    def test_script_free_routes_have_enforced_strict_policy(self):
+        headers=Path('_headers').read_text()
+        blocks=re.split(r'(?m)^(/[^\n]*)\n',headers)
+        rules={blocks[i]:blocks[i+1] for i in range(1,len(blocks),2)}
+        for route in ('about','history','membership','en','en/history','en/membership','trust'):
+            html=Path(route+'/index.html').read_text()
+            self.assertNotRegex(html,re.compile(r'<script\b|<style\b|\sstyle\s*=',re.I))
+            meta=re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"',html).group(1)
+            self.assertIn("trusted-types 'none'; require-trusted-types-for 'script'",meta)
+            self.assertIn("script-src 'none'",meta)
+            self.assertNotIn('unsafe-inline',meta)
+            for alias in ('/'+route,'/'+route+'/','/'+route+'/index.html'):
+                self.assertIn('Content-Security-Policy: '+meta+"; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /__security/csp", rules[alias])
 if __name__=='__main__': unittest.main()

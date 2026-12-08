@@ -19,6 +19,12 @@ HOSTS = (PAGES, GITHUB)
 ROUTES = (
     ("/", "public", 200),
     ("/trust/", "public", 200),
+    ("/about/", "public", 200),
+    ("/history/", "public", 200),
+    ("/membership/", "public", 200),
+    ("/en/", "public", 200),
+    ("/en/history/", "public", 200),
+    ("/en/membership/", "public", 200),
     ("/families", "relief", (301, 302, 307, 308)),
     ("/families/", "relief", 200),
     ("/families/admin/", "relief", 200),
@@ -97,6 +103,9 @@ def header_checks(headers, category):
         "No cookies": "set-cookie" not in headers,
         "No-store": "no-store" in cache,
     }
+    if category == "public":
+        checks["No cross-origin document read"] = not (
+            headers.get("access-control-allow-origin") or headers.get("access-control-allow-credentials"))
     if category in ("relief", "genealogy", "guard"):
         checks["No-store"] = "no-store" in cache
         checks["Noindex"] = "noindex" in robots
@@ -126,10 +135,16 @@ def inspect(host, route, fetch=probe):
                 urljoin("https://" + host + path, headers.get("location", "")) ==
                 "https://" + host + "/families/admin/identity")
         required = set(checks) if host == PAGES else {"HTTP status", "HSTS >= 1 year", "Same-origin HTTPS redirect"}
+        if path in ("/trust/", "/about/", "/history/", "/membership/", "/en/", "/en/history/", "/en/membership/"):
+            effective = headers.get("content-security-policy", "").lower()
+            directives = {part.split()[0]: part.split()[1:] for part in effective.split(";") if part.strip()}
+            checks["COEP credentialless"] = headers.get("cross-origin-embedder-policy", "").lower() == "credentialless"
+            checks["Strict static CSP"] = all(directives.get(key) == value for key, value in {
+                "script-src": ["'none'"], "style-src": ["'self'"], "form-action": ["'none'"],
+                "trusted-types": ["'none'"], "require-trusted-types-for": ["'script'"]}.items())
+            if host == PAGES:
+                required.update(("COEP credentialless", "Strict static CSP"))
         if host == PAGES:
-            if path == "/trust/":
-                checks["COEP credentialless"] = headers.get("cross-origin-embedder-policy", "").lower() == "credentialless"
-                required.add("COEP credentialless")
             checks["Edge guard"] = headers.get("x-family-guard") == (
                 "active" if status == 204 else "omega-denied" if category == "guard" else "omega-pages")
             required.add("Edge guard")
