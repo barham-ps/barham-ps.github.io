@@ -9,7 +9,7 @@ class VerifiedTransportTests(unittest.TestCase):
         for module in (aegis_operational, edge_probe, production_monitor, release_verify, staging_load):
             with self.subTest(module=module.__name__):
                 context = module.verified_tls_context()
-                self.assertEqual(context.minimum_version, ssl.TLSVersion.TLSv1_2)
+                self.assertEqual(context.minimum_version, ssl.TLSVersion.TLSv1_3)
                 self.assertTrue(context.check_hostname)
                 self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
 

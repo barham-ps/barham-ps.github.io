@@ -16,10 +16,19 @@ probe() {
   printf '%s\n' "$host: $group hybrid key agreement NOT verified"
   return 1
 }
-# Fail the Cloudflare evidence job if either required hostname is not verified.
+# Fail the evidence job if any of the four first-party HTTPS hostnames loses hybrid support.
 for host in barham-ps.pages.dev barham-ps-github-io.m0had-b0rh0m.workers.dev; do probe "$host" X25519MLKEM768 25 || failed=1; done
-# Independent providers, observed separately; no false claim of complete PQC.
-for host in barham-ps.github.io vfxxghfmkmgdqrczeowx.supabase.co; do probe "$host" X25519MLKEM768 25 || true; done
+# Independent providers are also mandatory first-party endpoints.
+for host in barham-ps.github.io vfxxghfmkmgdqrczeowx.supabase.co; do probe "$host" X25519MLKEM768 25 || failed=1; done
+# Credential-free TLS only, not actual runtime connections or provider-internal hops.
+for host in api.telegram.org api.pwnedpasswords.com api.github.com oauth2.googleapis.com gmail.googleapis.com; do probe "$host" X25519MLKEM768 12 || true; done
+# Direct database endpoint from project metadata; never authenticate or query rows.
+host=db.vfxxghfmkmgdqrczeowx.supabase.co
+if timeout 20 openssl s_client -starttls postgres -connect "$host:5432" -servername "$host" -verify_hostname "$host" -verify_return_error -tls1_3 -groups X25519MLKEM768 -brief </dev/null >"$work/db" 2>&1 && grep -Eqi '^Negotiated TLS1\.3 group: X25519MLKEM768[[:space:]]*$|^Peer temporary key: X25519MLKEM768([[:space:],]|$)' "$work/db" && grep -Eqi '^Verification: OK[[:space:]]*$' "$work/db"; then
+  echo 'Direct Postgres endpoint: hybrid handshake observed; no credentials sent'
+else
+  echo 'Direct Postgres endpoint: hybrid handshake NOT verified (network or server limitation)'
+fi
 # Stronger group availability is measured, not assumed or a substitute for the required baseline.
 for group in SecP384r1MLKEM1024 X448MLKEM1024; do
   if ! openssl list -tls-groups | grep -qi "$group"; then
