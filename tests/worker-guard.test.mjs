@@ -216,3 +216,13 @@ test('CSP body limits reject slow streams, bad UTF-8, compressed bodies and inva
  const r=await guard.fetch(make('{}',{'Content-Type':'application/csp-report','Content-Encoding':'gzip'}),x.env);
  assert.equal(r.status,415);
 });
+test('decoded traversal and duplicate separators cannot become permitted static or operational routes',async()=>{
+ const x=setup();
+ for(const path of ['/history/%252e%252e%252fportal.js','//portal.js','/membership//','/%73ecurity-firewall-check']){
+   const r=await x.probe(path);assert.equal(r.status,404,path);
+ }
+ for(const path of ['/%5f_security/csp','/__security%2fcsp']){
+   const r=await x.probe(path,'POST');assert.equal(r.status,404,path);
+ }
+ assert.ok(!x.calls.some(y=>y[0]==='asset'));
+});

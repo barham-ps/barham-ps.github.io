@@ -42,13 +42,9 @@ function pathOf(url) {
     p = decodeURIComponent(p);
   }
   if (p.includes("%") || /[\x00-\x1f\x7f?#\\]/.test(p)) throw new Error("ambiguous path");
-  const parts = [];
-  for (const part of p.replace(/\\/g,"/").split("/")) {
-    if (!part || part === ".") continue;
-    if (part === "..") { parts.pop(); continue; }
-    parts.push(part);
-  }
-  return "/" + parts.join("/") + (parts.length && p.endsWith("/") ? "/" : "");
+  // Do not normalize decoded dot segments or redundant separators into a
+  // permitted route. The exact release allowlist is the final authority.
+  return p;
 }
 
 function sensitive(path) {
@@ -105,12 +101,13 @@ async function handleRequest(request,env,ctx,notify=queueAtomicAlert){
       path=pathOf(request.url);
     } catch { recordSecurityEvent(env,ctx,"malformed_request"); return blocked(400,"rejected"); }
     if (path === REPORT_PATH) {
+      if(new URL(request.url).pathname!==REPORT_PATH)return blocked(404,"path-blocked");
       if(new URL(request.url).search)return blocked(400,"report-invalid");
       return receiveCspReport(request,env,ctx);
     }
     if (!["GET","HEAD"].includes(request.method)) { recordSecurityEvent(env,ctx,"blocked_method"); return blocked(405,"method-blocked"); }
     if(!validReadEnvelope(request)){recordSecurityEvent(env,ctx,"malformed_request");return blocked(400,"rejected");}
-    if (path === "/security-firewall-check") return blocked(204,"active");
+    if (path === "/security-firewall-check") return new URL(request.url).pathname===path?blocked(204,"active"):blocked(404,"path-blocked");
     const atomic=classifyAtomic(path,request.headers.get("User-Agent"));
     if (sensitive(path)||atomic) {
       // Per-location rate limiter. A missing or failed limiter never opens a protected path.

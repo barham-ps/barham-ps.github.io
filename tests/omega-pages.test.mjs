@@ -104,3 +104,11 @@ test('static asset binding receives no visitor credentials and preserves conditi
  const r=await guard.fetch(new Request('https://test.invalid/portal.js?v=1',{method:'HEAD',headers:{Cookie:'fixture=1',Authorization:'Bearer fixture','Proxy-Authorization':'Basic fixture','If-None-Match':'"fixture"'}}),env);
  assert.equal(r.status,304);
 });
+
+test('encoded aliases of operational health routes and decoded traversal are denied',async()=>{
+ const g=createPagesGuard(config);
+ const env={ASSETS:{fetch:async()=>{throw Error('should not reach assets');}}};
+ for(const p of ['/%73ecurity-firewall-check','/history/%252e%252e%252fportal.js','//portal.js']){
+  assert.ok((await g.fetch(req(p),env)).status>=400,p);
+ }
+});

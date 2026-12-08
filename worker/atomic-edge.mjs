@@ -83,7 +83,16 @@ export function deliverSoarAlert(env,fetcher=fetch){
 
 export function queueAtomicAlert(env,ctx,classification){
   const trace=crypto.randomUUID();
-  console.info("atomic_event",classification.reason,classification.category,trace);
-  if(ctx?.waitUntil)ctx.waitUntil(deliverAtomicAlert(env,{...classification,trace,time:new Date().toISOString()}));
+  // Denial and response trace do not depend on the optional notification service.
+  // Bound log/diagnostic amplification before logging or invoking Telegram.
+  if(ctx?.waitUntil && env.ATOMIC_ALERT_LIMIT){
+    ctx.waitUntil((async()=>{
+      try{
+        if(!(await env.ATOMIC_ALERT_LIMIT.limit({key:"atomic-log-budget"})).success)return;
+        console.info("atomic_event",classification.reason,classification.category,trace);
+        await deliverAtomicAlert(env,{...classification,trace,time:new Date().toISOString()});
+      }catch{ /* Optional notification failure cannot grant access. */ }
+    })());
+  }
   return trace;
 }
