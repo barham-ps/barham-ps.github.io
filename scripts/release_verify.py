@@ -19,7 +19,7 @@ MAX_BYTES=1024*1024
 def verified_tls_context():
     """Explicitly reject obsolete TLS; require hostname and certificate verification."""
     context = ssl.create_default_context()
-    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    context.minimum_version = ssl.TLSVersion.TLSv1_3
     context.verify_mode = ssl.CERT_REQUIRED
     context.check_hostname = True
     return context

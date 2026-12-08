@@ -1,3 +1,5 @@
+import {readCspBody} from './csp-body.mjs';
+import {pqGenerate,pqPublic,pqEncapsulate,pqDecapsulate,pqSeal,pqOpen,pqId} from './pq-internal.mjs';
 // OMEGA signal core: global, strongly consistent fixed-window counters, no IP or identity data.
 const KINDS=new Set(['malformed_request','blocked_method','blocked_path','canary','scanner','rate_limited','csp_violation','asset_unavailable']);
 const WEIGHTS=Object.freeze({malformed_request:1,blocked_method:1,blocked_path:2,canary:5,scanner:3,rate_limited:3,csp_violation:1,asset_unavailable:8});
@@ -37,25 +39,61 @@ export function advanceSignal(previous,kind,now) {
 }
 // Durable Object is exported by the existing Worker; there is no public route for this class.
 export class OmegaSignal {
- constructor(ctx){this.storage=ctx.storage;}
+ constructor(ctx){this.storage=ctx.storage;this.pending=new Map();}
  async fetch(request){
   if(request.method!=='POST')return new Response(null,{status:405});
-  const kind=new URL(request.url).pathname.slice(1);
-  if(!KINDS.has(kind)&&kind!=='csp_budget')return new Response(null,{status:404});
-  const result=await this.storage.transaction(async(txn)=>{
-   const next=advanceSignal(await txn.get('window'),kind,Date.now());
-   if(next.allowed)await txn.put('window',next.state);
-   return {allowed:next.allowed,risk:next.risk,anomaly:next.anomaly};
-  });
-  return Response.json(result);
+  const path=new URL(request.url).pathname;
+  const now=Date.now();
+  for(const [id,p] of this.pending)if(p.expires<=now)this.pending.delete(id);
+  if(path==='/pq-v1/prepare'){
+   if(this.pending.size>=128)return new Response(null,{status:429});
+   const id=crypto.randomUUID(),entry={expires:now+20000,pair:null};
+   this.pending.set(id,entry);
+   try{
+    entry.pair=await pqGenerate();
+    return Response.json({id,publicKey:await pqPublic(entry.pair)},{headers:{'Cache-Control':'no-store'}});
+   }catch{this.pending.delete(id);return new Response(null,{status:503});}
+  }
+  // Old cleartext route and unknown protocol versions have no fallback.
+  if(path!=='/pq-v1/exchange')return new Response(null,{status:404});
+  const parsed=await readCspBody(request,{max:4096,timeoutMs:3000});if(parsed.status)return new Response(null,{status:400});
+  const body=parsed.value;
+  if(!body||Object.keys(body).sort().join(',')!=='id,kem,packet'||!pqId(body.id))return new Response(null,{status:400});
+  const entry=this.pending.get(body.id);
+  if(!entry?.pair||entry.expires<=Date.now())return new Response(null,{status:403});
+  // Consume the ephemeral private key before any await, including failed decrypt.
+  this.pending.delete(body.id);
+  let shared;
+  try{
+   shared=await pqDecapsulate(entry.pair,body.kem);
+   const message=await pqOpen(shared,body.id,'request',body.packet);
+   if(!message||Object.keys(message).join(',')!=='kind'||(!KINDS.has(message.kind)&&message.kind!=='csp_budget'))return new Response(null,{status:400});
+   const result=await this.storage.transaction(async(txn)=>{
+    const next=advanceSignal(await txn.get('window'),message.kind,Date.now());
+    if(next.allowed)await txn.put('window',next.state);
+    return {allowed:next.allowed,risk:next.risk,anomaly:next.anomaly};
+   });
+   const packet=await pqSeal(shared,body.id,'response',result);
+   return Response.json(packet,{headers:{'Cache-Control':'no-store'}});
+  }catch{return new Response(null,{status:400});}
+  finally{shared?.fill(0);}
  }
 }
 export async function omegaSignal(env,kind){
  if(!env.OMEGA_SIGNAL)return null;
+ if(!KINDS.has(kind)&&kind!=='csp_budget')throw Error('invalid kind');
  const stub=env.OMEGA_SIGNAL.get(env.OMEGA_SIGNAL.idFromName('global-signal-v1'));
- const r=await stub.fetch('https://omega.internal/'+kind,{method:'POST'});
- if(!r.ok)throw Error('omega signal rejected');
- const state=await r.json();
- if(typeof state.allowed!=='boolean'||!['normal','elevated','high','critical'].includes(state.risk))throw Error('invalid signal');
- return {...state,anomaly:state.anomaly===true};
+ const prepare=await stub.fetch('https://omega.internal/pq-v1/prepare',{method:'POST'});
+ if(!prepare.ok)throw Error('omega PQ preparation rejected');
+ const {id,publicKey}=await prepare.json();
+ if(!pqId(id))throw Error('invalid challenge');
+ const {shared,kem}=await pqEncapsulate(publicKey);
+ try{
+  const packet=await pqSeal(shared,id,'request',{kind});
+  const r=await stub.fetch('https://omega.internal/pq-v1/exchange',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,kem,packet})});
+  if(!r.ok)throw Error('omega PQ exchange rejected');
+  const state=await pqOpen(shared,id,'response',await r.json());
+  if(typeof state.allowed!=='boolean'||!['normal','elevated','high','critical'].includes(state.risk))throw Error('invalid signal');
+  return {...state,anomaly:state.anomaly===true};
+ }finally{shared.fill(0);}
 }

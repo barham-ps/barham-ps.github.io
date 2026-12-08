@@ -77,11 +77,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Pin Node runtime with native ML-KEM support
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "24.22.3"
+          package-manager-cache: false
       - name: Validate source, cryptography and exact public release
         run: |
           python3 scripts/verify-sri.py
           python3 scripts/verify-edge-paths.py
-          node --test tests/security.test.cjs tests/worker-guard.test.mjs tests/omega-pages.test.mjs tests/static-boundary.test.mjs tests/waf-policy.test.mjs tests/atomic.test.mjs tests/aegis-runtime.test.mjs tests/offline-vault.test.cjs
+          node --test tests/security.test.cjs tests/worker-guard.test.mjs tests/omega-pages.test.mjs tests/static-boundary.test.mjs tests/omega-signal.test.mjs tests/waf-policy.test.mjs tests/atomic.test.mjs tests/aegis-runtime.test.mjs tests/offline-vault.test.cjs
           python3 -m unittest discover -s tests -p test_edge_release_manifest.py
           python3 -m unittest discover -s tests -p test_soar_policy.py
           python3 scripts/soar_policy.py --model-check
@@ -113,6 +118,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Pin Node runtime with native ML-KEM support
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "24.22.3"
+          package-manager-cache: false
       - name: Build allowlisted static assets
         run: |
           python3 scripts/verify-sri.py
@@ -251,6 +261,27 @@ jobs:
               if attempt == 4:
                   raise SystemExit("Live security verification failed")
               time.sleep(15)
+          PY
+      - name: Verify live private ML-KEM-1024 exchange without emitting an incident
+        run: |
+          python3 - <<'PY'
+          import http.client, ssl, time
+          host = 'barham-ps-github-io.m0had-b0rh0m.workers.dev'
+          context=ssl.create_default_context()
+          context.minimum_version=ssl.TLSVersion.TLSv1_3
+          for attempt in range(3):
+              c=http.client.HTTPSConnection(host,timeout=15,context=context)
+              try:
+                  c.request('POST','/__security/csp',body='not-json',headers={'Content-Type':'application/csp-report','User-Agent':'PortalPQCVerification/1.0'})
+                  r=c.getresponse()
+                  if r.status==400 and r.getheader('X-Portal-Internal-PQC')=='ML-KEM-1024':
+                      print('LIVE: private Worker to Durable Object ML-KEM-1024 authenticated-encryption round trip verified')
+                      break
+              finally:
+                  c.close()
+              time.sleep(15)
+          else:
+              raise SystemExit('Live internal PQ exchange not verified')
           PY
       - name: Verify live request interception
         run: |

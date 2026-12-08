@@ -72,12 +72,17 @@ async function receiveCspReport(request, env, ctx) {
     const source=request.headers.get("CF-Connecting-IP") || "missing-edge-source";
     if (!(await env.ABUSE_LIMIT.limit({key:"csp:"+source})).success) return blocked(429,"report-limited");
     // A globally consistent budget protects the optional reporting service, not users.
+    let pqVerified=false;
     if(env.OMEGA_SIGNAL) {
-      try { if(!(await omegaSignal(env,"csp_budget")).allowed)return blocked(429,"report-limited"); }
+      try { if(!(await omegaSignal(env,"csp_budget")).allowed)return blocked(429,"report-limited"); pqVerified=true; }
       catch { return blocked(503,"report-unavailable"); }
     }
     const body=await readCspBody(request);
-    if(body.status)return blocked(body.status,body.status===413?"report-size":body.status===415?"report-type":"report-invalid");
+    if(body.status){
+      const response=blocked(body.status,body.status===413?"report-size":body.status===415?"report-type":"report-invalid");
+      if(pqVerified)response.headers.set("X-Portal-Internal-PQC","ML-KEM-1024");
+      return response;
+    }
     const parsed=body.value;
     const reports=type==="application/csp-report"
       ? [{type:"csp-violation",body:{"effectiveDirective":parsed?.["csp-report"]?.["effective-directive"],disposition:parsed?.["csp-report"]?.disposition}}]
