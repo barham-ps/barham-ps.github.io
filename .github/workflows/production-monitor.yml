@@ -65,7 +65,8 @@ jobs:
         if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         run: |
           sh scripts/build-pages.sh
-          python3 scripts/continuity_probe.py --source-dir dist
+          set -o pipefail
+          python3 scripts/continuity_probe.py --source-dir dist --github-source . | tee continuity-evidence.json
       - name: Inspect Brotli and HTTP3 support
         run: bash scripts/protocol_probe.sh
 
@@ -78,6 +79,8 @@ jobs:
         if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Deploy Cloudflare static portal'))
         with:
           name: live-http-security-headers
-          path: security-headers-evidence.json
+          path: |
+            security-headers-evidence.json
+            continuity-evidence.json
           retention-days: 30
           if-no-files-found: warn

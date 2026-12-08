@@ -6,9 +6,15 @@ import argparse,hashlib,json,re,subprocess
 from pathlib import Path
 from independent_approval import verify,read_small
 HEX=re.compile(r"[0-9a-f]{64}")
+def unique_fields(pairs):
+    result={}
+    for key,value in pairs:
+        if key in result:raise ValueError("duplicate checkpoint field")
+        result[key]=value
+    return result
 def parse(path):
-    raw=read_small(path,4096);d=json.loads(raw)
-    if set(d)!={"schema","position","digest","prior_position","prior_digest"} or d["schema"]!=1:
+    raw=read_small(path,4096);d=json.loads(raw,object_pairs_hook=unique_fields)
+    if not isinstance(d,dict) or set(d)!={"schema","position","digest","prior_position","prior_digest"} or type(d["schema"]) is not int or d["schema"]!=1:
         raise ValueError("invalid checkpoint")
     if any(type(d[k]) is not int or d[k]<0 for k in ("position","prior_position")) or d["position"]<d["prior_position"]:
         raise ValueError("invalid position")

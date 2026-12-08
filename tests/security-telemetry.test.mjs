@@ -43,3 +43,37 @@ test('scheduled SIEM heartbeat fails task on missing or rejected collector',asyn
  assert.equal(seen.length,1);assert.equal(seen[0].kind,'health_probe');
  await assert.rejects(guard.scheduled({cron:'*/15 * * * *'},{},{}),/siem_heartbeat_not_delivered/);
 });
+
+test('heartbeat has an independent bounded egress budget even when incident queue is saturated',async()=>{
+ const e=env(),keys=[];
+ e.SECURITY_EVENT_LIMIT.limit=async({key})=>{keys.push(key);return {success:key==='siem-heartbeat-egress'}};
+ const send=async()=>new Response(null,{status:204});
+ assert.equal(await deliverSecurityEvent(e,{kind:'canary'},send),'throttled');
+ assert.equal(await deliverSecurityHeartbeat(e,send),'delivered');
+ assert.deepEqual(keys,['siem-egress','siem-heartbeat-egress']);
+ e.SECURITY_EVENT_LIMIT.limit=async()=>({success:false});
+ assert.equal(await deliverSecurityHeartbeat(e,()=>assert.fail()),'throttled');
+});
+
+test('SOAR heartbeat escalation is bounded, fixed and never masks failed monitoring',async(t)=>{
+ const keys=[],sent=[];
+ const e={...env(),TELEGRAM_BOT_TOKEN:'123:synthetic',TELEGRAM_CHAT_ID:'123',ATOMIC_ALERT_LIMIT:{limit:async({key})=>{keys.push(key);return {success:true}}}};
+ let status=503,alertStatus=200,alertAllowed=true;
+ e.ATOMIC_ALERT_LIMIT.limit=async({key})=>{keys.push(key);return {success:alertAllowed}};
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  sent.push({url,body:JSON.parse(opts.body),redirect:opts.redirect});
+  if(url===e.SECURITY_SIEM_URL) return new Response(null,{status});
+  assert.match(url,/^https:\/\/api\.telegram\.org\//);
+  return new Response(JSON.stringify({ok:alertStatus===200}),{status:alertStatus});
+ });
+ for(const heartbeat of [204,503,302]) for(const notification of [200,403]) for(const allowed of [true,false]){
+  status=heartbeat;alertStatus=notification;alertAllowed=allowed;sent.length=0;keys.length=0;
+  if(heartbeat===204){await guard.scheduled({cron:'*/15 * * * *'},e,{});assert.equal(sent.length,1);assert.deepEqual(keys,[]);}
+  else{
+   await assert.rejects(guard.scheduled({cron:'*/15 * * * *'},e,{}),/siem_heartbeat_not_delivered/);
+   assert.deepEqual(keys,['soar-heartbeat-budget']);
+   assert.equal(sent.length,allowed?2:1);
+   if(allowed){assert.equal(sent[1].redirect,'manual');assert.match(sent[1].body.text,/^SOAR SECURITY ALERT/);assert.doesNotMatch(sent[1].body.text,/synthetic|collector\.example|Bearer/);}
+  }
+ }
+});

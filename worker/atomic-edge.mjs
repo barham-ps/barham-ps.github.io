@@ -15,7 +15,7 @@ export function classifyAtomic(path, ua) {
 // Telegram descriptions, response bodies, fetch URLs, secrets or exception text.
 function alertOutcome(event, status, code, httpStatus=0){
   const log=status==="failed"?console.warn:console.info;
-  log(event.channel==="daily"?"daily_notification_status":"atomic_notification_status",status,code,httpStatus,event.trace);
+  log(event.channel==="daily"?"daily_notification_status":event.channel==="soar"?"soar_notification_status":"atomic_notification_status",status,code,httpStatus,event.trace);
   return status;
 }
 
@@ -71,6 +71,14 @@ export function deliverAtomicAlert(env,event,fetcher=fetch){
 // Used exclusively by the scheduled health task. Never consumes the incident budget.
 export function deliverDailyReport(env,text,trace,fetcher=fetch){
   return deliverTelegram(env,{trace,channel:"daily"},text,"daily-report-budget",fetcher);
+}
+
+// Scheduled, fixed-message escalation; independent notification budget; no user actions.
+export function deliverSoarAlert(env,fetcher=fetch){
+  const trace=crypto.randomUUID();
+  const text=["SOAR SECURITY ALERT","Security collector heartbeat not delivered",
+    "Automatic action: escalation only; review collector availability.", "Trace: "+trace].join("\n");
+  return deliverTelegram(env,{trace,channel:"soar"},text,"soar-heartbeat-budget",fetcher);
 }
 
 export function queueAtomicAlert(env,ctx,classification){

@@ -22,23 +22,15 @@ openssl pkey -in "$work/kem.pem" -pubout -out "$work/kem.pub"
 openssl pkeyutl -encap -pubin -inkey "$work/kem.pub" -out "$work/ciphertext" -secret "$work/shared-a"
 openssl pkeyutl -decap -inkey "$work/kem.pem" -in "$work/ciphertext" -secret "$work/shared-b"
 cmp -s "$work/shared-a" "$work/shared-b"
-# ML-KEM uses implicit rejection: tampering must not recover the original secret.
-python3 - "$work/ciphertext" "$work/modified" <<'PYTHON'
-import sys
-from pathlib import Path
-buf=bytearray(Path(sys.argv[1]).read_bytes())
-assert len(buf)==1568
-buf[0]^=1
-Path(sys.argv[2]).write_bytes(buf)
-PYTHON
-openssl pkeyutl -decap -inkey "$work/kem.pem" -in "$work/modified" -secret "$work/shared-modified"
-if cmp -s "$work/shared-a" "$work/shared-modified"; then
-  echo 'ERROR: modified encapsulation produced the original secret' >&2; exit 1
-fi
-openssl genpkey -algorithm ML-KEM-1024 -out "$work/wrong-kem.pem"
-openssl pkeyutl -decap -inkey "$work/wrong-kem.pem" -in "$work/ciphertext" -secret "$work/shared-wrong"
-if cmp -s "$work/shared-a" "$work/shared-wrong"; then
-  echo 'ERROR: wrong key recovered original secret' >&2; exit 1
-fi
+test "$(wc -c < "$work/ciphertext")" -eq 1568
 test "$(wc -c < "$work/shared-a")" -eq 32
-echo 'PASS: ML-KEM-1024 round trip; ML-DSA-87 signed and rejected altered synthetic data. Production TLS and stored data are separate evidence.'
+openssl genpkey -algorithm ML-KEM-1024 -out "$work/wrong-kem.pem"
+openssl pkeyutl -decap -inkey "$work/wrong-kem.pem" -in "$work/ciphertext" -secret "$work/wrong-secret"
+if cmp -s "$work/shared-a" "$work/wrong-secret"; then echo 'ERROR: wrong key reproduced secret' >&2; exit 1; fi
+# ML-KEM implicit rejection: valid-length altered ciphertext yields a different secret.
+cp "$work/ciphertext" "$work/modified"
+byte=$(od -An -tu1 -N1 "$work/modified")
+printf '%b' "\\$(printf '%03o' "$((byte ^ 1))")" | dd of="$work/modified" bs=1 count=1 conv=notrunc status=none
+openssl pkeyutl -decap -inkey "$work/kem.pem" -in "$work/modified" -secret "$work/modified-secret"
+if cmp -s "$work/shared-a" "$work/modified-secret"; then echo 'ERROR: altered ciphertext reproduced secret' >&2; exit 1; fi
+echo 'PASS: ML-KEM-1024 round trip; wrong key and altered ciphertext yield different secrets; ML-DSA-87 rejects altered synthetic data. Production TLS and stored data are separate evidence.'

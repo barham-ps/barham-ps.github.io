@@ -3,7 +3,7 @@ import {readCspBody} from "./csp-body.mjs";
 import {validReadEnvelope,authorizeStatic} from "./waf-policy.mjs";
 import {staticAssetRequest,staticRedirect,cleanStaticResponse} from "./static-boundary.mjs";
 import {isPublicPath} from "./public-paths.mjs";
-import {classifyAtomic,queueAtomicAlert} from "./atomic-edge.mjs";
+import {classifyAtomic,queueAtomicAlert,deliverSoarAlert} from "./atomic-edge.mjs";
 import {omegaSignal} from "./omega-signal.mjs";
 export {OmegaSignal} from "./omega-signal.mjs";
 import {recordSecurityEvent,deliverSecurityHeartbeat} from "./security-telemetry.mjs";
@@ -200,7 +200,10 @@ export default {
   async scheduled(controller,env,ctx){
     if(controller.cron==="*/15 * * * *"){
       const result=await deliverSecurityHeartbeat(env);
-      if(result!=="delivered")throw Error("siem_heartbeat_not_delivered");
+      if(result!=="delivered"){
+        await deliverSoarAlert(env);
+        throw Error("siem_heartbeat_not_delivered");
+      }
       return;
     }
     if(controller.cron!==DAILY_CRON)return;
