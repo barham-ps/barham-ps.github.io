@@ -1,4 +1,5 @@
 import {createClient} from "npm:@supabase/supabase-js@2.119.2";
+import {readBoundedJson} from "./bounded-json.mjs";
 const allowedOrigins=new Set(["https://barham-ps.github.io","https://barham-ps-github-io.m0had-b0rh0m.workers.dev","https://barham-ps.pages.dev"]);
 Deno.serve(async(req)=>{
  const origin=req.headers.get("Origin");
@@ -15,8 +16,9 @@ Deno.serve(async(req)=>{
   const caller=createClient(url,Deno.env.get("SUPABASE_ANON_KEY")!,{global:{headers:{Authorization:token}},auth:{persistSession:false,autoRefreshToken:false}});
   const {data:{user},error:authError}=await caller.auth.getUser();
   if(authError||!user)return reply(401,{error:"authentication"});
-  const raw=await req.text();if(raw.length>4096)return reply(413,{error:"request"});
-  const requestId=JSON.parse(raw)?.request_id;
+  const parsed=await readBoundedJson(req);
+  if(parsed.status!==0)return reply(parsed.status,{error:"request"});
+  const requestId=parsed.value?.request_id;
   if(typeof requestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId))return reply(400,{error:"request_id"});
   // RLS checks the actual signed-in user's active session and ownership or admin role.
   const {data:row,error:readError}=await caller.from("family_member_requests").select("id,user_id,attachment_requested,attachment_scan_status,attachment_scanned_at").eq("id",requestId).maybeSingle();

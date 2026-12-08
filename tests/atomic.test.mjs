@@ -164,3 +164,19 @@ test("daily report shows failures rather than hiding them; failed Telegram deliv
  rejectTelegram=true;
  await assert.rejects(()=>guard.scheduled(controller,env,{}),/daily_report_delivery_failed/);
 });
+
+test('denial traces remain available but atomic log and alert work are bounded',async(t)=>{
+ const logs=t.mock.method(console,'info',()=>{});
+ const tasks=[],keys=[];let admissions=0;
+ const env={ASSETS:{fetch:async()=>{throw Error('denied request reached assets');}},
+ ABUSE_LIMIT:{limit:async()=>({success:true})},
+ ATOMIC_ALERT_LIMIT:{limit:async({key})=>{keys.push(key);return {success:key==='atomic-log-budget' ? ++admissions===1 : true};}}};
+ for(let i=0;i<12;i++){
+  const r=await guard.fetch(new Request('https://portal.invalid/__security/canary'),env,{waitUntil:p=>tasks.push(p)});
+  assert.equal(r.status,403);assert.ok(r.headers.get('X-Atomic-Trace'));
+ }
+ await Promise.all(tasks);
+ assert.equal(logs.mock.calls.filter(c=>c.arguments[0]==='atomic_event').length,1);
+ assert.equal(keys.filter(k=>k==='atomic-log-budget').length,12);
+ assert.equal(logs.mock.calls.filter(c=>c.arguments[0]==='atomic_notification_status').length,1);
+});
