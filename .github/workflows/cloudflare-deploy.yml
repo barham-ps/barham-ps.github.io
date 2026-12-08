@@ -77,6 +77,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Pin Node runtime with native ML-KEM support
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "24.22.3"
+          package-manager-cache: false
       - name: Validate source, cryptography and exact public release
         run: |
           python3 scripts/verify-sri.py
@@ -113,6 +118,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Pin Node runtime with native ML-KEM support
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "24.22.3"
+          package-manager-cache: false
       - name: Build allowlisted static assets
         run: |
           python3 scripts/verify-sri.py
