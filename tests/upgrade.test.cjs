@@ -56,7 +56,10 @@ test('visitor priorities are visible without authentication and print design rem
  assert.doesNotMatch(h,/<nav class="visitor-entry"|id="features"/);
  assert.match(h,/<nav class="home-fallback"[\s\S]*?href="\.\/genealogy\/"/);
  assert.match(h,/<a href="\.\/genealogy\/" data-r="tree">شجرة العائلة<\/a>/);
- assert.equal(tree.match(/portal\.css\?v=(\d+)/)?.[1],h.match(/portal\.css\?v=(\d+)/)?.[1]);
+ // The frozen genealogy retains its original URL, but its shared CSS must match byte for byte.
+ const cssIntegrity=html=>html.match(/portal\.css\?v=\d+" integrity="([^"]+)"/)?.[1];
+ assert.ok(cssIntegrity(tree));
+ assert.equal(cssIntegrity(tree),cssIntegrity(h));
  assert.ok(tree.includes('tree.css?v=11'));
  assert.ok(css.includes('.verify-form')&&css.includes('.visitor-entry'));
 });

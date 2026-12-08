@@ -82,6 +82,14 @@ class SecurityHeaderTests(unittest.TestCase):
                "content-security-policy-report-only": policy}
         self.assertEqual(audit.inspect(audit.PAGES, route, lambda *_: (200, bad))["checks"]["Strict static CSP"], "FAIL")
 
+    def test_inline_style_regression(self):
+        good=self.headers["content-security-policy"]+"; style-src 'self'"
+        for suffix in ("; style-src-attr 'unsafe-inline'", "; style-src-elem 'unsafe-inline'"):
+            self.assertFalse(audit.header_checks({**self.headers,"content-security-policy":good+suffix},"public")["No unsafe inline styles"])
+        self.assertTrue(audit.header_checks({**self.headers,"content-security-policy":good},"public")["No unsafe inline styles"])
+        for source in ("'unsafe-inline'", "data:", "https:", "http:", "*"):
+            self.assertFalse(audit.header_checks({**self.headers,"content-security-policy":good.replace("style-src 'self'","style-src 'self' "+source)},"public")["No unsafe inline styles"])
+
     def test_owned_hosts_only(self):
         with self.assertRaises(ValueError):
             audit.probe("external.invalid", "/")

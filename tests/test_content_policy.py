@@ -21,6 +21,18 @@ class ContentPolicyTest(unittest.TestCase):
         self.assertEqual(enforced,expected)
         self.assertIn('  Cache-Control: no-store',headers.split('/families',1)[0])
         self.assertNotIn("'unsafe-inline'",next(d for d in meta.split(';') if d.strip().startswith('script-src ')))
+    def test_main_does_not_allow_inline_styles(self):
+        import hashlib, base64
+        root=Path('index.html').read_text()
+        meta=re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"',root).group(1)
+        directives={part.strip().split()[0]:part.strip().split()[1:] for part in meta.split(';') if part.strip()}
+        self.assertTrue(set(directives['style-src']).isdisjoint({"'unsafe-inline'", 'data:', 'https:', 'http:', '*'}))
+        self.assertNotRegex(root,re.compile(r'<style\b|\sstyle\s*=',re.I))
+        self.assertNotRegex(Path('portal.js').read_text(),r"\.style\.cssText|setAttribute\(['\"]style")
+        for filename in ('portal.css','portal-csp.css','portal.js'):
+            integrity='sha384-'+base64.b64encode(hashlib.sha384(Path(filename).read_bytes()).digest()).decode()
+            self.assertRegex(root,rf'\./{re.escape(filename)}\?v=\d+" integrity="{re.escape(integrity)}"')
+        self.assertIn('publickey-credentials-create=(self)',Path('_headers').read_text())
     def test_script_free_routes_have_enforced_strict_policy(self):
         headers=Path('_headers').read_text()
         blocks=re.split(r'(?m)^(/[^\n]*)\n',headers)
