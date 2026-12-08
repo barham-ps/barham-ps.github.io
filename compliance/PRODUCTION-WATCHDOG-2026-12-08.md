@@ -1,0 +1,7 @@
+# Live architecture and audit watchdog
+The private watchdog runs every 15 minutes, two minutes after the existing architecture recorder. It verifies the latest result exists, is recent, passed, contains every required metric and contains no nonzero or nonnumeric metric. It then evaluates the current database authorization and audit state independently. Violations raise a generic scheduler error. No baseline is replaced; no personal values or digests are published. A failed recorder result cannot be mistaken for a successful SQL job.
+This is local database integrity and scheduled operational detection, not immutable external custody. Provider-level administrative compromise, scheduler stoppage, independent backup recovery, HSM provisioning and third-party assessment remain external dependencies.
+
+The pg_cron job is installed as a SQL block rather than a new function, preserving the existing authorization baseline. The initial block completed before scheduling. Scheduler execution history must be checked separately.
+
+The release recovery job must verify the exact signed schema-2 commitment (not the older Merkle-only receipt), attest both edge artifacts and the commitment itself, and bind all five artifacts to the expected revision before extraction. Local end-to-end verification restored all 70 public files byte-for-byte and rejected verification against the wrong receipt. This is static release recovery, not private production database recovery.
