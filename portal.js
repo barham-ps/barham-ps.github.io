@@ -468,7 +468,7 @@
         const rows=q.data||[], images=[];
         for(const item of rows){
           const card=make('article',panel);card.className='card';panel.insertBefore(card,status);
-          make('h3',card,item.title);const p=make('p',card,item.body);p.style.whiteSpace='pre-wrap';
+          make('h3',card,item.title);const p=make('p',card,item.body);p.classList.add('csp-pre-wrap');
           if(item.created_at)make('time',card,formatPortalTime(item.created_at)).dateTime=item.created_at;
           if(item.image_path)images.push({card,path:item.image_path,title:item.title});
         }
@@ -480,7 +480,7 @@
             if(!current())return;
             if(signed.error)throw signed.error;
             const urls=new Map((signed.data||[]).filter(i=>i.signedUrl).map(i=>[i.path,i.signedUrl]));
-            for(const i of images){const url=urls.get(i.path);if(!url)continue;const im=make('img',i.card);im.src=url;im.alt=i.title;im.loading='lazy';im.decoding='async';im.style.maxWidth='100%';}
+            for(const i of images){const url=urls.get(i.path);if(!url)continue;const im=make('img',i.card);im.src=url;im.alt=i.title;im.loading='lazy';im.decoding='async';im.classList.add('csp-image-width');}
           }catch{if(current())status.textContent='تعذر تحميل بعض الصور. المحتوى النصي متاح.';}
         }
       }catch{if(current()){status.textContent='تعذر تحميل المحتوى المنشور.';more.hidden=false;more.textContent='إعادة المحاولة';}}
@@ -1283,7 +1283,7 @@
   function section(parent, title) {
     var c = make('div', parent);
     c.className = 'card';
-    c.style.marginBottom = '16px';
+    c.classList.add('csp-margin-bottom16');
     make('h2', c, title);
     if(parent===hubBody||parent.dataset.hubStage==='true')c.dataset.hubService=hubCardKeys[title]||'overview';
     return c;
@@ -1533,8 +1533,7 @@
         var beforeCount = work.children.length;
         try {
           var card = section(work, 'بطاقة العضوية');
-          card.style.cssText =
-            'background:#123b30;color:#fff;border:2px solid #c4a45b;border-radius:16px;padding:24px;margin-bottom:16px';
+          card.classList.add('csp-member-card');
           make('p', card, 'آل برهم • البوابة الرسمية للعائلة');
           make('h2', card, app.full_name);
           make('p', card, 'رقم العضوية: ' + app.membership_number);
@@ -2428,7 +2427,7 @@
         const ol=make('ol',c);ol.className='lux-members';
         block.split('\n').slice(1).filter(Boolean).forEach(n=>make('li',ol,n));
       }else{
-        const para=make('p',c,block);para.style.whiteSpace='pre-line';
+        const para=make('p',c,block);para.classList.add('csp-pre-line');
       }
     }
     // Every photo is accessible, including secondary images marked as covers.
@@ -2947,10 +2946,10 @@
             const article=make('div',entry);article.className='dashboard-record-body';
             make('span',article,mailDepartments[item.department]||'قسم غير محدد').className='eyebrow';
             make('p',article,formatPortalTime(item.created_at));
-            const body=make('p',article,item.body);body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';
+            const body=make('p',article,item.body);body.classList.add('csp-pre-wrap','csp-wrap-anywhere');
             if(!isAdmin){
               make('h4',article,'رد الإدارة');
-              const reply=make('p',article,item.reply||'بانتظار الرد');reply.style.whiteSpace='pre-wrap';reply.style.overflowWrap='anywhere';
+              const reply=make('p',article,item.reply||'بانتظار الرد');reply.classList.add('csp-pre-wrap','csp-wrap-anywhere');
               continue;
             }
             const form=make('form',article);
@@ -3361,7 +3360,7 @@
           }
           var secret = make('p', mfaBody, data.totp.secret);
           secret.dir = 'ltr';
-          secret.style.overflowWrap = 'anywhere';
+          secret.classList.add('csp-wrap-anywhere');
           verifyForm(data.id);
         } catch (e) {
           make('p', mfaBody, 'تعذر إعداد التحقق الثنائي. تحقق من إعدادات المصادقة.');

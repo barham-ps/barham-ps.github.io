@@ -13,6 +13,11 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
     const cf=host.endsWith('.pages.dev'),context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
     await context.route('**/*',async route=>{
       const u=new URL(route.request().url());
+      // A synthetic local provider fixture checks widget insertion under enforced CSP.
+      // It never supplies a CAPTCHA token and never contacts the live service.
+      if(u.hostname==='challenges.cloudflare.com'&&u.pathname==='/turnstile/v0/api.js'){
+        return route.fulfill({status:200,contentType:'application/javascript',body:"window.turnstile={render(el){const span=document.createElement('span');span.textContent='Synthetic widget (no token)';span.className='test-widget';el.appendChild(span);return 1},reset(){}};"});
+      }
       if(u.hostname!==host)return route.abort();
       let rel=u.pathname.slice(1);if(!rel||rel.endsWith('/'))rel+='index.html';
       const root=path.resolve(cf?'dist':'.'),file=path.resolve(root,rel);
@@ -21,6 +26,12 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
     });
     const page=await context.newPage();
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    const styleViolations=[];
+    await page.exposeFunction('recordStyleViolation',directive=>styleViolations.push(directive));
+    await page.addInitScript(()=>document.addEventListener('securitypolicyviolation',e=>{
+      if(e.effectiveDirective.startsWith('style-src')&&e.disposition==='enforce')window.recordStyleViolation(e.effectiveDirective);
+    }));
+
     for(const route of ['/#home','/#login','/#register','/#history','/#membership','/#privacy','/families/','/families/admin/','/genealogy/','/martyrs/','/about/','/history/','/membership/','/en/','/trust/']){
       await page.goto('https://'+host+route,{waitUntil:'load'});
       const hostScoped=cf&&route!=='/trust/';
@@ -31,8 +42,8 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
         assert.equal(await page.locator('.next-services').isVisible(),cf);
         if(cf)assert.equal(await page.locator('.next-bento a').count(),4);
       }
-      if(route==='/#login')await page.locator('#logForm').waitFor({state:'visible'});
-      if(route==='/#register')await page.locator('#regForm').waitFor({state:'visible'});
+      if(route==='/#login'){await page.locator('#logForm').waitFor({state:'visible'});assert.equal(await page.locator('#logForm button[type=submit]').evaluate(e=>getComputedStyle(e).justifyContent),'center');await page.locator('#logForm .test-widget').waitFor({state:'visible'});}
+      if(route==='/#register'){await page.locator('#regForm').waitFor({state:'visible'});await page.locator('#regForm .test-widget').waitFor({state:'visible'});assert.equal(await page.locator('#regForm button[type=submit]').evaluate(e=>getComputedStyle(e).justifyContent),'center');}
       if(route==='/#history'){
         await page.locator('#v-history .interior-guide').waitFor({state:'visible'});
         assert.equal(await page.locator('#v-history .interior-subnav a').count(),3);
@@ -55,6 +66,7 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
       if(route==='/#home'&&width===390&&process.env.SCREENSHOT_DIR)await page.screenshot({path:process.env.SCREENSHOT_DIR+'/'+(cf?'cf':'github')+'.png',fullPage:true});
     }
     assert.deepEqual(errors,[],host+' at '+width);
+    assert.deepEqual(styleViolations,[],host+' enforced style CSP at '+width);
     await context.close();
     console.log('PASS',host,width);
    }

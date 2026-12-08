@@ -2237,3 +2237,17 @@ html[data-low-data=true] #v-home .family-welcome,html[data-low-data=true] .home-
   :root[data-theme] :is(#v-login,#v-register) form.auth>button.btn-dark:not(:disabled):hover{background:#f5dfa5}
   :root[data-theme] :is(#v-login,#v-register) form.auth>button.btn-dark:disabled{opacity:.65}
 }
+
+/* Explicit styles migrated from markup and generated content for strict CSP. */
+:root .csp-absolute{position:absolute;}
+:root .csp-top24{margin-top:24px;}
+:root .csp-bottom16{margin:0 0 16px;}
+:root .csp-gold-link{color:var(--gold-ink);font-weight:700;}
+:root .csp-full-button{width:100%;justify-content:center;}
+:root .csp-icon19{font-size:19px;line-height:1.2;}
+:root .csp-member-card{background:#123b30;color:#fff;border:2px solid #c4a45b;border-radius:16px;padding:24px;margin-bottom:16px;}
+:root .csp-pre-wrap{white-space:pre-wrap;}
+:root .csp-pre-line{white-space:pre-line;}
+:root .csp-wrap-anywhere{overflow-wrap:anywhere;}
+:root .csp-image-width{max-width:100%;}
+:root .csp-margin-bottom16{margin-bottom:16px;}

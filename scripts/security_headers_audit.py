@@ -93,6 +93,9 @@ def header_checks(headers, category):
         and directives.get("object-src", directives.get("default-src")) == ["'none'"]
         and directives.get("frame-ancestors") == ["'none'"]
         and not any(x in directives.get("script-src", []) for x in ("*", "'unsafe-inline'", "'unsafe-eval'")),
+        "No unsafe inline styles": bool(csp) and not duplicate and all(
+            "'unsafe-inline'" not in directives.get(d, directives.get("style-src", directives.get("default-src", [])))
+            for d in ("style-src", "style-src-attr", "style-src-elem")),
         "X-Frame-Options": headers.get("x-frame-options", "").lower() == "deny",
         "X-Content-Type-Options": headers.get("x-content-type-options", "").lower() == "nosniff",
         "Referrer-Policy": headers.get("referrer-policy", "").lower() == "no-referrer",
