@@ -44,7 +44,8 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/crypto-evidence"
           algorithms=$(openssl list -signature-algorithms)
-          if grep -q SLH-DSA-SHA2-128s <<< "$algorithms" && grep -q ML-DSA-65 <<< "$algorithms"; then
+          if grep -q SLH-DSA-SHA2-128s <<< "$algorithms" && grep -q ML-DSA-87 <<< "$algorithms" && openssl list -kem-algorithms | grep -q ML-KEM-1024; then
+            bash scripts/pqc-probe.sh > "$out/kem-self-test.txt"
             bash scripts/sign-release-pqc.sh "$out/merkle.json" "$out"
           else
             image=ubuntu@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
@@ -52,7 +53,7 @@ jobs:
             work=$(mktemp -d)
             printf 'FROM %s\nRUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*\n' "$image" > "$work/Dockerfile"
             docker build -t aegis-release-pqc "$work"
-            docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:rw,nosuid,nodev --user "$(id -u):$(id -g)" -v "$PWD/scripts/sign-release-pqc.sh:/sign.sh:ro" -v "$out:/evidence:rw" aegis-release-pqc bash /sign.sh /evidence/merkle.json /evidence
+            docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:rw,nosuid,nodev --user "$(id -u):$(id -g)" -v "$PWD/scripts/sign-release-pqc.sh:/sign.sh:ro" -v "$PWD/scripts/pqc-probe.sh:/pqc-probe.sh:ro" -v "$out:/evidence:rw" aegis-release-pqc bash -c 'bash /pqc-probe.sh > /evidence/kem-self-test.txt && bash /sign.sh /evidence/merkle.json /evidence'
           fi
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
@@ -66,6 +67,7 @@ jobs:
             ${{ runner.temp }}/crypto-evidence/ml-signature.bin
             ${{ runner.temp }}/crypto-evidence/signature-policy.txt
             ${{ runner.temp }}/crypto-evidence/pages-edge.sha256
+            ${{ runner.temp }}/crypto-evidence/kem-self-test.txt
       - name: Verify signed build provenance
         env:
           GH_TOKEN: ${{ github.token }}

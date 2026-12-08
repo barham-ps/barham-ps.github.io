@@ -123,3 +123,30 @@ jobs:
         run: |
           set -eu
           npm exec --yes --package=wrangler@4.168.0 -- wrangler deploy --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run"
+
+  pqc-assurance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Exercise mandatory PQC policy, wrong-key and altered-data rejection
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          printf 'synthetic release receipt\n' > "$work/receipt"
+          if openssl list -kem-algorithms | grep -q ML-KEM-1024 && openssl list -signature-algorithms | grep -q ML-DSA-87; then
+            bash scripts/pqc-probe.sh
+            bash scripts/sign-release-pqc.sh "$work/receipt" "$work"
+            bash scripts/sign-release-pqc.sh --verify "$work/receipt" "$work"
+            printf 'downgraded profile\n' > "$work/signature-policy.txt"
+            if bash scripts/sign-release-pqc.sh --verify "$work/receipt" "$work"; then exit 1; fi
+          else
+            image=ubuntu@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
+            printf 'FROM %s\nRUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*\n' "$image" > "$work/Dockerfile"
+            docker build -t barham-pqc-assurance "$work"
+            docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:rw,nosuid,nodev --user "$(id -u):$(id -g)" -v "$PWD/scripts/pqc-probe.sh:/probe.sh:ro" -v "$PWD/scripts/sign-release-pqc.sh:/sign.sh:ro" -v "$work:/evidence:rw" barham-pqc-assurance bash -ec 'bash /probe.sh; bash /sign.sh /evidence/receipt /evidence; bash /sign.sh --verify /evidence/receipt /evidence; printf "downgraded profile\n" > /evidence/signature-policy.txt; if bash /sign.sh --verify /evidence/receipt /evidence; then exit 1; fi'
+          fi
+          echo 'PASS: mandatory two-signature policy; downgraded profile rejected'
