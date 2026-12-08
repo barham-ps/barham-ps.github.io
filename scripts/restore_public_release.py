@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Verify and recover an attested public release in a fresh directory; never deploy."""
 import argparse
+import hashlib
+import re
 import json
 import shutil
 import tarfile
@@ -55,9 +57,45 @@ def restore_tar(archive, destination, allow=ALLOWED):
             raise
     return len(files)
 
+COMMITTED_ARTIFACTS = frozenset(("portal.tar", "SHA256SUMS", "crypto-evidence/merkle.json",
+    "crypto-evidence/pages-edge.sha256", "crypto-evidence/edge-full-manifest.txt"))
+
+def unique_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate release commitment field")
+        result[key] = value
+    return result
+
+def verify_commitment(bundle, commit):
+    bundle = Path(bundle)
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError("Invalid expected commit")
+    if bundle.is_symlink() or (bundle/"crypto-evidence").is_symlink():
+        raise ValueError("Invalid evidence directory")
+    receipt = bundle/"crypto-evidence/release-commitment.json"
+    if receipt.is_symlink() or not receipt.is_file() or receipt.stat().st_size > 65536:
+        raise ValueError("Invalid release commitment")
+    data = json.loads(receipt.read_text(), object_pairs_hook=unique_fields)
+    if (not isinstance(data, dict) or set(data) != {"schema", "commit", "artifacts"}
+            or type(data["schema"]) is not int or data["schema"] != 2 or data["commit"] != commit
+            or not isinstance(data["artifacts"], dict) or set(data["artifacts"]) != COMMITTED_ARTIFACTS):
+        raise ValueError("Release commitment scope mismatch")
+    for name, expected in data["artifacts"].items():
+        path = bundle/name
+        if (not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{64}", expected)
+                or path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_ARCHIVE):
+            raise ValueError("Invalid committed artifact")
+        if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+            raise ValueError("Committed artifact digest mismatch")
+    return True
+
+
 def verify_restore(bundle, destination, commit):
     bundle, destination = Path(bundle), Path(destination)
-    # The caller must independently verify provenance before calling this function.
+    # The caller must independently verify provenance and PQC signatures before calling this function.
+    verify_commitment(bundle, commit)
     for name in ("SHA256SUMS", "crypto-evidence/merkle.json"):
         path = bundle / name
         if path.is_symlink() or not path.is_file() or path.stat().st_size > 2 * 1024 * 1024:

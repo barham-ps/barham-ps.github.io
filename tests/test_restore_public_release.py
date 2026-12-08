@@ -1,11 +1,13 @@
 import io
+import hashlib
+import json
 import tarfile
 import tempfile
 import unittest
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from restore_public_release import restore_tar
+from restore_public_release import restore_tar, verify_commitment, COMMITTED_ARTIFACTS
 
 class RestorePublicReleaseTests(unittest.TestCase):
     def setUp(self):
@@ -57,3 +59,21 @@ class RestorePublicReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             restore_tar(self.archive,self.dest,{"a"})
         self.assertEqual((self.dest/"a").read_text(),"existing")
+
+    def test_release_commitment_binds_exact_bytes_and_revision(self):
+        commit="a"*40
+        (self.root/"crypto-evidence").mkdir()
+        for name in COMMITTED_ARTIFACTS:
+            (self.root/name).write_bytes(name.encode())
+        receipt=self.root/"crypto-evidence/release-commitment.json"
+        data={"schema":2,"commit":commit,"artifacts":{name:hashlib.sha256((self.root/name).read_bytes()).hexdigest() for name in COMMITTED_ARTIFACTS}}
+        receipt.write_text(json.dumps(data))
+        self.assertTrue(verify_commitment(self.root,commit))
+        with self.assertRaises(ValueError): verify_commitment(self.root,"b"*40)
+        for name in COMMITTED_ARTIFACTS:
+            path=self.root/name; path.write_bytes(b"tampered")
+            with self.assertRaises(ValueError): verify_commitment(self.root,commit)
+            path.write_bytes(name.encode())
+        data["artifacts"].pop("crypto-evidence/edge-full-manifest.txt")
+        receipt.write_text(json.dumps(data))
+        with self.assertRaises(ValueError): verify_commitment(self.root,commit)
