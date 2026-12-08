@@ -150,3 +150,16 @@ jobs:
             docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:rw,nosuid,nodev --user "$(id -u):$(id -g)" -v "$PWD/scripts/pqc-probe.sh:/probe.sh:ro" -v "$PWD/scripts/sign-release-pqc.sh:/sign.sh:ro" -v "$work:/evidence:rw" barham-pqc-assurance bash -ec 'bash /probe.sh; bash /sign.sh /evidence/receipt /evidence; bash /sign.sh --verify /evidence/receipt /evidence; printf "downgraded profile\n" > /evidence/signature-policy.txt; if bash /sign.sh --verify /evidence/receipt /evidence; then exit 1; fi'
           fi
           echo 'PASS: mandatory two-signature policy; downgraded profile rejected'
+
+  privacy-history-inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Read-only genealogy history inventory without personal data output
+        run: |
+          python3 -m unittest discover -s tests -p test_history_privacy_inventory.py
+          python3 scripts/history_privacy_inventory.py

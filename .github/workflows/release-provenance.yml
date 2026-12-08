@@ -84,3 +84,51 @@ jobs:
             ${{ runner.temp }}/SHA256SUMS
             ${{ runner.temp }}/crypto-evidence/
           retention-days: 90
+
+  restore-from-artifact:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Retrieve actual archived public release on a fresh runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          bundle="$RUNNER_TEMP/recovery-bundle"
+          gh run download "$GITHUB_RUN_ID" -n verified-public-release --repo "$GITHUB_REPOSITORY" --dir "$bundle"
+          for path in portal.tar SHA256SUMS crypto-evidence/merkle.json crypto-evidence/slh-public.pem crypto-evidence/slh-signature.bin crypto-evidence/ml-public.pem crypto-evidence/ml-signature.bin crypto-evidence/signature-policy.txt crypto-evidence/pages-edge.sha256 crypto-evidence/kem-self-test.txt; do
+            test -f "$bundle/$path" && test ! -L "$bundle/$path"
+            gh attestation verify "$bundle/$path" --repo "$GITHUB_REPOSITORY" --source-ref "refs/heads/$GITHUB_REF_NAME" --source-digest "$GITHUB_SHA" --predicate-type https://slsa.dev/provenance/v1
+          done
+      - name: Recover archived release and verify full inventory and Merkle commitment
+        run: |
+          set -euo pipefail
+          umask 077
+          start=$(date +%s)
+          python3 -m unittest discover -s tests -p test_restore_public_release.py
+          python3 scripts/restore_public_release.py "$RUNNER_TEMP/recovery-bundle" "$RUNNER_TEMP/recovered-site" "$GITHUB_SHA"
+          echo "Public release recovery verification seconds: $(($(date +%s)-start))"
+          echo 'Real archived static release restored; no production database or user records restored.'
+      - name: Independently verify both PQC signatures on downloaded receipt
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/recovery-bundle/crypto-evidence"
+          algorithms=$(openssl list -signature-algorithms)
+          if grep -q SLH-DSA-SHA2-128s <<< "$algorithms" && grep -q ML-DSA-87 <<< "$algorithms"; then
+            bash scripts/sign-release-pqc.sh --verify "$out/merkle.json" "$out"
+          else
+            image=ubuntu@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
+            work=$(mktemp -d)
+            printf 'FROM %s\nRUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*\n' "$image" > "$work/Dockerfile"
+            docker build -t barham-recovery-pqc "$work"
+            docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:rw,nosuid,nodev --user "$(id -u):$(id -g)" -v "$PWD/scripts/sign-release-pqc.sh:/sign.sh:ro" -v "$out:/evidence:ro" barham-recovery-pqc bash /sign.sh --verify /evidence/merkle.json /evidence
+          fi
