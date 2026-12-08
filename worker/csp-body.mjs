@@ -1,5 +1,12 @@
 // Shared bounded reader for untrusted, optional telemetry. Never logs bodies.
 export async function readCspBody(request,{max=8192,timeoutMs=5000}={}){
+ // Bound optional reporting headers independently of the body and read-only routes.
+ let count=0,bytes=0;
+ for(const [name,value] of request.headers){
+  count++;bytes+=name.length+value.length;
+  if(count>96||bytes>32768||value.length>16384)return {status:400};
+ }
+ if(request.headers.has('Transfer-Encoding')&&request.headers.has('Content-Length'))return {status:400};
  const encoding=request.headers.get('Content-Encoding');
  if(encoding&&encoding.toLowerCase()!=='identity')return {status:415};
  const length=request.headers.get('Content-Length');

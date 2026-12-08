@@ -52,3 +52,27 @@ test('CSP streaming cannot starve asynchronous deadline with empty chunks',async
  const result=await readCspBody(new Request('https://example.invalid/',{method:'POST',body,duplex:'half'}),{max:32,timeoutMs:1000});
  assert.equal(result.status,400);assert.ok(chunks<=66);assert.equal(canceled,true);
 });
+
+for(const [name,impl] of implementations){
+ test(name+' strips unreviewed reporting, link, persistence and cache headers on static responses',async()=>{
+  const values={'Link':'<https://outside.invalid/>; rel=preconnect','Report-To':'{"group":"external","max_age":86400,"endpoints":[{"url":"https://outside.invalid/"}]}','Reporting-Endpoints':'default="https://outside.invalid/"','NEL':'{"report_to":"external","max_age":86400}','Content-Location':'https://outside.invalid/','Service-Worker-Allowed':'/','Accept-CH':'Sec-CH-UA-Model','Critical-CH':'Sec-CH-UA-Model','Origin-Trial':'synthetic','Attribution-Reporting-Register-Source':'{}','Attribution-Reporting-Register-Trigger':'{}','Expires':'Wed, 21 Oct 2030 07:28:00 GMT','Surrogate-Control':'max-age=86400','CDN-Cache-Control':'public, max-age=86400','Cloudflare-CDN-Cache-Control':'public, max-age=86400'};
+  for(const [path,type,status] of [['/portal.js','application/javascript',200],['/','text/html',200],['/portal.js','application/javascript',304]]){
+   const r=await impl.fetch(new Request('https://example.invalid'+path),{ASSETS:{fetch:async()=>new Response(status===304?null:'fixture',{status,headers:{...values,'Content-Type':type,'ETag':'"fixture"','Content-Security-Policy':"default-src 'none'; report-uri /__security/csp"}})}});
+   assert.equal(r.status,status);
+   for(const key of Object.keys(values)){
+    if(key==='Reporting-Endpoints'&&type==='text/html')assert.equal(r.headers.get(key),'portal-csp="https://example.invalid/__security/csp"');
+    else assert.equal(r.headers.get(key),null,key);
+   }
+   assert.equal(r.headers.get('ETag'),'"fixture"');
+   assert.equal(r.headers.get('Content-Type'),type);
+   assert.equal(r.headers.get('Cache-Control'),'no-store');
+   assert.match(r.headers.get('Content-Security-Policy'),/default-src 'none'/);
+  }
+ });
+}
+test('CSP body rejects oversized header envelopes and conflicting message framing',async()=>{
+ for(const headers of [{'X-Big':'x'.repeat(16385)},Object.fromEntries(Array.from({length:97},(_,n)=>['X-Test-'+n,'x'])),{'X-A':'x'.repeat(12000),'X-B':'x'.repeat(12000),'X-C':'x'.repeat(12000)},{'Content-Length':'2','Transfer-Encoding':'chunked'}]){
+  const r=await readCspBody(new Request('https://example.invalid/',{method:'POST',headers,body:'{}'}));assert.equal(r.status,400);
+ }
+ assert.deepEqual(await readCspBody(new Request('https://example.invalid/',{method:'POST',headers:{'Content-Length':'2'},body:'{}'})),{status:0,value:{}});
+});

@@ -30,7 +30,12 @@ export function staticRedirect(response,request,isAllowed){
 }
 export function cleanStaticResponse(response){
  // Remove dynamic/session or intermediary directives from static storage.
- for(const key of ['Set-Cookie','Set-Cookie2','Server','X-Powered-By','X-AspNet-Version','Refresh','Alt-Svc','X-Accel-Redirect','X-Sendfile','Clear-Site-Data','Proxy-Authenticate','WWW-Authenticate'])response.headers.delete(key);
+ for(const key of ['Set-Cookie','Set-Cookie2','Server','X-Powered-By','X-AspNet-Version','Refresh','Alt-Svc','X-Accel-Redirect','X-Sendfile','Clear-Site-Data','Proxy-Authenticate','WWW-Authenticate',
+  // These headers can initiate browser requests, install persistent reporting,
+  // rewrite service-worker scope, or override the reviewed cache policy.
+  'Link','Report-To','Reporting-Endpoints','NEL','Content-Location','Service-Worker-Allowed',
+  'Accept-CH','Critical-CH','Origin-Trial','Attribution-Reporting-Register-Source',
+  'Attribution-Reporting-Register-Trigger','Expires','Surrogate-Control','CDN-Cache-Control','Cloudflare-CDN-Cache-Control'])response.headers.delete(key);
  response.headers.set('Cache-Control','no-store');
  return response;
 }
