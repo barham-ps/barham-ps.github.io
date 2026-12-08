@@ -28,8 +28,7 @@ test('English and Arabic public pages are reciprocal, indexable and built',()=>{
 
 test('public discovery preserves synchronized releases and private genealogy boundaries',()=>{
  const h=read('index.html'),build=read('scripts/build-pages.sh'),sitemap=read('sitemap.xml');
- // Shared CSS stays independently versioned to preserve the frozen genealogy page.
- assert.match(h,/portal\.js\?v=\d+/);
+ assert.equal(h.match(/portal\.css\?v=(\d+)/)[1],h.match(/portal\.js\?v=(\d+)/)[1]);
  assert.ok(build.includes('favicon.png'));assert.ok(build.includes('404.html'));
  assert.ok(read('404.html').includes('noindex, follow'));
  for(const p of ['about','history','membership','en','en/history','en/membership']){
@@ -57,7 +56,10 @@ test('visitor priorities are visible without authentication and print design rem
  assert.doesNotMatch(h,/<nav class="visitor-entry"|id="features"/);
  assert.match(h,/<nav class="home-fallback"[\s\S]*?href="\.\/genealogy\/"/);
  assert.match(h,/<a href="\.\/genealogy\/" data-r="tree">شجرة العائلة<\/a>/);
- assert.equal(tree.match(/portal\.css\?v=(\d+)/)?.[1],h.match(/portal\.css\?v=(\d+)/)?.[1]);
+ // The frozen genealogy retains its original URL, but its shared CSS must match byte for byte.
+ const cssIntegrity=html=>html.match(/portal\.css\?v=\d+" integrity="([^"]+)"/)?.[1];
+ assert.ok(cssIntegrity(tree));
+ assert.equal(cssIntegrity(tree),cssIntegrity(h));
  assert.ok(tree.includes('tree.css?v=11'));
  assert.ok(css.includes('.verify-form')&&css.includes('.visitor-entry'));
 });
