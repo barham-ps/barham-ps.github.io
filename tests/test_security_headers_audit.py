@@ -87,7 +87,8 @@ class SecurityHeaderTests(unittest.TestCase):
         for suffix in ("; style-src-attr 'unsafe-inline'", "; style-src-elem 'unsafe-inline'"):
             self.assertFalse(audit.header_checks({**self.headers,"content-security-policy":good+suffix},"public")["No unsafe inline styles"])
         self.assertTrue(audit.header_checks({**self.headers,"content-security-policy":good},"public")["No unsafe inline styles"])
-        self.assertFalse(audit.header_checks({**self.headers,"content-security-policy":good.replace("style-src 'self'","style-src 'self' 'unsafe-inline'")},"public")["No unsafe inline styles"])
+        for source in ("'unsafe-inline'", "data:", "https:", "http:", "*"):
+            self.assertFalse(audit.header_checks({**self.headers,"content-security-policy":good.replace("style-src 'self'","style-src 'self' "+source)},"public")["No unsafe inline styles"])
 
     def test_owned_hosts_only(self):
         with self.assertRaises(ValueError):

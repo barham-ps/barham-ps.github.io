@@ -26,10 +26,10 @@ class ContentPolicyTest(unittest.TestCase):
         root=Path('index.html').read_text()
         meta=re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"',root).group(1)
         directives={part.strip().split()[0]:part.strip().split()[1:] for part in meta.split(';') if part.strip()}
-        self.assertNotIn("'unsafe-inline'",directives['style-src'])
+        self.assertTrue(set(directives['style-src']).isdisjoint({"'unsafe-inline'", 'data:', 'https:', 'http:', '*'}))
         self.assertNotRegex(root,re.compile(r'<style\b|\sstyle\s*=',re.I))
         self.assertNotRegex(Path('portal.js').read_text(),r"\.style\.cssText|setAttribute\(['\"]style")
-        for filename in ('portal.css','portal.js'):
+        for filename in ('portal.css','portal-csp.css','portal.js'):
             integrity='sha384-'+base64.b64encode(hashlib.sha384(Path(filename).read_bytes()).digest()).decode()
             self.assertRegex(root,rf'\./{re.escape(filename)}\?v=\d+" integrity="{re.escape(integrity)}"')
         self.assertIn('publickey-credentials-create=(self)',Path('_headers').read_text())
