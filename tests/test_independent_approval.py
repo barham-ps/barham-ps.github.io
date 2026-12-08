@@ -46,3 +46,14 @@ class IndependentApproval(unittest.TestCase):
         self.assertEqual(verify_recovery(d,self.commit,self.trust,self.bundle),2)
         (d/"storage.gpg").write_bytes(b"altered")
         with self.assertRaises(ValueError):verify_recovery(d,self.commit,self.trust,self.bundle)
+
+    def test_audit_anchor_rejects_rewritten_history(self):
+        from audit_checkpoint import check
+        old=self.root/"old.json";new=self.root/"new.json"
+        old.write_text(json.dumps(dict(schema=1,position=1,digest="a"*64,prior_position=0,prior_digest="0"*64)))
+        new.write_text(json.dumps(dict(schema=1,position=2,digest="b"*64,prior_position=1,prior_digest="a"*64)))
+        self.sign("audit-anchor",hashlib.sha256(new.read_bytes()).hexdigest())
+        self.assertTrue(check(old,new,self.trust,self.bundle,self.commit))
+        new.write_text(json.dumps(dict(schema=1,position=2,digest="b"*64,prior_position=1,prior_digest="c"*64)))
+        self.sign("audit-anchor",hashlib.sha256(new.read_bytes()).hexdigest())
+        with self.assertRaises(ValueError):check(old,new,self.trust,self.bundle,self.commit)

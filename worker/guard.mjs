@@ -1,5 +1,6 @@
 // Defense in depth for all edge requests; retain static asset handler and existing controls.
 import {readCspBody} from "./csp-body.mjs";
+import {validReadEnvelope,authorizeStatic} from "./waf-policy.mjs";
 import {staticAssetRequest,staticRedirect,cleanStaticResponse} from "./static-boundary.mjs";
 import {isPublicPath} from "./public-paths.mjs";
 import {classifyAtomic,queueAtomicAlert} from "./atomic-edge.mjs";
@@ -108,6 +109,7 @@ async function handleRequest(request,env,ctx,notify=queueAtomicAlert){
       return receiveCspReport(request,env,ctx);
     }
     if (!["GET","HEAD"].includes(request.method)) { recordSecurityEvent(env,ctx,"blocked_method"); return blocked(405,"method-blocked"); }
+    if(!validReadEnvelope(request)){recordSecurityEvent(env,ctx,"malformed_request");return blocked(400,"rejected");}
     if (path === "/security-firewall-check") return blocked(204,"active");
     const atomic=classifyAtomic(path,request.headers.get("User-Agent"));
     if (sensitive(path)||atomic) {
@@ -126,7 +128,7 @@ async function handleRequest(request,env,ctx,notify=queueAtomicAlert){
       return blocked(404,"path-blocked");
     }
     // Fail before touching static storage for every path outside the reviewed release.
-    if(!isPublicPath(path)){
+    if(!authorizeStatic(["GET","HEAD"].includes(request.method),validReadEnvelope(request),isPublicPath(path),sensitive(path),Boolean(atomic))){
       recordSecurityEvent(env,ctx,"blocked_path");
       return blocked(404,"path-blocked");
     }
@@ -135,6 +137,16 @@ async function handleRequest(request,env,ctx,notify=queueAtomicAlert){
       try{
         const source=request.headers.get("CF-Connecting-IP") || "missing-edge-source";
         if(!(await env.SENSITIVE_NAV_LIMIT.limit({key:"admin-entry:"+source})).success){
+          recordSecurityEvent(env,ctx,"rate_limited");return blocked(429,"limited");
+        }
+      }catch{return blocked(503,"unavailable");}
+    }
+    // A high-ceiling native rate budget limits automated public scraping on this
+    // Worker, independently of the lower sensitive-entry and event budgets.
+    if(env.PUBLIC_READ_LIMIT){
+      try{
+        const source=request.headers.get("CF-Connecting-IP") || "missing-edge-source";
+        if(!(await env.PUBLIC_READ_LIMIT.limit({key:"public:"+source})).success){
           recordSecurityEvent(env,ctx,"rate_limited");return blocked(429,"limited");
         }
       }catch{return blocked(503,"unavailable");}

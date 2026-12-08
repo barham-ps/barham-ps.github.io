@@ -1,5 +1,6 @@
 import {readCspBody} from "./csp-body.mjs";
 import {staticAssetRequest,staticRedirect,cleanStaticResponse} from "./static-boundary.mjs";
+import {validReadEnvelope,authorizeStatic,looksLikeScanner} from "./waf-policy.mjs";
 // Same-origin CSP collector. Only fixed enum values leave Pages; raw reports may
 // contain private document URLs, queries, source samples or credentials.
 const CSP_PATH='/__security/csp';
@@ -38,11 +39,13 @@ export function inspectOmegaRequest(request, allowed) {
     if(path.split('/').some(p=>p==='.'||p==='..')) return {status:400,kind:'traversal'};
   } catch { return {status:400,kind:'malformed'}; }
   if(!['GET','HEAD'].includes(request.method)) return {status:405,kind:'method'};
+  if(!validReadEnvelope(request))return {status:400,kind:'envelope'};
   if(path==='/security-firewall-check') return {status:204,kind:'health'};
   const lower=path.toLowerCase();
   if(lower!=='/.well-known/security.txt' && (path.split('/').some(p=>p.startsWith('.')) || /(?:^|\/)(?:database|scripts|tests|supabase|worker|backups|compliance|isms|node_modules|dist)(?:\/|$)/i.test(path) || /(?:^|\/)(?:_worker\.js|_headers|_routes\.json|_config\.yml|wrangler\.jsonc|vercel\.json)(?:\/|$)|\.(?:sql|sh|py|cjs|mjs|ts|md|toml|ya?ml|bak|backup|old|dump)(?:\/|$)/i.test(path))) return {status:404,kind:'private'};
   // An exact release allowlist covers even new file types and unknown aliases.
-  if(!allowed.has(path)) return {status:404,kind:'unknown'};
+  if(looksLikeScanner(request))return {status:403,kind:'scanner'};
+  if(!authorizeStatic(['GET','HEAD'].includes(request.method),validReadEnvelope(request),allowed.has(path),false,looksLikeScanner(request))) return {status:404,kind:'unknown'};
   return {status:0,kind:'public',path};
 }
 function denial(result) {

@@ -10,7 +10,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 ROLES=("release_owner","independent_security_reviewer")
-PURPOSES={"release","recovery","human-security-review"}
+PURPOSES={"release","recovery","human-security-review","audit-anchor"}
 HEX=re.compile(r"[0-9a-f]{64}")
 COMMIT=re.compile(r"[0-9a-f]{40}")
 def read_small(path,limit):

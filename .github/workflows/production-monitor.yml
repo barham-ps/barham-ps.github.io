@@ -16,6 +16,7 @@ on:
       - '.well-known/**'
       - 'security.txt'
       - 'scripts/production_monitor.py'
+      - 'scripts/continuity_probe.py'
       - 'scripts/security_headers_audit.py'
       - 'worker/pages-omega.mjs'
       - '.github/workflows/production-monitor.yml'
@@ -60,6 +61,11 @@ jobs:
             if [ "$attempt" -lt 3 ]; then sleep 20; fi
           done
           exit 1
+      - name: Verify independent public edge copies
+        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        run: |
+          sh scripts/build-pages.sh
+          python3 scripts/continuity_probe.py --source-dir dist
       - name: Inspect Brotli and HTTP3 support
         run: bash scripts/protocol_probe.sh
 
