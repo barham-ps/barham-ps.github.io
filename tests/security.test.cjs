@@ -940,5 +940,6 @@ test('production recovery binds the server-side password gateway with no direct 
  assert.equal((js.match(/validNewPassword,writeMembershipPassword\);/g)||[]).length,2);
  assert.match(js,/await writePassword\(session,password,uid\)/);
  assert.doesNotMatch(js,/await auth\.updateUser\(\{password\}\)/);
- assert.match(js,/functions\/v1\/membership-password/);
+ assert.match(js,/functions\.invoke\('membership-password'/);
+ assert.match(js,/Authorization:'Bearer '\+session\.access_token/);
 });
