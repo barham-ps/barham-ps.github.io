@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import guard from '../worker/guard.mjs';
 import {recordSecurityEvent,deliverSecurityEvent,deliverSecurityHeartbeat} from '../worker/security-telemetry.mjs';
-const env=()=>({SECURITY_SIEM_URL:'https://collector.example.org/events',SECURITY_SIEM_TOKEN:'x'.repeat(40),SECURITY_EVENT_LIMIT:{limit:async()=>({success:true})}});
+const event=(kind='canary')=>({schema:1,source:'barham-edge',kind,severity:kind==='canary'?'high':'low',id:crypto.randomUUID(),time:new Date().toISOString()});
+const env=()=>({SECURITY_SIEM_URL:'https://vfxxghfmkmgdqrczeowx.supabase.co/functions/v1/security-siem',SECURITY_SIEM_TOKEN:'a'.repeat(64),SECURITY_EVENT_LIMIT:{limit:async()=>({success:true})}});
 test('collector sends fixed sanitized JSON over HTTPS, never follows redirects',async()=>{
- const e=env(),data={schema:1,kind:'canary'};
+ const e=env(),data=event();
  const result=await deliverSecurityEvent(e,data,async(url,opts)=>{
   assert.equal(url,e.SECURITY_SIEM_URL); assert.equal(opts.redirect,'manual'); assert.equal(opts.headers.Authorization,'Bearer '+e.SECURITY_SIEM_TOKEN); assert.deepEqual(JSON.parse(opts.body),data); return new Response(null,{status:204});
  }); assert.equal(result,'delivered');
@@ -48,7 +49,7 @@ test('heartbeat has an independent bounded egress budget even when incident queu
  const e=env(),keys=[];
  e.SECURITY_EVENT_LIMIT.limit=async({key})=>{keys.push(key);return {success:key==='siem-heartbeat-egress'}};
  const send=async()=>new Response(null,{status:204});
- assert.equal(await deliverSecurityEvent(e,{kind:'canary'},send),'throttled');
+ assert.equal(await deliverSecurityEvent(e,event(),send),'throttled');
  assert.equal(await deliverSecurityHeartbeat(e,send),'delivered');
  assert.deepEqual(keys,['siem-egress','siem-heartbeat-egress']);
  e.SECURITY_EVENT_LIMIT.limit=async()=>({success:false});
@@ -82,7 +83,25 @@ test('SOAR heartbeat escalation is bounded, fixed and never masks failed monitor
 test('SIEM accepts only the collector protocol acknowledgement, never generic HTTP success',async()=>{
  const e=env();
  for(const status of [200,201,202,206,302,429,503]){
-  assert.equal(await deliverSecurityEvent(e,{kind:'health_probe'},async()=>new Response(null,{status})),'rejected');
+  assert.equal(await deliverSecurityEvent(e,event('health_probe'),async()=>new Response(null,{status})),'rejected');
  }
- assert.equal(await deliverSecurityEvent(e,{kind:'health_probe'},async()=>new Response(null,{status:204})),'delivered');
+ assert.equal(await deliverSecurityEvent(e,event('health_probe'),async()=>new Response(null,{status:204})),'delivered');
+});
+
+
+test('DLP rejects unapproved destination, credentials and event fields before egress or quota',async()=>{
+ const e=env(),good=event();let limits=0,fetches=0;
+ e.SECURITY_EVENT_LIMIT.limit=async()=>{limits++;return {success:true}};
+ const send=async()=>{fetches++;return new Response(null,{status:204})};
+ for(const url of ['https://collector.example.org/events',e.SECURITY_SIEM_URL+'/extra',e.SECURITY_SIEM_URL+'?x=1',e.SECURITY_SIEM_URL.replace('https:','http:')]) assert.equal(await deliverSecurityEvent({...e,SECURITY_SIEM_URL:url},good,send),'unconfigured');
+ assert.equal(await deliverSecurityEvent({...e,SECURITY_SIEM_TOKEN:'x'.repeat(64)},good,send),'unconfigured');
+ const getter={...good};Object.defineProperty(getter,'kind',{get(){assert.fail('getter invoked')}});
+ for(const bad of [{...good,private:'never send'},{...good,kind:'toString'},{...good,severity:'low'},{...good,id:'bad'},{...good,time:'2026-02-29T00:00:00.000Z'},{...good,time:new Date(Date.now()-700000).toISOString()},getter,{...good,toJSON(){assert.fail('serializer invoked')}}]) assert.equal(await deliverSecurityEvent(e,bad,send),'dlp-rejected');
+ assert.equal(limits,0);assert.equal(fetches,0);
+ assert.equal(await deliverSecurityEvent(e,good,send),'delivered');assert.equal(fetches,1);
+});
+test('DLP snapshots validated fields before asynchronous quota checks',async()=>{
+ const e=env(),good=event(),expected={...good};
+ e.SECURITY_EVENT_LIMIT.limit=async()=>{good.private='not allowed';good.kind='private';return {success:true}};
+ assert.equal(await deliverSecurityEvent(e,good,async(_,opts)=>{assert.deepEqual(JSON.parse(opts.body),expected);return new Response(null,{status:204})}),'delivered');
 });
