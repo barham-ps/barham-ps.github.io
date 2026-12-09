@@ -19,3 +19,25 @@ test('SOC evidence never treats absent, future or stale events as live',async()=
  assert.equal(f({latest_at:new Date(now+61000).toISOString()},now)[0],'warn');
  assert.equal(f({latest_at:new Date(now-1000).toISOString()},now)[0],'pass');
 });
+
+
+test('SIEM rejects malformed framing, compression and oversized headers before ingestion',async()=>{
+ const c=collector({expectedDigest,now:()=>now,ingest:()=>assert.fail()});
+ for(const headers of [{'content-length':'invalid'},{'content-length':'1'},{'content-length':'1025'},{'content-encoding':'gzip'},{'content-length':'0','transfer-encoding':'chunked'},{'x-padding':'a'.repeat(16385)}]){
+  const r=new Request('https://test.invalid',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json',...headers},body:JSON.stringify(event)});
+  assert.equal((await c(r)).status,400);
+ }
+});
+test('authenticated stalled and over-budget SIEM streams fail closed without database access',async()=>{
+ const c=collector({expectedDigest,now:()=>now,bodyTimeoutMs:30,ingest:()=>assert.fail()});
+ let cancelled=false;
+ const stalled=new ReadableStream({pull(){return new Promise(()=>{});},cancel(){cancelled=true;}});
+ const streamReq=body=>new Request('https://test.invalid',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body,duplex:'half'});
+ assert.equal((await c(streamReq(stalled))).status,400);
+ assert.equal(cancelled,true);
+ assert.equal((await c(streamReq(new ReadableStream({start(controller){controller.enqueue(new Uint8Array(1025));controller.close();}})))).status,400);
+});
+test('SIEM requires canonical calendar timestamp rather than normalized invalid dates',async()=>{
+ const c=collector({expectedDigest,now:()=>Date.parse('2026-03-01T00:00:00.000Z'),ingest:()=>assert.fail()});
+ assert.equal((await c(req({...event,time:'2026-02-29T00:00:00.000Z'}))).status,400);
+});
