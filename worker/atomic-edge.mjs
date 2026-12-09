@@ -33,6 +33,26 @@ function telegramErrorCode(status, result){
   return "telegram_rejected";
 }
 
+// A provider response is untrusted too; cap bytes, chunks and processing time.
+async function boundedTelegramJson(response){
+ const max=65536,length=response.headers.get("content-length");
+ if(!response.body||(length!==null&&(!/^\d+$/.test(length)||Number(length)>max)))return null;
+ const reader=response.body.getReader(),decoder=new TextDecoder("utf-8",{fatal:true});
+ let bytes=0,chunks=0,raw="",timer,complete=false;
+ const expires=Date.now()+3000;
+ const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("response deadline")),3000);});
+ try{
+  for(;;){
+   const {value,done}=await Promise.race([reader.read(),deadline]);
+   if(Date.now()>=expires)return null;
+   if(done){complete=true;break;}
+   if(++chunks>4096||!(value instanceof Uint8Array)||(bytes+=value.byteLength)>max)return null;
+   raw+=decoder.decode(value,{stream:true});
+  }
+  return JSON.parse(raw+decoder.decode());
+ }catch{return null;}
+ finally{clearTimeout(timer);if(!complete)void reader.cancel().catch(()=>{});}
+}
 async function deliverTelegram(env,event,text,rateKey,fetcher) {
   // Fail closed for notifications if limit/secrets are unavailable; never weaken request denial.
   const token=String(env.TELEGRAM_BOT_TOKEN||"").trim();
@@ -53,7 +73,7 @@ async function deliverTelegram(env,event,text,rateKey,fetcher) {
     const response=await fetcher(url,{method:"POST",redirect:"manual",signal:controller.signal,
       headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:chatId,text,disable_web_page_preview:true})});
     if(response.status>=300&&response.status<400)return alertOutcome(event,"failed","telegram_redirect_rejected",response.status);
-    const result=await response.json().catch(()=>null);
+    const result=await boundedTelegramJson(response);
     if(!response.ok||result?.ok===false)return alertOutcome(event,"failed",telegramErrorCode(response.status,result),response.status);
     if(result?.ok!==true)return alertOutcome(event,"failed","invalid_response",response.status);
     return alertOutcome(event,"delivered","telegram_accepted",response.status);
