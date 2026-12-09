@@ -21,7 +21,10 @@ def read_small(path,limit):
     # The descriptor, rather than a separately checked pathname, is authoritative.
     if not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_NONBLOCK"):
         raise ValueError("evidence verification requires a supported POSIX filesystem")
-    fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|getattr(os,"O_CLOEXEC",0))
+    try:
+        fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|getattr(os,"O_CLOEXEC",0))
+    except OSError as exc:
+        raise ValueError("invalid evidence file") from exc
     try:
         with os.fdopen(fd,"rb",closefd=False) as stream:
             before=os.fstat(fd)
