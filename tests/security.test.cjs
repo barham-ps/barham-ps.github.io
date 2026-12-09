@@ -500,7 +500,7 @@ test('email recovery accepts only a verified recovery session and matches the ex
   getUser:async()=>({data:{user:{id:sessionId}}}),
   updateUser:async(args)=>{calls.push(['update',args]);return {error:updateError}}
  };
- const flow=create(auth,async()=>screenResult,p=>p.length>=15&&p.length<=128);
+ const flow=create(auth,async()=>screenResult,p=>p.length>=15&&p.length<=128,(_session,password)=>auth.updateUser({password}));
  const password='test-only-password-123';
  await assert.rejects(flow.save(password,password),/تحقق من رمز/);
  await flow.request('test@example.invalid',{captchaToken:undefined});
@@ -529,7 +529,7 @@ test('recovery restricts requests to the confirmed account, rejects mismatched i
  let now=1000;const create=vm.runInNewContext(src+';createPasswordRecovery',{Date:{now:()=>now}});
  let sends=[],writes=0,verifiedUser={id:'member-a',email:'a@example.invalid'},sessionUser={id:'member-a',email:'a@example.invalid'};
  const auth={resetPasswordForEmail:async email=>{sends.push(email);return {data:{}}},verifyOtp:async()=>({data:{user:verifiedUser,session:{user:sessionUser}}}),getSession:async()=>({data:{session:{user:sessionUser}}}),getUser:async()=>({data:{user:sessionUser}}),updateUser:async()=>{writes++;return {data:{}}}};
- const flow=create(auth,async()=>'',()=>true);
+ const flow=create(auth,async()=>'',()=>true,(_session,password)=>auth.updateUser({password}));
  flow.bindAccount({id:'member-a',email:'a@example.invalid'});
  await assert.rejects(flow.request('b@example.invalid',{}),/البريد المسجل/);assert.equal(sends.length,0);
  await flow.request('a@example.invalid',{});assert.deepEqual(sends,['a@example.invalid']);
@@ -928,4 +928,12 @@ test('passkeys are restricted to the configured WebAuthn origin without bypassin
  for(const origin of ['https://barham-ps.pages.dev','https://barham-ps.github.io.example.invalid','http://barham-ps.github.io','https://barham-ps-github-io.m0had-b0rh0m.workers.dev'])assert.equal(check(cfg,origin),false);
  assert.equal(check({passkeysEnabled:false},'https://barham-ps.github.io'),false);
  assert.match(js,/level.nextLevel === 'aal2' && level.currentLevel !== 'aal2'/);
+});
+
+
+test('production recovery binds the server-side password gateway with no direct write fallback',()=>{
+ assert.equal((js.match(/validNewPassword,writeMembershipPassword\);/g)||[]).length,2);
+ assert.match(js,/await writePassword\(session,password,uid\)/);
+ assert.doesNotMatch(js,/await auth\.updateUser\(\{password\}\)/);
+ assert.match(js,/functions\/v1\/membership-password/);
 });
