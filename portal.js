@@ -3018,12 +3018,17 @@
   async function writeMembershipPassword(session,password,uid) {
     try{
       if(!session?.access_token||session.user?.id!==uid)return {error:{code:'unauthorized'}};
-      const response=await fetch('https://vfxxghfmkmgdqrczeowx.supabase.co/functions/v1/membership-password',{
-        method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':'sb_publishable_-LW-iVjvk4hmvdzcR9jgYw_my4buOkw'},
-        body:JSON.stringify({expected_user_id:uid,password}),credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)
+      // SDK supplies its existing publishable API key; bind the recovery session explicitly.
+      const response=await client().functions.invoke('membership-password',{
+        headers:{Authorization:'Bearer '+session.access_token},
+        body:{expected_user_id:uid,password},signal:AbortSignal.timeout(30000)
       });
-      const result=await response.json();
-      return response.status===200&&result?.ok===true?{error:null}:{error:{code:result?.code==='password_exposed'?'password_exposed':'change_rejected'}};
+      if(!response.error&&response.data?.ok===true&&response.data?.code==='changed')return {error:null};
+      let code='change_rejected';
+      if(response.error?.context instanceof Response){
+        try{const result=await response.error.context.json();if(result?.code==='password_exposed')code='password_exposed';}catch{}
+      }
+      return {error:{code}};
     }catch{return {error:{code:'unavailable'}};}
   }
 
