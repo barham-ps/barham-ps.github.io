@@ -1,3 +1,4 @@
+import { boundedJson, validRequestEnvelope } from '../_shared/bounded-http.mjs';
 // Inactive until database settings, secrets and Make workflow are configured.
 // This function cannot send arbitrary emails: only service-created queue jobs can be claimed.
 import { renderEvent, renderDeliveryTest, renderAuthEmail } from '../_shared/mail-catalog.mjs';
@@ -16,16 +17,13 @@ async function authorized(req:Request,name:string):Promise<boolean>{
 async function rpc(name:string,body:unknown){
  const origin=get('SUPABASE_URL'), service=get('SUPABASE_SERVICE_ROLE_KEY');
  if(!origin || !service)throw Error('Database configuration unavailable');
- const r=await fetch(`${origin}/rest/v1/rpc/${name}`,{method:'POST',headers:{'Content-Type':'application/json','apikey':service,'Authorization':`Bearer ${service}`},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
- if(!r.ok)throw Error('Queue state unavailable');return await r.json();
+ const r=await fetch(`${origin}/rest/v1/rpc/${name}`,{method:'POST',headers:{'Content-Type':'application/json','apikey':service,'Authorization':`Bearer ${service}`},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(8000)});
+ if(!r.ok){void r.body?.cancel().catch(()=>{});throw Error('Queue state unavailable');}return await boundedJson(r,{max:131072,timeoutMs:8000});
 }
 async function smallBody(req:Request){
- if(!req.headers.get('content-type')?.toLowerCase().includes('application/json'))throw Error('Content type');
- if(Number(req.headers.get('content-length')||0)>2048)throw Error('Body too large');
- const reader=req.body?.getReader();if(!reader)throw Error('Missing body');
- const decoder=new TextDecoder();let count=0, text='';
- while(true){const {value,done}=await reader.read();if(done)break;count+=value.byteLength;if(count>2048){await reader.cancel();throw Error('Body too large');}text+=decoder.decode(value,{stream:true});}text+=decoder.decode();
- const body=JSON.parse(text);if(!body||typeof body!=='object'||Array.isArray(body))throw Error('Invalid JSON');return body;
+ if((req.headers.get('content-type')||'').split(';')[0].trim().toLowerCase()!=='application/json')throw Error('Content type');
+ const body=await boundedJson(req,{max:2048,timeoutMs:5000,request:true});
+ if(!body||typeof body!=='object'||Array.isArray(body))throw Error('Invalid JSON');return body;
 }
 function transport(){
  const key=get('MAIL_MAKE_WEBHOOK_KEY'), raw=get('MAIL_MAKE_WEBHOOK_URL');
@@ -36,6 +34,7 @@ function transport(){
 }
 Deno.serve(async(req:Request)=>{
  if(req.method!=='POST')return response(405,{error:'Method not allowed'});
+ if(!validRequestEnvelope(req))return response(400,{error:'Invalid request'});
  const action=new URL(req.url).searchParams.get('action');
  if(action!=='dispatch'&&action!=='auth-dispatch'&&action!=='claim'&&action!=='finish')return response(404,{error:'Not found'});
  const dispatch=action==='dispatch'||action==='auth-dispatch';
@@ -53,6 +52,7 @@ Deno.serve(async(req:Request)=>{
     try{
      // The queued Make webhook body intentionally contains ONLY the opaque job ID.
      const r=await fetch(settings.url,{method:'POST',headers:{'content-type':'application/json','x-make-apikey':settings.key},body:JSON.stringify({job_id:job.job_id}),redirect:'error',signal:AbortSignal.timeout(8000)});
+     if(r.body)void r.body.cancel().catch(()=>{});
      if(r.ok){accepted++;continue;} // acceptance is NOT marked as sent; Make must acknowledge after Outlook.
      const outcome=[400,401,403,404,410,429].includes(r.status)?'failed':'uncertain';
      await rpc(authDispatch?'family_auth_mail_finish':'family_mail_dispatch_failed',{p_job:job.job_id,p_outcome:outcome});
