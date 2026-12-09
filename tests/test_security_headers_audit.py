@@ -90,6 +90,18 @@ class SecurityHeaderTests(unittest.TestCase):
         for source in ("'unsafe-inline'", "data:", "https:", "http:", "*"):
             self.assertFalse(audit.header_checks({**self.headers,"content-security-policy":good.replace("style-src 'self'","style-src 'self' "+source)},"public")["No unsafe inline styles"])
 
+    def test_all_cors_headers_and_legacy_cookie_fail(self):
+        for category, label in (("public", "No cross-origin document read"),
+                                ("relief", "No cross-origin browser read"),
+                                ("genealogy", "No cross-origin browser read")):
+            for name in audit.CORS_HEADERS:
+                with self.subTest(category=category, header=name):
+                    self.assertFalse(audit.header_checks({**self.headers, name: ""}, category)[label])
+        self.assertFalse(audit.header_checks({**self.headers, "set-cookie2": "legacy=1"}, "public")["No cookies"])
+
+    def test_additional_public_routes_are_audited(self):
+        self.assertTrue({"/news/", "/verify/", "/martyrs/"} <= {route[0] for route in audit.ROUTES})
+
     def test_owned_hosts_only(self):
         with self.assertRaises(ValueError):
             audit.probe("external.invalid", "/")
