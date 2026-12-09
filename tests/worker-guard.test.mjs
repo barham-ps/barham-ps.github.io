@@ -226,3 +226,15 @@ test('decoded traversal and duplicate separators cannot become permitted static 
  }
  assert.ok(!x.calls.some(y=>y[0]==='asset'));
 });
+
+
+test('public HTML and navigation routes discard inherited CORS headers',async()=>{
+ const x=setup();
+ const names=['Access-Control-Allow-Origin','Access-Control-Allow-Credentials','Access-Control-Allow-Headers','Access-Control-Allow-Methods','Access-Control-Expose-Headers','Access-Control-Max-Age','Access-Control-Allow-Private-Network'];
+ x.env.ASSETS.fetch=async()=>new Response('fixture',{headers:{'Content-Type':'text/html',...Object.fromEntries(names.map(name=>[name,'*']))}});
+ for(const path of ['/','/trust/','/about/','/history/','/membership/','/en/']){
+  const r=await x.probe(path);
+  assert.equal(r.status,200);
+  for(const name of names)assert.equal(r.headers.get(name),null,path+': '+name);
+ }
+});
