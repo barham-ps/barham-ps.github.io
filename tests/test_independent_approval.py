@@ -71,3 +71,13 @@ class IndependentApproval(unittest.TestCase):
         for raw in (b'{"schema":1,"schema":1}',b'{"schema":NaN}',b'{"nested":{"key":1,"key":2}}'):
             with self.assertRaises(ValueError):unique_json(raw)
         self.assertEqual(unique_json(b'{"schema":1}'),{"schema":1})
+
+    def test_recovery_archive_read_is_size_bound_and_no_follow(self):
+        from recovery_inventory import digest
+        p=self.root/"archive.gpg";p.write_bytes(b"sample")
+        self.assertEqual(digest(p,6),hashlib.sha256(b"sample").hexdigest())
+        with self.assertRaises(ValueError):digest(p,5)
+        link=self.root/"archive-link.gpg";link.symlink_to(p)
+        with self.assertRaises(ValueError):digest(link,6)
+        fifo=self.root/"archive-fifo.gpg";os.mkfifo(fifo)
+        with self.assertRaises(ValueError):digest(fifo,6)
