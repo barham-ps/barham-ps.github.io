@@ -17,3 +17,14 @@ class SecuritySignals(unittest.TestCase):
         self.assertEqual(matrix(self.data(),self.commit)["counts"]["missing"],2)
     def test_incomplete_data(self):
         with self.assertRaises(ValueError):matrix({"total_count":100,"check_runs":self.runs},self.commit)
+
+    def test_overlapping_page_or_conflicting_check_identity_rejected(self):
+        self.runs.append(dict(self.runs[0],conclusion="failure"))
+        with self.assertRaises(ValueError):matrix(self.data(),self.commit)
+    def test_malformed_inventory_and_provider_identity_rejected(self):
+        with self.assertRaises(ValueError):matrix({"total_count":True,"check_runs":[]},self.commit)
+        self.runs[0]["app"]={"id":True}
+        with self.assertRaises(ValueError):matrix(self.data(),self.commit)
+    def test_unattributed_check_is_missing_not_trusted(self):
+        self.runs[0]["app"]=None
+        self.assertEqual(matrix(self.data(),self.commit)["signals"]["malware"],"missing")
