@@ -142,3 +142,23 @@ test('recovery browser never invokes legacy RPC and database migrations mount le
  assert.match(gate,/expires_at>clock_timestamp\(\)/);
  assert.match(acl,/REVOKE EXECUTE ON FUNCTION public\.family_identity_reset_password\(text,text,text\) FROM PUBLIC,anon,authenticated/);
 });
+
+
+test('registration rejects compressed or ambiguously framed input before external calls',async()=>{
+ const x=handler();
+ for(const headers of [{'Content-Encoding':'gzip'},{'Content-Length':'invalid'},{'Content-Length':'17000'},{'Content-Length':'10','Transfer-Encoding':'chunked'}]){
+  assert.equal((await x.handle(req(fixture,headers))).status,400);
+ }
+ assert.equal(x.calls.length,0);
+});
+test('registration rejects oversized or invalid provider JSON without subsequent calls',async()=>{
+ for(const bad of ['x'.repeat(65537),'{invalid']){
+  let calls=0;
+  const h=createHandler({...config,fetcher:async()=>{calls++;return new Response(bad);}});
+  assert.equal((await h(req())).status,503);assert.equal(calls,1);
+ }
+});
+test('breach screening rejects malformed response length and invalid UTF-8',async()=>{
+ await assert.rejects(passwordExposure(fixture.p_password,async()=>new Response('fixture',{headers:{'Content-Length':'invalid'}})));
+ await assert.rejects(passwordExposure(fixture.p_password,async()=>new Response(new Uint8Array([255,254]))));
+});
