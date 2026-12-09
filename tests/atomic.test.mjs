@@ -180,3 +180,13 @@ test('denial traces remain available but atomic log and alert work are bounded',
  assert.equal(keys.filter(k=>k==='atomic-log-budget').length,12);
  assert.equal(logs.mock.calls.filter(c=>c.arguments[0]==='atomic_notification_status').length,1);
 });
+
+
+test("Telegram responses are size-bounded and malformed acknowledgements fail closed",async(t)=>{
+ t.mock.method(console,"warn",()=>{});
+ const env={TELEGRAM_BOT_TOKEN:"123:synthetic",TELEGRAM_CHAT_ID:"123",ATOMIC_ALERT_LIMIT:{limit:async()=>({success:true})}};
+ const event={reason:"HONEYPOT_PATH_TRIGGERED",category:"/__security/canary",time:"2026-12-09T00:00:00Z",trace:"synthetic"};
+ for(const response of [new Response(JSON.stringify({ok:true,padding:"x".repeat(65536)})),new Response('{"ok":true}',{headers:{"Content-Length":"invalid"}}),new Response(new Uint8Array([255,254]))]){
+  assert.equal(await deliverAtomicAlert(env,event,async()=>response),"failed");
+ }
+});
