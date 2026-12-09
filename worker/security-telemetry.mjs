@@ -26,8 +26,10 @@ export async function deliverSecurityEvent(env, event, fetcher=fetch) {
     const response=await fetcher(url,{method:'POST',redirect:'manual',signal:controller.signal,
       headers:{'Content-Type':'application/json','Authorization':'Bearer '+env.SECURITY_SIEM_TOKEN},
       body:JSON.stringify(event)});
-    if(response.body) await response.body.cancel().catch(()=>{});
-    return response.ok?'delivered':'rejected';
+    // The collector acknowledges durable ingestion with exactly HTTP 204.
+    // Other success codes are not evidence of a recorded event.
+    if(response.body) void response.body.cancel().catch(()=>{});
+    return response.status===204?'delivered':'rejected';
   } catch { return 'unavailable'; } finally { clearTimeout(timer); }
 }
 export function recordSecurityEvent(env,ctx,kind) {
