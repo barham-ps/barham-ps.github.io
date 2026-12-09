@@ -41,3 +41,36 @@ test('SIEM requires canonical calendar timestamp rather than normalized invalid 
  const c=collector({expectedDigest,now:()=>Date.parse('2026-03-01T00:00:00.000Z'),ingest:()=>assert.fail()});
  assert.equal((await c(req({...event,time:'2026-02-29T00:00:00.000Z'}))).status,400);
 });
+
+
+import {boundedJson,validRequestEnvelope} from '../supabase/functions/_shared/bounded-http.mjs';
+test('shared service boundary rejects oversized replies, malformed UTF-8, and invalid JSON',async()=>{
+ for(const response of [new Response('x'.repeat(65)),new Response('{}',{headers:{'Content-Length':'invalid'}}),new Response(new Uint8Array([255])),new Response('{')]){
+  await assert.rejects(boundedJson(response,{max:64}));
+ }
+ assert.deepEqual(await boundedJson(Response.json({ok:true})),{ok:true});
+});
+test('shared request boundary rejects compressed or ambiguous framing and length mismatches',async()=>{
+ for(const headers of [{'Content-Encoding':'gzip'},{'Content-Length':'2','Transfer-Encoding':'chunked'},{'Content-Length':'1'}]){
+  const req=new Request('https://fixture.invalid',{method:'POST',headers,body:'{}'});
+  await assert.rejects(boundedJson(req,{request:true}));
+ }
+ const req=new Request('https://fixture.invalid',{method:'POST',headers:{'X-Oversized':'x'.repeat(16385)},body:'{}'});
+ assert.equal(validRequestEnvelope(req),false);
+});
+test('shared service boundary enforces chunk and time budgets without waiting for cancellation',async()=>{
+ const stream=new ReadableStream({start(c){for(let i=0;i<5;i++)c.enqueue(new Uint8Array([32]));c.close();}});
+ await assert.rejects(boundedJson(new Response(stream),{maxChunks:3}));
+ let cancelled=false;
+ const stalled=new ReadableStream({pull(){return new Promise(()=>{});},cancel(){cancelled=true;}});
+ await assert.rejects(boundedJson(new Response(stalled),{timeoutMs:20}));
+ assert.equal(cancelled,true);
+});
+test('all four service implementations use the shared bounded provider response reader',async()=>{
+ const {readFileSync}=await import('node:fs');
+ for(const name of ['mail-outbox','relief-gmail','scan-request-attachment','security-siem']){
+  const src=readFileSync(new URL('../supabase/functions/'+name+'/index.ts',import.meta.url),'utf8');
+  assert.match(src,/import \{[^}]*boundedJson[^}]*\} from '\.\.\/_shared\/bounded-http\.mjs'/);
+  assert.doesNotMatch(src,/await\s+(?:response|r|result|user|info|list|g)\.json\(/);
+ }
+});
