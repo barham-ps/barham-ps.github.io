@@ -1,8 +1,8 @@
-import hashlib,json,sys,tempfile,unittest
+import hashlib,json,os,sys,tempfile,unittest
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent/"scripts"))
-from independent_approval import verify,run,public_fingerprint,ROLES
+from independent_approval import verify,run,public_fingerprint,read_small,unique_json,ROLES
 from recovery_inventory import verify_recovery
 
 class IndependentApproval(unittest.TestCase):
@@ -57,3 +57,17 @@ class IndependentApproval(unittest.TestCase):
         new.write_text(json.dumps(dict(schema=1,position=2,digest="b"*64,prior_position=1,prior_digest="c"*64)))
         self.sign("audit-anchor",hashlib.sha256(new.read_bytes()).hexdigest())
         with self.assertRaises(ValueError):check(old,new,self.trust,self.bundle,self.commit)
+
+    def test_evidence_read_rejects_symlinks_special_files_and_oversize(self):
+        target=self.root/"target";target.write_bytes(b"1234")
+        self.assertEqual(read_small(target,4),b"1234")
+        with self.assertRaises(ValueError):read_small(target,3)
+        link=self.root/"link";link.symlink_to(target)
+        with self.assertRaises((ValueError,OSError)):read_small(link,4)
+        fifo=self.root/"fifo";os.mkfifo(fifo)
+        with self.assertRaises(ValueError):read_small(fifo,4)
+
+    def test_evidence_json_rejects_ambiguous_fields_and_constants(self):
+        for raw in (b'{"schema":1,"schema":1}',b'{"schema":NaN}',b'{"nested":{"key":1,"key":2}}'):
+            with self.assertRaises(ValueError):unique_json(raw)
+        self.assertEqual(unique_json(b'{"schema":1}'),{"schema":1})
