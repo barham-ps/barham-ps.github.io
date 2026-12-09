@@ -1,0 +1,77 @@
+name: Isolated defensive canary
+on:
+  pull_request:
+    branches: [main]
+    paths: ['deception/**', 'tests/isolated-canary.test.mjs', '.github/workflows/isolated-canary.yml']
+  push:
+    branches: [main]
+    paths: ['deception/**', 'tests/isolated-canary.test.mjs', '.github/workflows/isolated-canary.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: isolated-canary-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "24.22.3"
+          package-manager-cache: false
+      - run: node --test tests/isolated-canary.test.mjs
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "24.22.3"
+          package-manager-cache: false
+      - name: Deploy separate synthetic Worker, without application secrets or data
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -eu
+          test -n "$CLOUDFLARE_API_TOKEN"
+          npx --yes wrangler@4.168.0 deploy --config deception/wrangler.json
+      - name: Verify real public canary and deny paths
+        run: |
+          python3 - <<'PY'
+          import http.client, ssl, time
+          host='barham-ps-isolated-canary.m0had-b0rh0m.workers.dev'
+          context=ssl.create_default_context()
+          context.minimum_version=ssl.TLSVersion.TLSv1_3
+          checks=[('HEAD','/health',204),('GET','/api/v1/config',403),('POST','/api/v1/config',404),('GET','/',404)]
+          for attempt in range(4):
+              passed=True
+              for method,path,expected in checks:
+                  c=http.client.HTTPSConnection(host,timeout=15,context=context)
+                  try:
+                      c.request(method,path)
+                      response=c.getresponse()
+                      passed=passed and response.status==expected and response.getheader('Cache-Control')=='no-store'
+                      if path=='/health':
+                          passed=passed and response.getheader('X-Canary-Health')=='v1'
+                  except Exception:
+                      passed=False
+                  finally:
+                      c.close()
+              if passed:
+                  print('Separate canary HTTPS service and deny rules verified')
+                  break
+              time.sleep(10)
+          else:
+              raise SystemExit('Canary production evidence not verified')
+          PY

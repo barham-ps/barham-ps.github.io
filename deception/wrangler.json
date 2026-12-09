@@ -1,0 +1,25 @@
+{
+  "name": "barham-ps-isolated-canary",
+  "main": "index.mjs",
+  "compatibility_date": "2026-11-23",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false
+    }
+  },
+  "ratelimits": [
+    {
+      "name": "CANARY_LOG_LIMIT",
+      "namespace_id": "621139",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    }
+  ]
+}
