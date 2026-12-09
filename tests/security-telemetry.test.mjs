@@ -77,3 +77,12 @@ test('SOAR heartbeat escalation is bounded, fixed and never masks failed monitor
   }
  }
 });
+
+
+test('SIEM accepts only the collector protocol acknowledgement, never generic HTTP success',async()=>{
+ const e=env();
+ for(const status of [200,201,202,206,302,429,503]){
+  assert.equal(await deliverSecurityEvent(e,{kind:'health_probe'},async()=>new Response(null,{status})),'rejected');
+ }
+ assert.equal(await deliverSecurityEvent(e,{kind:'health_probe'},async()=>new Response(null,{status:204})),'delivered');
+});
