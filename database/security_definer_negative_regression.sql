@@ -24,18 +24,18 @@ DO $acl$ DECLARE r record; f oid; BEGIN
     ('public.family_identity_admin_review(text,text)', false, true, true, 'search_path=""'),
     ('public.family_identity_admin_settings(boolean,boolean)', false, true, true, 'search_path=""'),
     ('public.family_identity_admin_summary()', false, true, true, 'search_path=""'),
-    ('public.family_identity_delete(text,boolean)', true, true, true, 'search_path=""'),
-    ('public.family_identity_login(text,text)', true, true, true, 'search_path=""'),
-    ('public.family_identity_logout(text)', true, true, false, 'search_path=""'),
+    ('public.family_identity_delete(text,boolean)', true, false, true, 'search_path=""'),
+    ('public.family_identity_login(text,text)', true, false, true, 'search_path=""'),
+    ('public.family_identity_logout(text)', true, false, false, 'search_path=""'),
     ('public.family_identity_recovery_preflight(text,text)', false, false, true, 'search_path=""'),
     ('public.family_identity_register_v2(text,text,text,text,integer,text,boolean,integer)', false, false, true, 'search_path=""'),
     ('public.family_identity_register_verified(text,text,text,text,integer,text,boolean,integer,text)', false, false, true, 'search_path=""'),
     ('public.family_identity_register(text,text,text,text,integer,text,boolean)', false, false, true, 'search_path=""'),
     ('public.family_identity_reset_password(text,text,text)', false, false, true, 'search_path=""'),
-    ('public.family_identity_share_options(text)', true, true, true, 'search_path=""'),
-    ('public.family_identity_share_set(text,uuid,boolean)', true, true, true, 'search_path=""'),
+    ('public.family_identity_share_options(text)', true, false, true, 'search_path=""'),
+    ('public.family_identity_share_set(text,uuid,boolean)', true, false, true, 'search_path=""'),
     ('public.family_identity_status()', true, true, true, 'search_path=""'),
-    ('public.family_identity_update_v2(text,text,text,integer,integer)', true, true, true, 'search_path=""'),
+    ('public.family_identity_update_v2(text,text,text,integer,integer)', true, false, true, 'search_path=""'),
     ('public.family_identity_update(text,text,text,integer)', false, false, true, 'search_path=""'),
     ('public.family_is_admin()', false, true, true, 'search_path=""'),
     ('public.family_mail_claim(uuid)', false, false, true, 'search_path=""'),
@@ -92,10 +92,10 @@ DO $test$ BEGIN
   BEGIN PERFORM public.family_identity_share_set('invalid-token',NULL::uuid,false); RAISE EXCEPTION 'family_identity_share_set: unauthorized access'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   IF public.family_is_admin() IS DISTINCT FROM false OR public.family_admin_export_subject() IS DISTINCT FROM false THEN RAISE EXCEPTION 'forged administrator identity'; END IF;
   IF EXISTS(SELECT 1 FROM public.family_my_certificate()) THEN RAISE EXCEPTION 'certificate disclosed'; END IF;
-  IF public.family_identity_delete('invalid-token',true) IS DISTINCT FROM '{"ok":false}'::jsonb THEN RAISE EXCEPTION 'delete accepted invalid token'; END IF;
-  IF public.family_identity_login('invalid-id','invalid') IS DISTINCT FROM '{"ok":false}'::jsonb THEN RAISE EXCEPTION 'login accepted invalid identity'; END IF;
-  IF public.family_identity_logout('invalid-token') IS DISTINCT FROM '{"ok":true}'::jsonb THEN RAISE EXCEPTION 'logout unexpected result'; END IF;
-  IF public.family_identity_update_v2('invalid-token',NULL,NULL,1,0) IS DISTINCT FROM '{"ok":false}'::jsonb OR public.family_identity_update_v2(repeat('a',4096),NULL,NULL,1,0) IS DISTINCT FROM '{"ok":false}'::jsonb OR public.family_identity_update_v2(NULL,NULL,NULL,1,0) IS DISTINCT FROM '{"ok":false}'::jsonb OR public.family_identity_update_v2(repeat('G',64),NULL,NULL,1,0) IS DISTINCT FROM '{"ok":false}'::jsonb THEN RAISE EXCEPTION 'update accepted invalid token'; END IF;
+  BEGIN PERFORM public.family_identity_delete('invalid-token',true); RAISE EXCEPTION 'family_identity_delete: role isolation failed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  BEGIN PERFORM public.family_identity_login('invalid-id','invalid'); RAISE EXCEPTION 'family_identity_login: role isolation failed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  BEGIN PERFORM public.family_identity_logout('invalid-token'); RAISE EXCEPTION 'family_identity_logout: role isolation failed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  BEGIN PERFORM public.family_identity_update_v2('invalid-token',NULL,NULL,1,0); RAISE EXCEPTION 'family_identity_update_v2: role isolation failed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   IF EXISTS(SELECT 1 FROM public.family_verify_certificate(NULL::uuid)) OR EXISTS(SELECT 1 FROM public.family_verify_membership_number('invalid','invalid')) THEN RAISE EXCEPTION 'verification disclosed records'; END IF;
   IF public.family_auth_mail_available() IS NULL THEN RAISE EXCEPTION 'public mail setting missing'; END IF;
   IF EXISTS(SELECT 1 FROM jsonb_object_keys(coalesce(public.family_identity_status(),'{}'::jsonb)) k WHERE k NOT IN ('registration_open','updates_open','captcha_required')) THEN RAISE EXCEPTION 'unexpected public status fields'; END IF;
@@ -109,7 +109,7 @@ DO $test$ BEGIN
   IF public.family_identity_delete('invalid-token',true) IS DISTINCT FROM '{"ok":false}'::jsonb THEN RAISE EXCEPTION 'delete accepted invalid token'; END IF;
   IF public.family_identity_login('invalid-id','invalid') IS DISTINCT FROM '{"ok":false}'::jsonb THEN RAISE EXCEPTION 'login accepted invalid identity'; END IF;
   IF public.family_identity_logout('invalid-token') IS DISTINCT FROM '{"ok":true}'::jsonb THEN RAISE EXCEPTION 'logout unexpected result'; END IF;
-  IF public.family_identity_update_v2('invalid-token',NULL,NULL,1,0) IS DISTINCT FROM '{"ok":false}'::jsonb THEN RAISE EXCEPTION 'update accepted invalid token'; END IF;
+  IF public.family_identity_update_v2('invalid-token',NULL,NULL,1,0) IS DISTINCT FROM '{"ok":false}'::jsonb OR public.family_identity_update_v2(repeat('a',4096),NULL,NULL,1,0) IS DISTINCT FROM '{"ok":false}'::jsonb OR public.family_identity_update_v2(NULL,NULL,NULL,1,0) IS DISTINCT FROM '{"ok":false}'::jsonb OR public.family_identity_update_v2(repeat('G',64),NULL,NULL,1,0) IS DISTINCT FROM '{"ok":false}'::jsonb THEN RAISE EXCEPTION 'update accepted invalid token'; END IF;
   IF EXISTS(SELECT 1 FROM public.family_verify_certificate(NULL::uuid)) OR EXISTS(SELECT 1 FROM public.family_verify_membership_number('invalid','invalid')) THEN RAISE EXCEPTION 'verification disclosed records'; END IF;
   IF public.family_auth_mail_available() IS NULL THEN RAISE EXCEPTION 'public mail setting missing'; END IF;
   IF EXISTS(SELECT 1 FROM jsonb_object_keys(coalesce(public.family_identity_status(),'{}'::jsonb)) k WHERE k NOT IN ('registration_open','updates_open','captcha_required')) THEN RAISE EXCEPTION 'unexpected public status fields'; END IF;
