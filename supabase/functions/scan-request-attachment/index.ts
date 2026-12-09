@@ -1,3 +1,4 @@
+import { boundedJson } from '../_shared/bounded-http.mjs';
 import {createClient} from "npm:@supabase/supabase-js@2.119.2";
 import {readBoundedJson} from "./bounded-json.mjs";
 const allowedOrigins=new Set(["https://barham-ps.github.io","https://barham-ps-github-io.m0had-b0rh0m.workers.dev","https://barham-ps.pages.dev"]);
@@ -45,7 +46,7 @@ Deno.serve(async(req)=>{
       // Only a trusted privately operated scanner may be configured. No public file scanning service.
       const result=await fetch(endpoint,{method:"POST",headers:{"Authorization":"Bearer "+secret,"Content-Type":pdf?"application/pdf":"image/jpeg","X-Content-SHA256":hash},body:bytes,redirect:"error",signal:AbortSignal.timeout(25000)});
       if(!result.ok)throw Error("scanner_http_error");
-      const verdict=await result.json();
+      const verdict=await boundedJson(result,{max:16384,timeoutMs:8000});
       if(verdict.sha256!==hash||verdict.engine!=="ClamAV")throw Error("invalid_verdict");
       if(verdict.status==="clean"){status="clean";note="clamav_clean";}
       else if(verdict.status==="infected"){status="blocked";note="clamav_detected";}
