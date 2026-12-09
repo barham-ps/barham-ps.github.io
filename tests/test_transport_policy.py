@@ -5,6 +5,15 @@ from scripts import aegis_operational, edge_probe, production_monitor, release_v
 
 
 class VerifiedTransportTests(unittest.TestCase):
+    def test_pqc_probe_never_claims_complete_runtime_coverage(self):
+        from pathlib import Path
+        source = Path("scripts/live-pqc-probe.sh").read_text()
+        self.assertIn("challenges.cloudflare.com", source)
+        self.assertIn("PQC_COMPLETE_COVERAGE", source)
+        self.assertIn("Full coverage is NOT verified", source)
+        self.assertIn("provider-internal connections", source)
+        self.assertIn('if [[ "$strict" == 1 ]]; then', source)
+
     def test_every_monitor_requires_validated_tls(self):
         for module in (aegis_operational, edge_probe, production_monitor, release_verify, staging_load):
             with self.subTest(module=module.__name__):

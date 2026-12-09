@@ -52,7 +52,7 @@ jobs:
           done
           echo 'Public endpoints only; internal provider hops and server-to-server connections are not verified.'
           exit "$failed"
-      - name: Verify hybrid post-quantum key agreement on Cloudflare
+      - name: Verify hybrid post-quantum key agreement on public endpoints
         if: always()
         run: |
           set -euo pipefail
@@ -67,3 +67,11 @@ jobs:
             docker run --rm --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:rw,nosuid,nodev --user "$(id -u):$(id -g)" -v "$PWD/scripts/live-pqc-probe.sh:/probe.sh:ro" barham-pqc-tls bash /probe.sh
           fi
 
+
+      - name: Explicit full-scope coverage gate
+        if: always()
+        run: |
+          echo 'Public probes are not runtime session evidence.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Full coverage: NOT VERIFIED. Managed internal hops, actual browser/service sessions, dynamic Make/AV destinations, and PQ authentication need independent evidence.' >> "$GITHUB_STEP_SUMMARY"
+          # Deliberately separate from the endpoint availability evidence; a green
+          # public probe must never certify full-scope quantum protection.
