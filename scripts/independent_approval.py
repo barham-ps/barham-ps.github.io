@@ -3,6 +3,8 @@
 import argparse
 import hashlib
 import json
+import os
+import stat
 import re
 import subprocess
 import tempfile
@@ -15,9 +17,38 @@ HEX=re.compile(r"[0-9a-f]{64}")
 COMMIT=re.compile(r"[0-9a-f]{40}")
 def read_small(path,limit):
     p=Path(path)
-    if p.is_symlink() or not p.is_file() or p.stat().st_size>limit:
-        raise ValueError("invalid evidence file")
-    return p.read_bytes()
+    # Evidence is untrusted: refuse symlinks, special files and unbounded reads.
+    # The descriptor, rather than a separately checked pathname, is authoritative.
+    if not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_NONBLOCK"):
+        raise ValueError("evidence verification requires a supported POSIX filesystem")
+    try:
+        fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|getattr(os,"O_CLOEXEC",0))
+    except OSError as exc:
+        raise ValueError("invalid evidence file") from exc
+    try:
+        with os.fdopen(fd,"rb",closefd=False) as stream:
+            before=os.fstat(fd)
+            if not stat.S_ISREG(before.st_mode) or before.st_size>limit:
+                raise ValueError("invalid evidence file")
+            raw=stream.read(limit+1)
+            after=os.fstat(fd)
+            if len(raw)>limit or len(raw)!=before.st_size or (before.st_size,before.st_mtime_ns,before.st_ctime_ns)!=(after.st_size,after.st_mtime_ns,after.st_ctime_ns):
+                raise ValueError("evidence changed during read")
+            return raw
+    finally:
+        os.close(fd)
+
+def unique_json(raw):
+    def pairs(items):
+        result={}
+        for key,value in items:
+            if key in result:
+                raise ValueError("duplicate evidence field")
+            result[key]=value
+        return result
+    def invalid_constant(value):
+        raise ValueError("nonfinite evidence value")
+    return json.loads(raw,object_pairs_hook=pairs,parse_constant=invalid_constant)
 def run(*args, data=None):
     return subprocess.run(["openssl",*map(str,args)],input=data,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True,timeout=10).stdout
 def public_fingerprint(path):
@@ -32,12 +63,12 @@ def verify(bundle,trust,expected_commit,expected_digest,purpose,now=None):
     if not COMMIT.fullmatch(expected_commit) or not HEX.fullmatch(expected_digest) or purpose not in PURPOSES:
         raise ValueError("invalid expected identity")
     bundle,trust=Path(bundle),Path(trust)
-    pin=json.loads(read_small(trust/"trust.json",4096))
+    pin=unique_json(read_small(trust/"trust.json",4096))
     if set(pin)!=set(ROLES) or any(not isinstance(v,str) or not HEX.fullmatch(v) for v in pin.values()) or len(set(pin.values()))!=2:
         raise ValueError("two independently pinned keys required")
     raw=read_small(bundle/"approval.json",4096)
-    payload=json.loads(raw)
-    if set(payload)!={"schema","purpose","commit","digest","issued_at","expires_at","decision"} or payload["schema"]!=1 or payload["purpose"]!=purpose or payload["commit"]!=expected_commit or payload["digest"]!=expected_digest or payload["decision"]!="approve":
+    payload=unique_json(raw)
+    if set(payload)!={"schema","purpose","commit","digest","issued_at","expires_at","decision"} or type(payload["schema"]) is not int or payload["schema"]!=1 or payload["purpose"]!=purpose or payload["commit"]!=expected_commit or payload["digest"]!=expected_digest or payload["decision"]!="approve":
         raise ValueError("approval does not bind expected action")
     if raw!=json.dumps(payload,sort_keys=True,separators=(",",":"),ensure_ascii=True).encode():
         raise ValueError("noncanonical approval")
