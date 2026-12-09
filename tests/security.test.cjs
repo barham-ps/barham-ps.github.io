@@ -17,8 +17,13 @@ test('HTML policy excludes unsafe script execution and mixed content', () => {
 });
 test('new password policy and server identity check remain present', () => {
   const source = js.match(/function validNewPassword\(value\) \{[\s\S]*?\n  \}/)[0];
-  const check = vm.runInNewContext('(' + source + ')');
+  const check = vm.runInNewContext('(' + source + ')',{TextEncoder});
   assert.equal(check('x'.repeat(14)), false);
+  assert.equal(check('x'.repeat(72)), true);
+  assert.equal(check('x'.repeat(73)), false);
+  assert.equal(check('🔒'.repeat(19)), false);
+  assert.equal(check('ع'.repeat(36)), true);
+  assert.equal(check('ع'.repeat(37)), false);
   assert.equal(check('x'.repeat(15)), true);
   assert.equal(check('x'.repeat(129)), false);
   assert.equal(check('🔒'.repeat(15)), true);
