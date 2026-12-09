@@ -12,12 +12,37 @@ const validRecovery=x=>x&&typeof x==='object'&&!Array.isArray(x)&&
  x.recovery===true&&typeof x.p_id==='string'&&/^[0-9]{9}$/.test(x.p_id)&&x.p_id!=='000000000'&&
  typeof x.p_token==='string'&&/^[0-9a-f]{48}$/.test(x.p_token)&&typeof x.p_password==='string'&&
  Array.from(x.p_password).length>=15&&new TextEncoder().encode(x.p_password).length<=72&&x.p_password.trim()!=='';
-async function readBounded(req){
- if(Number(req.headers.get('content-length'))>MAX||!req.body)throw Error('size');
- const reader=req.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let size=0,s='';
- for(;;){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;if(size>MAX){await reader.cancel();throw Error('size');}s+=decoder.decode(value,{stream:true});}
- return JSON.parse(s+decoder.decode());
+// Bound body bytes, chunk count and elapsed time; do not await cancellation of a stalled stream.
+async function boundedText(message,max,timeoutMs=5000){
+ if(!message.body)throw Error('missing body');
+ const length=message.headers.get('content-length');
+ if(length!==null&&(!/^\d+$/.test(length)||Number(length)>max))throw Error('size');
+ const reader=message.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});
+ let timer,size=0,chunks=0,complete=false,s='';
+ const expires=Date.now()+timeoutMs;
+ const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('body deadline')),timeoutMs);});
+ try{
+  for(;;){
+   const {value,done}=await Promise.race([reader.read(),deadline]);
+   if(Date.now()>=expires)throw Error('body deadline');
+   if(done){complete=true;break;}
+   if(++chunks>max+32||!(value instanceof Uint8Array))throw Error('body chunks');
+   size+=value.byteLength;if(size>max)throw Error('size');
+   s+=decoder.decode(value,{stream:true});
+  }
+  return s+decoder.decode();
+ }finally{
+  clearTimeout(timer);
+  if(!complete)void reader.cancel().catch(()=>{});
+ }
 }
+async function readBounded(req){
+ if(req.headers.has('Transfer-Encoding')&&req.headers.has('Content-Length'))throw Error('ambiguous framing');
+ const encoding=req.headers.get('Content-Encoding');
+ if(encoding&&encoding.toLowerCase()!=='identity')throw Error('encoding');
+ return JSON.parse(await boundedText(req,MAX));
+}
+const boundedProviderJson=async response=>JSON.parse(await boundedText(response,65536));
 // Server-side k-anonymity screening. SHA-1 is only for look-up against the
 // public breach corpus, not password storage. Never send a suffix, password or PII.
 export async function passwordExposure(password,fetcher=fetch){
@@ -25,10 +50,7 @@ export async function passwordExposure(password,fetcher=fetch){
  const response=await fetcher('https://api.pwnedpasswords.com/range/'+hex.slice(0,5),{
   method:'GET',redirect:'error',signal:AbortSignal.timeout(5000),headers:{'Add-Padding':'true','User-Agent':'AlBarham-Security-Check'}});
  if(!response.ok||!response.body||Number(response.headers.get('Content-Length'))>262144)throw Error('screening unavailable');
- const reader=response.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let raw='',size=0;
- for(;;){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;
-  if(size>262144){await reader.cancel();throw Error('screening response size');}raw+=decoder.decode(value,{stream:true});}
- const lines=(raw+decoder.decode()).trim().split(/\r?\n/);
+ const lines=(await boundedText(response,262144)).trim().split(/\r?\n/);
  if(!lines.length||lines.some(x=>!/^([A-F0-9]{35}):[0-9]{1,12}$/i.test(x)))throw Error('invalid screening response');
  return lines.some(line=>line.slice(0,35).toUpperCase()===hex.slice(5)&&Number(line.slice(36))>0);
 }
@@ -55,7 +77,7 @@ export function createHandler({secret,serviceKey,baseURL,fetcher=fetch}){
      const r=await fetcher(dest.href,{method:'POST',redirect:'error',signal:AbortSignal.timeout(12000),
       headers:{'Content-Type':'application/json',apikey:serviceKey,Authorization:'Bearer '+serviceKey},body:JSON.stringify(fields)});
      if(!r.ok)throw Error('backend unavailable');
-     return await r.json();
+     return await boundedProviderJson(r);
     };
     // High-entropy one-time recovery token must pass the private bounded check
     // before an external HIBP request. Never send identity or token to HIBP.
@@ -73,7 +95,7 @@ export function createHandler({secret,serviceKey,baseURL,fetcher=fetch}){
    const verified=await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',redirect:'error',signal:AbortSignal.timeout(7000),
     headers:{'Content-Type':'application/json'},body:JSON.stringify({secret,response:captcha_token})});
    if(!verified.ok)return reply(503,{ok:false});
-   const proof=await verified.json();
+   const proof=await boundedProviderJson(verified);
    if(proof.success!==true||proof.hostname!==new URL(origin).hostname||proof.action!=='relief_register')return reply(403,{ok:false});
    // A diagnostic request proves the live secret/hostname/action without touching any beneficiary record.
    if(probe)return reply(200,{ok:true,probe:true});
@@ -86,7 +108,7 @@ export function createHandler({secret,serviceKey,baseURL,fetcher=fetch}){
    const r=await fetcher(dest.href,{method:'POST',redirect:'error',signal:AbortSignal.timeout(12000),
     headers:{'Content-Type':'application/json',apikey:serviceKey,Authorization:'Bearer '+serviceKey},body:JSON.stringify({...fields,p_captcha_digest:digest})});
    if(!r.ok)return reply(503,{ok:false});
-   const out=await r.json();
+   const out=await boundedProviderJson(r);
    return reply(out?.ok===true?200:422,{ok:out?.ok===true});
   }catch{return reply(503,{ok:false});}
  };
