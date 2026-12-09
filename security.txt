@@ -2,4 +2,7 @@ Contact: mailto:albarham.inc@yahoo.com
 Expires: 2027-11-24T00:00:00Z
 Preferred-Languages: ar, en
 Canonical: https://barham-ps.github.io/.well-known/security.txt
+Canonical: https://barham-ps.pages.dev/.well-known/security.txt
+Canonical: https://barham-ps.github.io/security.txt
+Canonical: https://barham-ps.pages.dev/security.txt
 Policy: https://barham-ps.github.io/trust/
