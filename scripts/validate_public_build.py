@@ -50,6 +50,7 @@ GENEALOGY_SHA256 = {
 # Only exact known non-public paths; a new public candidate fails closed.
 NONPUBLIC = frozenset("""
 database scripts worker wrangler.jsonc tests supabase dist node_modules vendor
+deception/README.md deception/index.mjs deception/wrangler.json
 PRIVACY-RESILIENCE.md RECOVERY.md SECURITY.md UPGRADE-REVIEW.md vercel.json OPERATIONS.md
 backups isms compliance SECURITY-GOVERNANCE.md GOVERNANCE.md SCALE-READINESS.md NEXT-2027.md docs
 families/IDENTITY-REGISTRY.md families/README.md families/admin/demo.js families/admin/identity-admin.js

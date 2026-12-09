@@ -4,6 +4,9 @@ exclude:
   - database
   - scripts
   - worker
+  - deception/README.md
+  - deception/index.mjs
+  - deception/wrangler.json
   - wrangler.jsonc
   - tests
   - supabase
