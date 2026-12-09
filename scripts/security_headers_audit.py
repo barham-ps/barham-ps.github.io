@@ -16,9 +16,16 @@ from urllib.parse import urljoin
 PAGES = "barham-ps.pages.dev"
 GITHUB = "barham-ps.github.io"
 HOSTS = (PAGES, GITHUB)
+CORS_HEADERS = ("access-control-allow-origin", "access-control-allow-credentials",
+                "access-control-allow-headers", "access-control-allow-methods",
+                "access-control-expose-headers", "access-control-max-age",
+                "access-control-allow-private-network")
 ROUTES = (
     ("/", "public", 200),
     ("/trust/", "public", 200),
+    ("/news/", "public", 200),
+    ("/verify/", "public", 200),
+    ("/martyrs/", "public", 200),
     ("/about/", "public", 200),
     ("/history/", "public", 200),
     ("/membership/", "public", 200),
@@ -103,18 +110,16 @@ def header_checks(headers, category):
                                   for key in ("camera", "microphone", "geolocation", "payment", "usb")),
         "COOP": headers.get("cross-origin-opener-policy", "") == "same-origin",
         "CORP": headers.get("cross-origin-resource-policy", "") == "same-origin",
-        "No cookies": "set-cookie" not in headers,
+        "No cookies": not any(key in headers for key in ("set-cookie", "set-cookie2")),
         "No-store": "no-store" in cache,
     }
     if category == "public":
-        checks["No cross-origin document read"] = not (
-            headers.get("access-control-allow-origin") or headers.get("access-control-allow-credentials"))
+        checks["No cross-origin document read"] = not any(key in headers for key in CORS_HEADERS)
     if category in ("relief", "genealogy", "guard"):
         checks["No-store"] = "no-store" in cache
         checks["Noindex"] = "noindex" in robots
         checks["Noarchive"] = "noarchive" in robots
-        checks["No cross-origin browser read"] = not (
-            headers.get("access-control-allow-origin") or headers.get("access-control-allow-credentials"))
+        checks["No cross-origin browser read"] = not any(key in headers for key in CORS_HEADERS)
         if category in ("relief", "guard"):
             checks["Nofollow"] = "nofollow" in robots
     return checks
