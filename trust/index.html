@@ -13,8 +13,8 @@
   <div class="trust-hero">
     <span class="public-kicker" lang="en">AL BARHAM · SECURITY &amp; TRUST CENTER</span>
     <h1>مركز الثقة والأمان الرقمي</h1>
-    <p class="trust-tagline">ضوابط الأمان والخصوصية</p>
-    <p>يعرض المركز ضوابط حماية الموقع وإدارة الصلاحيات والأدلة المتاحة، ويبيّن ما يزال قيد التطوير.</p>
+    <p class="trust-tagline">حماية متعددة الطبقات · خصوصية البيانات · تحقق مستمر</p>
+    <p>نعمل على حماية بيانات الأعضاء والأسر عبر ضوابط تقنية وإدارية متعددة، وفصل الصلاحيات، ومراجعة أمنية مستمرة. نعرض هنا أهم الإنجازات المثبتة وأدلتها، ونميّز بين ما تم اختباره وما لا يزال قيد التطوير.</p>
     <p class="trust-approval"><span class="trust-icon" aria-hidden="true">✓</span><strong>معتمدة من العائلة</strong><span>اعتماد عائلي وإداري، لا اعتماد حكومي أو شهادة دولية.</span></p>
     <div class="public-actions"><a class="action" href="../#privacy">سياسة الخصوصية وحقوقك</a><a class="secondary-action" href="../#contact">التواصل الآمن مع الإدارة</a></div>
   </div>
@@ -22,6 +22,17 @@
     <a href="#hosting">المنصة الرسمية والاستضافة</a><a href="#protections">تقنيات الحماية</a><a href="#evidence">أدلة التحقق</a><a href="#standards">المعايير العالمية</a><a href="#roadmap">التحسين المستمر</a><a href="#report">الإبلاغ المسؤول</a>
   </nav>
 
+  <section class="trust-section" aria-labelledby="highlights-heading">
+    <span class="public-kicker">أبرز الإنجازات · ١٠ ديسمبر ٢٠٢٦</span>
+    <h2 id="highlights-heading">أمان بياناتك أولويتنا</h2>
+    <div class="trust-grid">
+      <section class="trust-control"><span class="trust-label">تحقق مباشر من قاعدة الإنتاج</span><h3>عزل البيانات والخصوصية</h3><p>تم التحقق من تفعيل حماية الصفوف على جميع الجداول الـ٤٨ المشمولة بالمراجعة، ومن منع الوصول المباشر للمستخدمين إلى ٣٣ جدولًا خاصًا. نجح اختبار رفض الوصول غير المخوّل باستخدام هوية اصطناعية، دون استخراج بيانات الأعضاء.</p></section>
+      <section class="trust-control"><span class="trust-label">تحقق مباشر من الصلاحيات</span><h3>حماية الإدارة والحسابات</h3><p>نجح اختبار مطابقة الصلاحيات المعتمدة لـ٥٠ وظيفة مرتفعة الامتيازات، واختبار منع انتحال دور الإدارة. تعتمد العمليات الحساسة على التحقق من الصلاحية من جهة الخادم، لا على الواجهة فقط.</p></section>
+      <section class="trust-control"><span class="trust-label">تطوير أمني موثق</span><h3>رصد الحوادث ومنع تسريب البيانات</h3><p>دُمج تحسين لاختبار عزل البيانات وتحسين للتحقق الصارم من أحداث المراقبة الأمنية SIEM ضمن الشيفرة الرئيسية، بعد نجاح الفحوص الآلية. يحتاج تشغيل التحسينات على الخدمات المستضافة إلى تحقق مستقل من النشر.</p></section>
+      <section class="trust-control"><span class="trust-label">سلامة التطوير والإصدارات</span><h3>فحص الشيفرة والبرمجيات الخبيثة</h3><p>تتضمن منظومة التطوير فحوص CodeQL وSemgrep وClamAV وتحليل سلسلة التوريد وتوقيع الإصدارات واختبارات المرونة. اكتملت مجموعتا الفحص المرتبطتان بالإصلاحين الأخيرين بنجاح؛ ولا يعني ذلك خلو الموقع من جميع الثغرات.</p></section>
+    </div>
+    <div class="public-actions"><a class="action" href="#evidence">اطّلع على أدلة التحقق</a><a class="secondary-action" href="#standards">المعايير المرجعية</a></div>
+  </section>
   <section id="hosting" class="trust-section" aria-labelledby="hosting-heading">
     <span class="public-kicker">إدارة الموقع</span>
     <h2 id="hosting-heading">الاستضافة والإدارة</h2>
@@ -57,22 +68,25 @@
     <span class="public-kicker">أدلة التحقق</span>
     <h2 id="evidence-heading">نتائج المراجعة والفحص</h2>
     <div class="trust-metrics" aria-label="نتائج مراجعة إعدادات قاعدة البيانات">
-      <div><strong><bdi>١٥ / ١٥</bdi></strong><span>جدولًا في المخطط العام تحت حماية RLS</span></div>
-      <div><strong><bdi>٥ / ٥</bdi></strong><span>مخازن ملفات غير عامة</span></div>
+      <div><strong><bdi>٤٨ / ٤٨</bdi></strong><span>جدولًا مشمولًا بمراجعة RLS في أربعة مخططات</span></div>
+      <div><strong><bdi>٣٣ / ٣٣</bdi></strong><span>جدولًا خاصًا بلا صلاحيات مباشرة لأدوار العملاء</span></div>
     </div>
-    <p>بتاريخ ٤ ديسمبر ٢٠٢٦، وثقت مراجعة الإعدادات أن جميع الجداول الـ١٥ في المخطط العام مشمولة بسياسات RLS، وأن مخازن الملفات الخمسة غير عامة، دون تصدير بيانات الأعضاء. يختلف نطاق هذا الإحصاء عن إحصاء قاعدة البيانات التاريخي؛ فهو لا يشمل المخططات الأخرى.</p>
+    <p>بتاريخ ١٠ ديسمبر ٢٠٢٦، تحققت مراجعة قاعدة الإنتاج من تفعيل RLS على ٤٨ جدولًا في أربعة مخططات، ومن حجب الصلاحيات المباشرة لأدوار العملاء عن الجداول الخاصة الـ٣٣. كما نجح اختبار مطابقة صلاحيات ٥٠ وظيفة مرتفعة الامتيازات. أما مراجعة ٤ ديسمبر فقد وثقت خمسة مخازن ملفات غير عامة. هذه نتائج محددة النطاق والتاريخ ولا تمثل اعتمادًا مستقلًا.</p>
     <p>سبق نجاح اختبار عزل حسابين اصطناعيين ورفض وصول غير المخوّل إلى بيانات خاصة وعمليات إدارية، مع التراجع عن معاملة الاختبار. هذا ليس اختبار اختراق مستقلًا ولا اختبار دخول فعلي بحسابات الأعضاء.</p>
     <h3>سجلات الفحص والمراقبة</h3>
     <p>يُفحص سجل الشفرة التاريخي وملفات النشر الحالية بحثًا عن الأسرار؛ وتُراجع القيم غير السرية وفق نطاق محدد، وتبقى أي مطابقة غير مصنفة أو خطأ فني سببًا لفشل الفحص. راجع نتيجة التشغيل الفعلية، لا مجرد وجود الأداة.</p>
-    <p>في إصدار ٤ ديسمبر ٢٠٢٦ (8835c6de)، سُجّل نجاح مهام أمن البوابة، وفحص سلسلة التوريد، ومراقبة التوافر والاتصال، وفحوص AEGIS، والجاهزية، وأدلة الإصدار، واختبارات المتصفح، ونشر GitHub Pages وCloudflare. تعرض روابط السجلات حالة كل تشغيل؛ لا تُحسب الفحوص الفاشلة أو المفقودة نجاحًا، ولا يضمن نجاح نسخة سابقة سلامة نسخة لاحقة.</p>
+    <p>في ١٠ ديسمبر ٢٠٢٦، اكتملت ١٥ عملية تحقق لكل من الإصلاحين رقم ١٠٧ و١٠٨، بما فيها أمن البوابة وClamAV وسلسلة التوريد وفحوص AEGIS والمرونة والجاهزية. دُمج الإصلاحان في الفرع الرئيسي. يعرض سجل GitHub حالة كل تشغيل، ويظل التحقق من النشر الفعلي منفصلًا عن نجاح الفحص البرمجي.</p>
     <div class="public-actions">
       <a class="action" href="https://github.com/barham-ps/barham-ps.github.io/actions/workflows/security.yml" target="_blank" rel="noopener noreferrer">فحوص الأمن والشفرة</a>
-      <a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/runs/47373639078" target="_blank" rel="noopener noreferrer">نتيجة الأمن · ٤ ديسمبر</a>
+      <a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/runs/48503363640" target="_blank" rel="noopener noreferrer">نتيجة الأمن · ١٠ ديسمبر</a>
       <a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/workflows/production-monitor.yml" target="_blank" rel="noopener noreferrer">مراقبة التوافر والاتصال</a>
       <a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/workflows/scorecard.yml" target="_blank" rel="noopener noreferrer">OpenSSF Scorecard</a>
       <a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/workflows/browser-upgrade.yml" target="_blank" rel="noopener noreferrer">اختبار المتصفحات والأداء</a>
     </div>
-    <div class="public-actions"><a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/runs/47373637396">AEGIS Defense</a><a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/runs/47373638492">سلامة الإصدار وأدلته</a><a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/runs/47373634682">نشر GitHub Pages</a><a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/runs/47373638594">نشر Cloudflare</a></div>
+    <div class="public-actions"><a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/runs/48503363681">AEGIS Defense</a><a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/workflows/release-provenance.yml">سلامة الإصدار وأدلته</a><a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions">سجل النشر والفحوص</a><a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/workflows/cloudflare-deploy.yml">نشر Cloudflare</a></div>
+    <h3>سجل المراجعات السابقة</h3>
+    <p>وثقت مراجعة ٤ ديسمبر ٢٠٢٦ حماية ١٥ / ١٥ جدولًا (الجداول الـ١٥ في المخطط العام) وخصوصية ٥ / ٥ مخازن ملفات. هذه أرقام تاريخية لنطاق مختلف عن المراجعة الموسعة أعلاه.</p>
+    <div class="public-actions"><a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/runs/47373639078">أمن البوابة · ٤ ديسمبر</a><a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/runs/47373634682">نشر GitHub Pages · ٤ ديسمبر</a><a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/runs/47373638594">نشر Cloudflare · ٤ ديسمبر</a></div>
     <h3>مصادر التحقق المستقلة</h3>
     <p>هذه الجهات ليست جهات اعتماد للبوابة؛ تعرض قياسات ونتائج يمكن أن تتغير. لا تمرر الصفحة إليها بيانات الأعضاء.</p>
     <div class="public-actions">
@@ -97,6 +111,9 @@
       <div><dt><a href="https://www.iso.org/standard/22301" target="_blank" rel="noopener noreferrer"><bdi>ISO 22301:2019</bdi></a></dt><dd>استمرارية الأعمال والاستجابة والتعافي.</dd></div>
       <div><dt><a href="https://www.iso.org/quality-management/iso-9001-2026" target="_blank" rel="noopener noreferrer"><bdi>ISO 9001:2026</bdi></a></dt><dd>نظام إدارة الجودة وتحسين الخدمات.</dd></div>
       <div><dt><a href="https://www.iso.org/standard/27017" target="_blank" rel="noopener noreferrer"><bdi>ISO/IEC 27017:2026</bdi></a></dt><dd>ضوابط استرشادية لأمن الخدمات السحابية.</dd></div>
+      <div><dt><bdi>NIST CSF 2.0 · CIS Controls · Zero Trust</bdi></dt><dd>أطر مرجعية لإدارة المخاطر وتقييد الثقة والصلاحيات والمراقبة والاستجابة.</dd></div>
+      <div><dt><bdi>OWASP ASVS Level 3 · NIST SP 800-53 High</bdi></dt><dd>أهداف استرشادية للتحقق من أمن التطبيقات والأنظمة عالية الحساسية، دون إثبات مطابقة شاملة.</dd></div>
+      <div><dt><bdi>SLSA · OpenSSF · CNSA 2.0 · FIPS 140-3</bdi></dt><dd>مراجع لسلامة سلسلة التوريد والتشفير عالي الضمان؛ لا ندّعي مستوى SLSA محددًا أو اعتمادًا تشفيريًا رسميًا.</dd></div>
     </dl>
     <div class="public-actions"><a class="action" href="https://github.com/barham-ps/barham-ps.github.io/actions/workflows/compliance-readiness.yml" target="_blank" rel="noopener noreferrer">برنامج الجاهزية والأدلة</a><a class="secondary-action" href="https://github.com/barham-ps/barham-ps.github.io/actions/workflows/iso-operational-evidence.yml" target="_blank" rel="noopener noreferrer">الاختبارات التشغيلية المعزولة</a><a class="secondary-action" href="https://www.iso.org/certification.html" target="_blank" rel="noopener noreferrer">كيف يصدر الاعتماد الدولي؟</a><a class="secondary-action" href="https://www.iafcertsearch.org/" target="_blank" rel="noopener noreferrer">التحقق من الشهادات عند إصدارها</a></div>
   </section>
@@ -104,7 +121,7 @@
     <span class="public-kicker">المتابعة الفنية</span>
     <h2 id="roadmap-heading">الضوابط قيد التطوير</h2>
     <p>تظل مفاتيح المرور WebAuthn / FIDO2 غير مفعّلة، ويحتاج المنع الخادمي لكلمات المرور المسرّبة، والتحقق التشغيلي من النسخ الاحتياطية الفعلية ومحرك فحص المرفقات، والاختبار المستقل، إلى أدلة أو إعدادات إضافية.</p>
-    <p>ندرس تقنيات إدارة الحوادث والمراقبة المركزية، والنسخ الاحتياطية غير القابلة للتعديل، والانتقال للتشفير ما بعد الكمي وفق <a href="https://csrc.nist.gov/projects/post-quantum-cryptography" target="_blank" rel="noopener noreferrer">NIST FIPS 203 و204 و205</a>. لا ندّعي أنها مفعّلة في الإنتاج دون إثبات.</p>
+    <p>توجد آليات مراقبة أمنية وفحوص تشفير ما بعد كمي ضمن نطاقات محددة. تشمل الأولويات التالية توسيع المراقبة، والتحقق المستقل من الاستعادة والنسخ غير القابلة للتعديل، ومصادقة الخدمات، والإدارة المستقلة للمفاتيح والموافقات، وتقييم التشفير ما بعد الكمي وفق <a href="https://csrc.nist.gov/projects/post-quantum-cryptography" target="_blank" rel="noopener noreferrer">NIST FIPS 203 و204 و205</a>. لا ندّعي حماية مصرفية أو عسكرية معتمدة أو تفعيل ضوابط غير مثبتة.</p>
     <p>تُراجع الضوابط دوريًا؛ ولا تعني هذه التدابير انعدام المخاطر.</p>
   </section>
   <section id="report" class="trust-section trust-contact" aria-labelledby="report-heading">
@@ -112,7 +129,7 @@
     <p>استخدم كلمة مرور فريدة، وفعّل التحقق الثنائي، وتأكد من النطاق قبل تسجيل الدخول. لا تشارك كلمات المرور أو رموز التحقق أو ملفات الهوية. إن لاحظت ثغرة أو نشاطًا مريبًا، أرسل بلاغًا خاصًا دون نشر بيانات الأعضاء أو اختبار حساباتهم.</p>
     <div class="public-actions"><a class="action" href="../#contact">التواصل مع إدارة العائلة</a><a class="secondary-action" href="../.well-known/security.txt">الإبلاغ الأمني RFC 9116</a><a class="secondary-action" href="../security.txt">رابط الإبلاغ البديل</a><a class="secondary-action" href="../#privacy">حقوق الخصوصية</a></div>
   </section>
-  <p class="trust-updated"><small>آخر مراجعة: <time datetime="2026-12-04">٤ ديسمبر ٢٠٢٦</time> · إدارة البوابة الرسمية — آل برهم</small></p>
+  <p class="trust-updated"><small>آخر مراجعة: <time datetime="2026-12-10">١٠ ديسمبر ٢٠٢٦</time> · إدارة البوابة الرسمية — آل برهم</small></p>
 </article><aside class="public-sidebar"><div class="public-side-panel"><span class="public-side-label">أقسام الموقع</span><nav aria-label="أقسام البوابة"><a href="/about/"><span>عن البوابة</span><span aria-hidden="true" class="public-nav-arrow">‹</span></a><a href="/history/"><span>التاريخ والتراث</span><span aria-hidden="true" class="public-nav-arrow">‹</span></a><a href="/membership/"><span>العضوية الإلكترونية</span><span aria-hidden="true" class="public-nav-arrow">‹</span></a><a href="/genealogy/"><span>شجرة العائلة</span><span aria-hidden="true" class="public-nav-arrow">‹</span></a><a href="/families/"><span>التكافل والاستجابة الإنسانية</span><span aria-hidden="true" class="public-nav-arrow">‹</span></a><a href="/martyrs/"><span>شهداء العائلة</span><span aria-hidden="true" class="public-nav-arrow">‹</span></a><a href="/#news"><span>الأخبار والمناسبات</span><span aria-hidden="true" class="public-nav-arrow">‹</span></a><a href="/trust/" aria-current="page"><span>مركز الثقة والأمان</span><span aria-hidden="true" class="public-nav-arrow">‹</span></a></nav></div><div class="public-side-contact"><span class="public-side-label">التواصل</span><p>للاستفسار ومراجعة حقوق الخصوصية.</p><a class="secondary-action" href="/#contact">التواصل مع الإدارة</a><a href="/#privacy">سياسة الخصوصية</a></div></aside></div></main>
 <footer><a href="../">العودة إلى البوابة</a> · <a href="../#privacy">الخصوصية</a> · <a href="../#contact">التواصل</a></footer>
 </body></html>
