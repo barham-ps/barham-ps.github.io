@@ -32,7 +32,7 @@ function loadTurnstile(){
  return new Promise((resolve,reject)=>{
   if(window.turnstile){resolve();return;}
   const script=document.createElement('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;
-  const timeout=setTimeout(()=>{script.remove();reject(Error('CAPTCHA timeout'));},15000);
+  const timeout=setTimeout(()=>{script.remove();reject(Error('CAPTCHA timeout'));},30000);
   script.onload=()=>{clearTimeout(timeout);window.turnstile?resolve():reject(Error('CAPTCHA unavailable'));};
   script.onerror=()=>{clearTimeout(timeout);script.remove();reject(Error('CAPTCHA unavailable'));};
   document.head.appendChild(script);
@@ -42,8 +42,8 @@ function prepareReliefCaptcha(){
  const box=$('relief-captcha');box.hidden=!captchaRequired||step!==2||mode!=='register';
  if(box.hidden||captchaWidget!==null||captchaLoading)return;
  captchaLoading=loadTurnstile().then(()=>{if(!captchaRequired||step!==2||mode!=='register')return;
-  captchaWidget=window.turnstile.render($('relief-captcha-widget'),{sitekey:window.FAMILY_SECURITY_CONFIG?.turnstileSiteKey,action:'relief_register',language:'ar',theme:'auto',
-   callback:t=>{captchaToken=t;},'expired-callback':()=>{captchaToken='';},'error-callback':()=>{captchaToken='';},'timeout-callback':()=>{captchaToken='';}});
+  captchaWidget=window.turnstile.render($('relief-captcha-widget'),{sitekey:window.FAMILY_SECURITY_CONFIG?.turnstileSiteKey,action:'relief_register',language:'ar',theme:'auto',size:'flexible',retry:'auto','retry-interval':8000,'refresh-expired':'auto','refresh-timeout':'auto',
+   callback:t=>{captchaToken=t;},'expired-callback':()=>{captchaToken='';},'error-callback':()=>{captchaToken='';note('register-message','تعذر التحقق الأمني. انتظر إعادة المحاولة التلقائية أو ارجع إلى الخطوة السابقة ثم أعد فتح المراجعة. جرّب Chrome المحدث عند استمرار المشكلة.',true);return false;},'timeout-callback':()=>{captchaToken='';}});
  }).catch(()=>note('register-message','تعذر تحميل التحقق الأمني. أعد فتح خطوة المراجعة وحاول لاحقًا.',true)).finally(()=>{captchaLoading=null;});
 }
 async function registerFamily(fields){
@@ -88,7 +88,7 @@ if(new URLSearchParams(location.search).get('captcha-check')==='1'){
  const panel=$('relief-captcha-probe'),button=$('relief-probe-run'),message=$('relief-probe-message');panel.hidden=false;
  let proof='',widget=null,passed=false;const clearProof=()=>{proof='';button.disabled=true;};
  loadTurnstile().then(()=>{
-  widget=window.turnstile.render($('relief-probe-widget'),{sitekey:window.FAMILY_SECURITY_CONFIG?.turnstileSiteKey,action:'relief_register',language:'ar',theme:'auto',callback:t=>{if(passed)return;proof=t;button.disabled=false;message.textContent='التحقق جاهز؛ اضغط اختبار الخادم.';},'expired-callback':clearProof,'error-callback':()=>{clearProof();message.textContent='تعذر تحميل التحقق. حاول مجددًا.';},'timeout-callback':clearProof});
+  widget=window.turnstile.render($('relief-probe-widget'),{sitekey:window.FAMILY_SECURITY_CONFIG?.turnstileSiteKey,action:'relief_register',language:'ar',theme:'auto',size:'flexible',retry:'auto','retry-interval':8000,'refresh-expired':'auto','refresh-timeout':'auto',callback:t=>{if(passed)return;proof=t;button.disabled=false;message.textContent='التحقق جاهز؛ اضغط اختبار الخادم.';},'expired-callback':clearProof,'error-callback':()=>{clearProof();message.textContent='تعذر تحميل التحقق. حاول مجددًا.';},'timeout-callback':clearProof});
  }).catch(()=>{message.textContent='تعذر تحميل التحقق.';});
  button.onclick=async()=>{
   const token=proof;if(!token)return;clearProof();message.textContent='جارٍ التحقق من الخادم…';

@@ -94,11 +94,22 @@ test('CAPTCHA disabled fixture and active Turnstile token lifecycle', async () =
   assert.equal(disabled.window.familyCaptcha.enabled, false);
   assert.equal(await disabled.window.familyCaptcha.token({}), undefined);
   let callbacks, resets = 0;
+  const elements = [];
   const form = {insertBefore(){},querySelector(){return null;}};
-  const env = {window:{FAMILY_SECURITY_CONFIG:{turnstileSiteKey:'fixture-key'},turnstile:{render(container, options){callbacks=options;return 1;},reset(){resets++;}}},document:{createElement(){return {setAttribute(){}};}}};
+  const env = {window:{FAMILY_SECURITY_CONFIG:{turnstileSiteKey:'fixture-key'},turnstile:{render(container, options){callbacks=options;return 1;},reset(){resets++;}}},document:{createElement(){const element={hidden:false,setAttribute(){},after(){},remove(){},addEventListener(type,fn){this[type]=fn;}};elements.push(element);return element;}}};
   vm.runInNewContext(source,env);
   await env.window.familyCaptcha.prepare(form);
   assert.equal(callbacks.sitekey, 'fixture-key');
+  assert.equal(callbacks.retry, 'auto');
+  assert.equal(callbacks.size, 'flexible');
+  assert.equal(elements[2].hidden, true);
+  callbacks.callback('before-error');
+  assert.equal(callbacks['error-callback']('600010'), false);
+  assert.equal(elements[2].hidden, false);
+  await assert.rejects(env.window.familyCaptcha.token(form), /التحقق الأمني/);
+  elements[2].click();
+  assert.equal(resets, 1);
+  assert.equal(elements[2].hidden, true);
   await assert.rejects(env.window.familyCaptcha.token(form), /التحقق الأمني/);
   callbacks.callback('fixture-token');
   assert.equal(await env.window.familyCaptcha.token(form), 'fixture-token');
@@ -107,7 +118,7 @@ test('CAPTCHA disabled fixture and active Turnstile token lifecycle', async () =
   callbacks['expired-callback']();
   await assert.rejects(env.window.familyCaptcha.token(form), /التحقق الأمني/);
   env.window.familyCaptcha.reset(form);
-  assert.equal(resets, 1);
+  assert.equal(resets, 2);
 });
 
 test('pinned external libraries carry SRI and anonymous CORS', () => {
