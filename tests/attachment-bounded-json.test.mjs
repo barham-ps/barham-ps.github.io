@@ -26,3 +26,13 @@ test('attachment scanner cancels streaming overrun and deadline',async()=>{
  assert.equal((await readBoundedJson(req(stalled),{timeoutMs:15})).status,400);
  assert.equal(timedOut,true);
 });
+
+test('attachment reader rejects invalid budgets before reading and late completion',async(t)=>{
+ const unread={headers:new Headers(),get body(){throw Error('must not read');}};
+ for(const options of [{max:0},{max:Infinity},{timeoutMs:0},{timeoutMs:NaN},{timeoutMs:30001}])assert.equal((await readBoundedJson(unread,options)).status,400);
+ let now=1000,reads=0,cancels=0;
+ t.mock.method(Date,'now',()=>now);
+ const reader={read:async()=>{if(++reads===1)return {done:false,value:new TextEncoder().encode('{}')};now+=20;return {done:true};},cancel:async()=>{cancels++;}};
+ assert.equal((await readBoundedJson({headers:new Headers(),body:{getReader:()=>reader}},{timeoutMs:10})).status,400);
+ assert.equal(cancels,1);
+});

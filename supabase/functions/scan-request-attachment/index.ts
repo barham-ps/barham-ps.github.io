@@ -1,17 +1,18 @@
-import { boundedJson } from '../_shared/bounded-http.mjs';
+import { boundedJson, validRequestEnvelope } from '../_shared/bounded-http.mjs';
 import {createClient} from "npm:@supabase/supabase-js@2.119.2";
 import {readBoundedJson} from "./bounded-json.mjs";
 const allowedOrigins=new Set(["https://barham-ps.github.io","https://barham-ps-github-io.m0had-b0rh0m.workers.dev","https://barham-ps.pages.dev"]);
 Deno.serve(async(req)=>{
  const origin=req.headers.get("Origin");
- const headers:Record<string,string>={"Vary":"Origin","Access-Control-Allow-Headers":"authorization, apikey, x-client-info, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store","Content-Type":"application/json"};
+ const headers:Record<string,string>={"Vary":"Origin","Access-Control-Allow-Headers":"authorization, apikey, x-client-info, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store","Content-Type":"application/json","X-Content-Type-Options":"nosniff"};
  if(origin&&allowedOrigins.has(origin))headers["Access-Control-Allow-Origin"]=origin;
  const reply=(status:number,data:object)=>new Response(JSON.stringify(data),{status,headers});
  if(origin&&!allowedOrigins.has(origin))return reply(403,{error:"origin"});
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(req.method!=="POST")return reply(405,{error:"method"});
+ if(!validRequestEnvelope(req))return reply(400,{error:"request"});
  const token=req.headers.get("Authorization");
- if(!token?.startsWith("Bearer "))return reply(401,{error:"authentication"});
+ if(!token||token.length>4096||!/^Bearer [A-Za-z0-9._-]+$/.test(token))return reply(401,{error:"authentication"});
  try{
   const url=Deno.env.get("SUPABASE_URL")!;
   const caller=createClient(url,Deno.env.get("SUPABASE_ANON_KEY")!,{global:{headers:{Authorization:token}},auth:{persistSession:false,autoRefreshToken:false}});
@@ -19,7 +20,8 @@ Deno.serve(async(req)=>{
   if(authError||!user)return reply(401,{error:"authentication"});
   const parsed=await readBoundedJson(req);
   if(parsed.status!==0)return reply(parsed.status,{error:"request"});
-  const requestId=parsed.value?.request_id;
+  if(!parsed.value||typeof parsed.value!=="object"||Array.isArray(parsed.value)||Object.keys(parsed.value).join(",")!=="request_id")return reply(400,{error:"request"});
+  const requestId=parsed.value.request_id;
   if(typeof requestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId))return reply(400,{error:"request_id"});
   // RLS checks the actual signed-in user's active session and ownership or admin role.
   const {data:row,error:readError}=await caller.from("family_member_requests").select("id,user_id,attachment_requested,attachment_scan_status,attachment_scanned_at").eq("id",requestId).maybeSingle();

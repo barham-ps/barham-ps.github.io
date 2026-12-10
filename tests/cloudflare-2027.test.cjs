@@ -76,7 +76,7 @@ test('shared interior architecture preserves public route content and the privat
 
 
 test('institutional brand keeps screen-only RTL-friendly visual tokens and verified stylesheet',()=>{
- const css=fs.readFileSync('portal.css','utf8'),html=fs.readFileSync('index.html','utf8');
+ const css=fs.readFileSync('portal-csp.css','utf8'),html=fs.readFileSync('index.html','utf8');
  const section=css.split('/* BARHAM institutional identity')[1];assert.ok(section);
  assert.match(section,/@media screen/);assert.match(section,/--brand-emerald:#0b4938/);assert.match(section,/forced-colors:active/);assert.match(section,/prefers-reduced-motion:reduce/);
  assert.match(section,/data-low-data=true/);assert.doesNotMatch(section,/@import|url\\(/);

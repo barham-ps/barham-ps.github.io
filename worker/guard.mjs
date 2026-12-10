@@ -1,7 +1,7 @@
 // Defense in depth for all edge requests; retain static asset handler and existing controls.
 import {readCspBody} from "./csp-body.mjs";
 import {validReadEnvelope,authorizeStatic} from "./waf-policy.mjs";
-import {staticAssetRequest,staticRedirect,cleanStaticResponse} from "./static-boundary.mjs";
+import {staticAssetRequest,staticRedirect,cleanStaticResponse,applyPublicFontCache} from "./static-boundary.mjs";
 import {isPublicPath} from "./public-paths.mjs";
 import {classifyAtomic,queueAtomicAlert,deliverSoarAlert} from "./atomic-edge.mjs";
 import {omegaSignal} from "./omega-signal.mjs";
@@ -193,6 +193,7 @@ async function handleRequest(request,env,ctx,notify=queueAtomicAlert){
         response.headers.set("Cache-Control","no-store");
         response.headers.set("X-Robots-Tag","noindex, noarchive");
       }
+      applyPublicFontCache(response,path,request);
       return response;
     }
     catch { recordSecurityEvent(env,ctx,"asset_unavailable"); return blocked(503,"unavailable"); }
