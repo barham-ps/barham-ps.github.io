@@ -32,7 +32,7 @@ if __name__=='__main__':
     validate(target)
     if (target/'_worker.js').exists(): raise SystemExit('unexpected existing worker')
     source=(ROOT/'worker/pages-omega.mjs').read_text()
-    shared='import {readCspBody} from "./csp-body.mjs";\nimport {staticAssetRequest,staticRedirect,cleanStaticResponse} from "./static-boundary.mjs";\nimport {validReadEnvelope,authorizeStatic,looksLikeScanner} from "./waf-policy.mjs";\n'
+    shared='import {readCspBody} from "./csp-body.mjs";\nimport {staticAssetRequest,staticRedirect,cleanStaticResponse,applyPublicFontCache} from "./static-boundary.mjs";\nimport {validReadEnvelope,authorizeStatic,looksLikeScanner} from "./waf-policy.mjs";\n'
     if not source.startswith(shared): raise ValueError('Pages collector module no longer imports shared reader')
     source='\n'.join((ROOT/'worker'/name).read_text() for name in ('csp-body.mjs','static-boundary.mjs','waf-policy.mjs'))+'\n'+source[len(shared):]
     (target/'_worker.js').write_text(source+'\nexport default createPagesGuard('+json.dumps(config(),separators=(',',':'))+');\n')

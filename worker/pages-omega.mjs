@@ -1,5 +1,5 @@
 import {readCspBody} from "./csp-body.mjs";
-import {staticAssetRequest,staticRedirect,cleanStaticResponse} from "./static-boundary.mjs";
+import {staticAssetRequest,staticRedirect,cleanStaticResponse,applyPublicFontCache} from "./static-boundary.mjs";
 import {validReadEnvelope,authorizeStatic,looksLikeScanner} from "./waf-policy.mjs";
 // Same-origin CSP collector. Only fixed enum values leave Pages; raw reports may
 // contain private document URLs, queries, source samples or credentials.
@@ -130,6 +130,7 @@ export function createPagesGuard(config,{fetcher=fetch,now=Date.now}={}) {
           if(policy&&!/(?:^|;)\s*report-to\s/i.test(policy))response.headers.set(name,policy+'; report-to portal-csp');
         }
       }
+      applyPublicFontCache(response,result.path,request);
       return response;
     } catch { return denial({status:503,kind:'unavailable'}); }
   }};
