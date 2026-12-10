@@ -74,3 +74,15 @@ test('all four service implementations use the shared bounded provider response 
   assert.doesNotMatch(src,/await\s+(?:response|r|result|user|info|list|g)\.json\(/);
  }
 });
+
+
+test('collector denies coerced event kinds without forwarding non-string data',async()=>{
+ let calls=0;
+ const c=collector({expectedDigest,now:()=>now,ingest:async()=>{calls++;return true;}});
+ for(const kind of [['blocked_method'],['health_probe'],{kind:'blocked_method'},null,42]){
+  assert.equal((await c(req({...event,kind}))).status,400);
+ }
+ assert.equal(calls,0);
+ assert.equal((await c(req())).status,204);
+ assert.equal(calls,1);
+});

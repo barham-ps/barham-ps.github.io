@@ -48,7 +48,7 @@ export function collector({expectedDigest,ingest,now=Date.now,bodyTimeoutMs=3000
   if((req.headers.get('content-type')||'').split(';')[0].trim().toLowerCase()!=='application/json')return reply(415);
   if(!validEnvelope(req))return reply(400);
   let e;try{e=await read(req,bodyTimeoutMs);}catch{return reply(400);}
-  if(!e||typeof e!=='object'||Array.isArray(e)||Object.keys(e).sort().join(',')!=='id,kind,schema,severity,source,time'||e.schema!==1||e.source!=='barham-edge'||!Object.hasOwn(kinds,e.kind)||e.severity!==kinds[e.kind]||typeof e.id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(e.id)||typeof e.time!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(e.time))return reply(400);
+  if(!e||typeof e!=='object'||Array.isArray(e)||Object.keys(e).sort().join(',')!=='id,kind,schema,severity,source,time'||e.schema!==1||e.source!=='barham-edge'||typeof e.kind!=='string'||!Object.hasOwn(kinds,e.kind)||e.severity!==kinds[e.kind]||typeof e.id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(e.id)||typeof e.time!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(e.time))return reply(400);
   const t=Date.parse(e.time),n=now();if(!Number.isFinite(t)||new Date(t).toISOString()!==e.time||t<n-600000||t>n+60000)return reply(400);
   try{return reply(await ingest({p_id:e.id,p_kind:e.kind,p_event_at:e.time})===true?204:429);}catch{return reply(503);}
  };
