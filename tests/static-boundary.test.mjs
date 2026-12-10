@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import guard from '../worker/guard.mjs';
 import {createPagesGuard} from '../worker/pages-omega.mjs';
 import {readCspBody} from '../worker/csp-body.mjs';
-const pages=createPagesGuard({paths:['/','/membership','/membership/','/portal.js'],headers:[]});
+const pages=createPagesGuard({paths:['/','/membership','/membership/','/portal.js','/fonts/amiri-700-arabic.woff2'],headers:[]});
 const implementations=[['Worker',guard],['Pages',pages]];
 for(const [name,impl] of implementations){
  test(name+' only sends bounded read metadata to storage, not URL queries or identity',async()=>{
@@ -86,5 +86,20 @@ for(const [name,impl] of implementations){
    assert.equal(r.status,status);
    for(const key of Object.keys(headers).filter(x=>x.startsWith('Access-Control-')))assert.equal(r.headers.get(key),path==='/portal.js'?headers[key]:null,key);
   }
+ });
+}
+
+for(const [name,impl] of implementations){
+ test(name+' caches only exact public WOFF2 fonts locally, never private or partial responses',async()=>{
+  for(const [path,type,status,headers,expected] of [
+   ['/fonts/amiri-700-arabic.woff2','font/woff2',200,{},'private, max-age=3600, must-revalidate'],
+   ['/fonts/amiri-700-arabic.woff2','text/html',200,{},'no-store'],
+   ['/fonts/amiri-700-arabic.woff2','font/woff2',200,{Authorization:'Bearer fixture'},'no-store'],
+   ['/fonts/amiri-700-arabic.woff2','font/woff2',206,{Range:'bytes=0-9'},'no-store'],
+   ['/portal.js','font/woff2',200,{},'no-store'],
+   ['/','text/html',200,{},'no-store']]){
+    const r=await impl.fetch(new Request('https://example.invalid'+path,{headers}),{ASSETS:{fetch:async()=>new Response('fixture',{status,headers:{'Content-Type':type}})}});
+    assert.equal(r.status,status);assert.equal(r.headers.get('Cache-Control'),expected,path);
+   }
  });
 }

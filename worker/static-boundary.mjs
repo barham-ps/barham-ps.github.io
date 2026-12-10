@@ -48,3 +48,13 @@ export function cleanStaticResponse(response,path=''){
  response.headers.set('Cache-Control','no-store');
  return response;
 }
+
+// Only reviewed, public bundled fonts may be cached locally by the browser.
+// Never cache HTML, scripts, account data, errors, redirects or partial responses.
+const REUSABLE_FONTS=new Set(["/fonts/amiri-400-arabic.woff2","/fonts/amiri-400-latin.woff2","/fonts/amiri-700-arabic.woff2","/fonts/amiri-700-latin.woff2","/fonts/plex-arabic-400-arabic.woff2","/fonts/plex-arabic-400-latin.woff2","/fonts/plex-arabic-600-arabic.woff2","/fonts/plex-arabic-600-latin.woff2","/fonts/plex-arabic-700-arabic.woff2","/fonts/plex-arabic-700-latin.woff2"]);
+export function applyPublicFontCache(response,path,request){
+ if(response.status!==200||!REUSABLE_FONTS.has(path)||request.headers.has('Authorization')||request.headers.has('Range'))return;
+ const type=(response.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase();
+ if(type!=='font/woff2')return;
+ response.headers.set('Cache-Control','private, max-age=3600, must-revalidate');
+}
