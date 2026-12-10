@@ -47,6 +47,12 @@ test('service worker uses no-store, ignores out-of-scope and non-navigation requ
   assert.equal(response.status, 503);
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+  assert.equal(response.headers.get('x-frame-options'), 'DENY');
+  assert.match(response.headers.get('x-robots-tag'), /noindex/);
+  const body = await response.text();
+  assert.match(body, /<a href="">/);
+  assert.match(body, /lang="en"/);
+  assert.doesNotMatch(body, /<script\b|example\.test|لم تُرسل أي طلبات/);
 });
 
 test('live header assessment does not treat missing headers as enabled', () => {
