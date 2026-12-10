@@ -1,5 +1,7 @@
 // Shared bounded reader for untrusted, optional telemetry. Never logs bodies.
 export async function readCspBody(request,{max=8192,timeoutMs=5000}={}){
+ // Reject invalid internal budgets before allocating timers or reading streams.
+ if(!Number.isSafeInteger(max)||max<1||max>65536||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>30000)return {status:400};
  // Bound optional reporting headers independently of the body and read-only routes.
  let count=0,bytes=0;
  for(const [name,value] of request.headers){
@@ -23,9 +25,10 @@ export async function readCspBody(request,{max=8192,timeoutMs=5000}={}){
  try{
   for(;;){
    const {value,done}=await Promise.race([reader.read(),deadline]);
+   if(Date.now()>=end)return {status:400};
    if(done){complete=true;break;}
    // Bound work even if an immediately resolved stream starves the timer.
-   if(++chunks>max+32||Date.now()>=end||!(value instanceof Uint8Array))return {status:400};
+   if(++chunks>max+32||!(value instanceof Uint8Array))return {status:400};
    received+=value.byteLength;
    if(received>max)return {status:413};
    body+=decoder.decode(value,{stream:true});

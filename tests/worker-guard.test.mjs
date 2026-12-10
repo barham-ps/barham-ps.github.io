@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import guard from '../worker/guard.mjs';
+import {readCspBody} from '../worker/csp-body.mjs';
 
 function setup(allowed=true){
  const calls=[];
@@ -237,4 +238,16 @@ test('public HTML and navigation routes discard inherited CORS headers',async()=
   assert.equal(r.status,200);
   for(const name of names)assert.equal(r.headers.get(name),null,path+': '+name);
  }
+});
+
+
+test('CSP body reader validates internal budgets and rejects completion after deadline',async(t)=>{
+ const unread={headers:new Headers(),get body(){throw Error('invalid budget must not read body');}};
+ for(const options of [{max:0},{max:Infinity},{timeoutMs:0},{timeoutMs:NaN},{timeoutMs:30001}])assert.equal((await readCspBody(unread,options)).status,400);
+ let now=1000, reads=0,cancels=0;
+ t.mock.method(Date,'now',()=>now);
+ const reader={read:async()=>{if(++reads===1)return {done:false,value:new TextEncoder().encode('{}')};now+=20;return {done:true};},cancel:async()=>{cancels++;}};
+ const input={headers:new Headers(),body:{getReader:()=>reader}};
+ assert.equal((await readCspBody(input,{timeoutMs:10})).status,400);
+ assert.equal(cancels,1);
 });
