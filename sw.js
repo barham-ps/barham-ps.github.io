@@ -6,14 +6,17 @@ self.addEventListener('fetch', e => {
   if (request.method !== 'GET' || request.mode !== 'navigate' ||
       url.origin !== self.location.origin || !url.href.startsWith(self.registration.scope)) return;
   e.respondWith(fetch(request, { cache: 'no-store' }).catch(() => new Response(
-    '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>آل برهم — دون اتصال</title><main><h1>آل برهم</h1><p>لا يوجد اتصال بالإنترنت حاليًا. لم تُخزّن بيانات حسابك على هذا الجهاز بواسطة عامل الخدمة.</p><p>يمكنك العودة عند توفر الاتصال. لم تُرسل أي طلبات عضوية أو تغييرات أثناء عدم الاتصال.</p><p><a href="./">إعادة المحاولة</a></p></main></html>', {
+    '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>آل برهم — تعذر الاتصال</title></head><body><main><h1>تعذر الاتصال بالبوابة</h1><p>تحقق من اتصال الإنترنت ثم أعد فتح الصفحة نفسها. لم يحفظ عامل الخدمة نسخة من بيانات حسابك.</p><p>إذا كنت قد أرسلت طلبًا قبل انقطاع الاتصال، فتحقق من حالته عند عودة الخدمة قبل إرساله مرة أخرى.</p><p><a href="">إعادة محاولة فتح الصفحة</a></p><p lang="en" dir="ltr">Connection unavailable. Check your connection and retry this page. If you previously submitted a request, check its status before submitting again.</p></main></body></html>', {
       status: 503,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'no-store',
         'Content-Security-Policy': "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
         'Referrer-Policy': 'no-referrer',
-        'X-Content-Type-Options': 'nosniff'
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'X-Robots-Tag': 'noindex, nofollow, noarchive',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'
       }
     })));
 });
