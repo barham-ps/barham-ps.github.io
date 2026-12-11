@@ -54,5 +54,23 @@ p.write_text(s, encoding="utf-8")
 PY_DESIGN
 done
 
+# Cloudflare is the requested public deployment origin. Keep source-host
+# metadata intact for GitHub Pages; rewrite only public discovery metadata.
+python3 - <<'PY_SEO'
+from pathlib import Path
+import re
+old = "https://barham-ps.github.io/"
+new = "https://barham-ps.pages.dev/"
+root = Path("dist")
+for name in ("index.html", "about/index.html", "history/index.html", "membership/index.html", "en/index.html", "en/history/index.html", "en/membership/index.html", "news/index.html", "verify/index.html"):
+    p = root / name
+    s = p.read_text(encoding="utf-8")
+    s = re.sub(r"<(?:link|meta)\b[^>]*>", lambda m: m.group(0).replace(old, new) if re.search(r'\b(?:canonical|alternate|og:url|og:image|twitter:image)\b', m.group(0)) else m.group(0), s, flags=re.I)
+    p.write_text(s, encoding="utf-8")
+for name in ("robots.txt", "sitemap.xml"):
+    p = root / name
+    p.write_text(p.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+PY_SEO
+
 python3 scripts/validate_public_build.py dist
 

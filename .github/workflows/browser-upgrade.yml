@@ -40,7 +40,7 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -62,3 +62,14 @@ jobs:
           node -e "const r=require('/tmp/lighthouse-home.json'); console.log(JSON.stringify({page:'home',scores:Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,v.score])),lcp_ms:r.audits['largest-contentful-paint'].numericValue,cls:r.audits['cumulative-layout-shift'].numericValue,tbt_ms:r.audits['total-blocking-time'].numericValue},null,2))"
           node tests/lighthouse-diagnostics.cjs /tmp/lighthouse-home.json
           node -e "const r=require('/tmp/lighthouse-home.json'); if(r.categories.accessibility.score<0.95 || r.categories.performance.score<0.50 || r.audits['cumulative-layout-shift'].numericValue>0.25) {console.error('Home regression budget failed');process.exit(1)}; if(r.categories.performance.score<0.95 || r.audits['largest-contentful-paint'].numericValue>2500 || r.audits['cumulative-layout-shift'].numericValue>0.1) console.log('::warning::Target CWV or Lighthouse score not met')"
+
+      - name: Audit all published HTML routes (isolated local server)
+        if: always()
+        run: |
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory dist >/tmp/portal-audit-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8766/ >/dev/null
+          mkdir -p /tmp/portal-lighthouse
+          export CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          node tests/lighthouse-all.cjs
