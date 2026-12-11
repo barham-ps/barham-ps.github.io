@@ -1,7 +1,7 @@
 // Defense in depth for all edge requests; retain static asset handler and existing controls.
 import {readCspBody} from "./csp-body.mjs";
 import {validReadEnvelope,authorizeStatic} from "./waf-policy.mjs";
-import {staticAssetRequest,staticRedirect,cleanStaticResponse,applyPublicFontCache} from "./static-boundary.mjs";
+import {staticAssetRequest,staticRedirect,cleanStaticResponse,applyPublicFontCache,applyDocumentPolicy} from "./static-boundary.mjs";
 import {isPublicPath} from "./public-paths.mjs";
 import {classifyAtomic,queueAtomicAlert,deliverSoarAlert} from "./atomic-edge.mjs";
 import {omegaSignal} from "./omega-signal.mjs";
@@ -172,6 +172,7 @@ async function handleRequest(request,env,ctx,notify=queueAtomicAlert){
       else response.headers.delete("Location");
       response.headers.set("X-Atomic-Shield","ACTIVE");
       // Report only through the Worker: static Pages has no collector binding.
+      applyDocumentPolicy(response,path);
       // Keep report-uri as a legacy fallback and preserve all CSP directives.
       if ((response.headers.get("Content-Type")||"").includes("text/html")) {
         response.headers.set("Cache-Control","no-store");

@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const API='https://vfxxghfmkmgdqrczeowx.supabase.co', PUBLIC_KEY='sb_publishable_-LW-iVjvk4hmvdzcR9jgYw_my4buOkw';
-const $=id=>document.getElementById(id), db=window.supabase?.createClient(API,PUBLIC_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+const $=id=>document.getElementById(id), db=window.supabase?.createClient(API,PUBLIC_KEY,{global:{fetch:window.FAMILY_SECURITY_CONFIG.apiFetch},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 let state={registration_open:false,updates_open:false},mode='register',captchaRequired=false,captchaToken='',captchaWidget=null,captchaLoading=null,serviceState='loading',step=0,busy=false,session='',timer,epoch=0,seq=0;
 if(window.top!==window.self||!db){$('status-title').textContent='الخدمة غير متاحة';$('refresh').disabled=true;return;}
 const digits=s=>s.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)-(c.charCodeAt(0)<1776?1632:1776)));
@@ -23,7 +23,7 @@ function maskPasswords(){for(const id of passwordIds){const input=$(id),button=d
 for(const id of passwordIds){const input=$(id),button=document.querySelector('[aria-controls="'+id+'"].password-toggle');button.onclick=()=>{const shown=input.type==='password';input.type=shown?'text':'password';button.textContent=shown?'إخفاء':'إظهار';button.setAttribute('aria-pressed',String(shown));button.setAttribute('aria-label',(shown?'إخفاء ':'إظهار ')+(id==='register-confirm'?'تأكيد كلمة المرور':'كلمة المرور'));};}
 function revokeSession(token){if(typeof token!=='string'||! /^[0-9a-f]{64}$/.test(token))return;
   // Best-effort keepalive for pagehide: no token in URL, browser storage or logs.
-  void fetch(API+'/rest/v1/rpc/family_identity_logout',{method:'POST',keepalive:true,cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json',apikey:PUBLIC_KEY},body:JSON.stringify({p_token:token})}).catch(()=>{});
+  void window.FAMILY_SECURITY_CONFIG.apiFetch(API+'/rest/v1/rpc/family_identity_logout',{method:'POST',keepalive:true,cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json',apikey:PUBLIC_KEY},body:JSON.stringify({p_token:token})}).catch(()=>{});
 }
 function clearSession(){maskPasswords();epoch++;clearTimeout(timer);const previous=session;session='';revokeSession(previous);$('institution-options').replaceChildren();$('share-message').hidden=true;$('verify-form').reset();$('recover-form').reset();$('recover-form').hidden=true;$('update-form').reset();$('update-form').hidden=true;$('verify-form').hidden=false;}
 function paint(){const r=state.registration_open===true,u=state.updates_open===true;if(!u&&session)clearSession();$('mode-register').disabled=busy||!r;$('mode-update').disabled=busy||!u;$('register-fields').disabled=busy||!r;$('verify-fields').disabled=busy||!u||!!session;$('update-fields').disabled=busy||!u||!session;$('recover-fields').disabled=busy;$('refresh').disabled=busy||serviceState==='loading';$('delete-account').disabled=busy||!session;$('load-institutions').disabled=busy||!session;for(const b of $('institution-options').querySelectorAll('button'))b.disabled=busy||!session;$('status-title').textContent='التسجيل: '+(r?'مفتوح':'معلّق')+' • التحديث: '+(u?'مفتوح':'معلّق');$('status-bar').dataset.state=r||u?'open':'closed';$('mode-register').lastChild.nodeValue=r?' تسجيل أسرة جديدة':' خدمة التسجيل معلّقة';$('mode-update').lastChild.nodeValue=u?' تحديث بيانات أسرة':' خدمة التحديث معلّقة';document.querySelector('.service-intro').textContent=r&&u?'تسجيل أسرة جديدة أو تحديث سجل قائم.':r?'التسجيل متاح للأسر غير المسجلة.':u?'التحديث متاح للأسر المسجلة.':'التسجيل والتحديث موقوفان مؤقتًا.';$('register-panel').hidden=mode!=='register'||!r;$('update-panel').hidden=mode!=='update'||!u;document.querySelector('.hero-actions .cta').firstChild.nodeValue=r||u?'انتقل إلى التسجيل والتحديث ':'حالة الخدمة ';if(serviceState!=='ready'){$('status-title').textContent=serviceState==='loading'?'جارٍ التحقق من حالة الخدمة…':'تعذر التحقق من حالة الخدمة';$('status-bar').dataset.state=serviceState;$('mode-register').lastChild.nodeValue=' تسجيل أسرة جديدة';$('mode-update').lastChild.nodeValue=' تحديث بيانات أسرة';document.querySelector('.service-intro').textContent=serviceState==='loading'?'جارٍ التحقق من إتاحة الخدمة…':'تعذر الاتصال بالخادم. أعد المحاولة.';}$('status-bar').setAttribute('aria-busy',String(serviceState==='loading'));}
@@ -50,11 +50,11 @@ async function registerFamily(fields){
  if(!captchaRequired)throw Error('Secure registration unavailable');
  const token=captchaToken;captchaToken='';
  if(!token)throw Error('CAPTCHA required');
- try{const r=await fetch(API+'/functions/v1/relief-register',{method:'POST',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json',apikey:PUBLIC_KEY},body:JSON.stringify({...fields,captcha_token:token})});if(r.ok)return await r.json();if(r.status===422){const out=await r.json();if(out?.reason==='password_exposed')return {ok:false,passwordExposed:true};}return {ok:false};}
+ try{const r=await window.FAMILY_SECURITY_CONFIG.apiFetch(API+'/functions/v1/relief-register',{method:'POST',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json',apikey:PUBLIC_KEY},body:JSON.stringify({...fields,captcha_token:token})});if(r.ok)return await r.json();if(r.status===422){const out=await r.json();if(out?.reason==='password_exposed')return {ok:false,passwordExposed:true};}return {ok:false};}
  finally{resetReliefCaptcha();}
 }
 async function recoverFamily(fields){
- const r=await fetch(API+'/functions/v1/relief-register',{method:'POST',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json',apikey:PUBLIC_KEY},body:JSON.stringify({recovery:true,...fields})});
+ const r=await window.FAMILY_SECURITY_CONFIG.apiFetch(API+'/functions/v1/relief-register',{method:'POST',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json',apikey:PUBLIC_KEY},body:JSON.stringify({recovery:true,...fields})});
  if(r.ok)return await r.json();
  if(r.status===422){const out=await r.json();if(out?.reason==='password_exposed')return {ok:false,passwordExposed:true};}
  if(r.status===503)throw Error('Recovery screening unavailable');
@@ -92,7 +92,7 @@ if(new URLSearchParams(location.search).get('captcha-check')==='1'){
  }).catch(()=>{message.textContent='تعذر تحميل التحقق.';});
  button.onclick=async()=>{
   const token=proof;if(!token)return;clearProof();message.textContent='جارٍ التحقق من الخادم…';
-  try{const r=await fetch(API+'/functions/v1/relief-register',{method:'POST',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json',apikey:PUBLIC_KEY},body:JSON.stringify({probe:true,captcha_token:token})});const result=await r.json();passed=r.ok&&result.ok===true&&result.probe===true;message.textContent=passed?'نجح التحقق من الخادم دون تسجيل أي أسرة.':'تعذر إثبات التحقق من الخادم.';}
+  try{const r=await window.FAMILY_SECURITY_CONFIG.apiFetch(API+'/functions/v1/relief-register',{method:'POST',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json',apikey:PUBLIC_KEY},body:JSON.stringify({probe:true,captcha_token:token})});const result=await r.json();passed=r.ok&&result.ok===true&&result.probe===true;message.textContent=passed?'نجح التحقق من الخادم دون تسجيل أي أسرة.':'تعذر إثبات التحقق من الخادم.';}
   catch{message.textContent='تعذر الاتصال بخادم التحقق.';}
   finally{if(widget!==null){if(passed){window.turnstile.remove(widget);widget=null;}else window.turnstile.reset(widget);}}
  };

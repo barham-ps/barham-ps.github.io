@@ -27,16 +27,18 @@ function setup(admin=true,options={}){
   let mfaTime=options.stale?0:Math.floor(Date.now()/1000),challenges=0;
   let authCallback;
   let prints=0;const downloads=[];let pdfRows;
-  const window={AdminExportPin:{async confirm(client,scope,active,required){calls.push(['family_admin_export_authorize',{p_scope:scope}]);return options.pinDenied?null:(active()?'admin':null);}},ReliefReport:{async buildPdf(rows){pdfRows=rows;return new Blob(['%PDF-1.4'],{type:'application/pdf'});}},addEventListener(){},setInterval(){},print(){prints++},confirm(){return true},prompt(){return options.cancel?null:'123456'},supabase:{createClient(){return {
+  const events={},timers=new Map();
+  const listen=(name,handler)=>{events[name]=handler;};
+  const window={FAMILY_SECURITY_CONFIG:{apiFetch:()=>{throw Error('No network in fixtures');}},AdminExportPin:{async confirm(client,scope,active,required){calls.push(['family_admin_export_authorize',{p_scope:scope}]);return options.pinDenied?null:(active()?'admin':null);}},ReliefReport:{async buildPdf(rows){pdfRows=rows;return new Blob(['%PDF-1.4'],{type:'application/pdf'});}},addEventListener:listen,setInterval(){},print(){prints++},confirm(){return true},prompt(){return options.cancel?null:'123456'},supabase:{createClient(){return {
     auth:{onAuthStateChange(fn){authCallback=fn},mfa:{
       async getAuthenticatorAssuranceLevel(){return {data:{currentLevel:'aal2',currentAuthenticationMethods:[{method:'totp',timestamp:mfaTime}]}};},
       async listFactors(){return {data:{totp:[{id:'synthetic-factor',status:'verified'}]}};},
       async challengeAndVerify(){challenges++;if(options.fail)return {error:{}};mfaTime=Math.floor(Date.now()/1000);return {data:{}};}
     }},
     async rpc(name,args){calls.push([name,args]);switch(name){
-      case 'family_is_admin':return {data:admin};
+      case 'family_is_admin':return {data:options.isAdmin?await options.isAdmin():admin};
       case 'family_identity_admin_summary':return {data:{...summary}};
-      case 'family_identity_admin_private_report':return {data:{...summary,generated_at:'2026-12-01T12:00:00Z',records}};
+      case 'family_identity_admin_private_report':if(options.delay)await options.delay;return {data:{...summary,generated_at:'2026-12-01T12:00:00Z',records}};
       case 'family_identity_admin_export_event':return {data:null};
       case 'family_identity_admin_activity':return {data:[]};
       case 'family_identity_admin_institutions':return {data:[{id:'example-org',name:'Test organization',email:'test@example.invalid',active:true,consents:0}]};
@@ -46,9 +48,11 @@ function setup(admin=true,options={}){
     }}
   }}}};
   window.top=window.self=window;
-  const document={body:{append(){}},createElement(){return{click(){if(this.download)downloads.push(this.download)},remove(){}}},getElementById:id=>elements.get(id),addEventListener(){},hidden:false};
-  vm.runInNewContext(script,{window,document,Intl,Date,Blob,URL:{createObjectURL(){return 'blob:test'},revokeObjectURL(){}},clearTimeout,setTimeout:(fn,ms)=>ms===60000?0:setTimeout(fn,ms)});
-  return {elements,calls,summary,challenges:()=>challenges,signOut:()=>authCallback('SIGNED_OUT'),prints:()=>prints,downloads,pdfRows:()=>pdfRows};
+  const document={body:{append(){}},createElement(){return{click(){if(this.download)downloads.push(this.download)},remove(){}}},getElementById:id=>elements.get(id),addEventListener:listen,hidden:false};
+  vm.runInNewContext(script,{window,document,Intl,Date,Blob,URL:{createObjectURL(){return 'blob:test'},revokeObjectURL(){}},clearTimeout:id=>timers.delete(id),setTimeout:(fn,ms)=>{const id=Symbol();timers.set(id,{fn,ms});return id;}});
+  return {elements,calls,summary,events,document,timers,authCallback,
+    expire(ms){for(const [id,t] of [...timers])if(t.ms===ms){timers.delete(id);t.fn();}},
+    visibility(hidden){document.hidden=hidden;events.visibilitychange();},challenges:()=>challenges,signOut:()=>authCallback('SIGNED_OUT'),prints:()=>prints,downloads,pdfRows:()=>pdfRows};
 }
 test('admin shows current totals, saves current settings, closes service and downloads PDF',async()=>{
   const {elements:e,calls,summary,signOut,prints,downloads,pdfRows}=setup();
@@ -177,4 +181,63 @@ test('wrong or canceled export PIN prevents report, PDF, Excel and aggregate dow
  assert.equal(downloads.length,0);
  assert.ok(!calls.some(([name])=>name==='family_identity_admin_private_report'||name==='family_identity_admin_export_event'));
  assert.equal(calls.filter(([name])=>name==='family_admin_export_authorize').length,3);
+});
+
+
+test('unmasked IDs expire after a minute and inactive report data is removed',async()=>{
+ const x=setup(), e=x.elements;
+ await tick();
+ e.get('load-detail').onclick();await tick();
+ e.get('toggle-identifiers').onclick();
+ assert.equal(e.get('detail-rows').rows[0][2].textContent,'001230123');
+ const initial=[...x.timers.keys()];
+ x.events.keydown({isTrusted:false});
+ assert.deepEqual([...x.timers.keys()],initial);
+ x.events.keydown({isTrusted:true});
+ assert.notDeepEqual([...x.timers.keys()],initial);
+ x.expire(60000);
+ assert.equal(e.get('detail-rows').rows[0][2].textContent,'•••••0123');
+ assert.equal(e.get('detail-rows').rows[0][3].textContent,'•••••4567');
+ e.get('registry-search').value='synthetic';
+ x.expire(300000);
+ assert.equal(e.get('details').hidden,true);
+ assert.equal(e.get('detail-rows').rows.length,0);
+ assert.equal(e.get('registry-search').value,'');
+ assert.equal(e.get('report-reference').textContent,'');
+ assert.equal(x.timers.size,0);
+});
+test('visibility and history discard data and obtain fresh authorization before repaint',async()=>{
+ let admin=true;
+ const x=setup(true,{isAdmin:()=>admin}), e=x.elements;
+ await tick();e.get('load-detail').onclick();await tick();
+ e.get('gmail-subject').value='synthetic';x.visibility(true);
+ assert.equal(e.get('admin-content').hidden,true);
+ assert.equal(e.get('registered').textContent,'—');
+ assert.equal(e.get('gmail-subject').value,'');
+ assert.equal(e.get('detail-rows').rows.length,0);
+ x.visibility(false);
+ assert.equal(e.get('admin-content').hidden,true);
+ await tick();assert.equal(e.get('admin-content').hidden,false);
+ assert.equal(e.get('details').hidden,true);
+ admin=false;
+ x.events.pagehide();x.events.pageshow({persisted:true});
+ await tick();
+ assert.equal(x.calls.filter(c=>c[0]==='family_is_admin').length,3);
+ assert.equal(e.get('admin-content').hidden,true);
+ assert.equal(x.calls.at(-1)[0],'family_is_admin');
+});
+test('account switch invalidates an outstanding report even if the request succeeds',async()=>{
+ let resume;
+ const delay=new Promise(r=>{resume=r;});
+ const x=setup(true,{delay}),e=x.elements;
+ x.authCallback('INITIAL_SESSION',{user:{id:'fixture-a'}});
+ await tick();e.get('load-detail').onclick();await tick();
+ assert.equal(x.calls.at(-1)[0],'family_identity_admin_private_report');
+ x.authCallback('TOKEN_REFRESHED',{user:{id:'fixture-a'}});
+ assert.equal(e.get('admin-content').hidden,false);
+ x.authCallback('SIGNED_IN',{user:{id:'fixture-b'}});
+ resume();await tick();
+ assert.equal(e.get('admin-content').hidden,true);
+ assert.equal(e.get('detail-rows').rows.length,0);
+ assert.equal(x.timers.size,0);
 });

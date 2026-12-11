@@ -102,6 +102,25 @@ class SecurityHeaderTests(unittest.TestCase):
     def test_additional_public_routes_are_audited(self):
         self.assertTrue({"/news/", "/verify/", "/martyrs/"} <= {route[0] for route in audit.ROUTES})
 
+    def test_route_matrix_requires_enforced_policy(self):
+        api = "https://vfxxghfmkmgdqrczeowx.supabase.co"
+        policy = (self.headers["content-security-policy"] + "; style-src 'self'; style-src-attr 'none'; "
+                  "form-action 'none'; worker-src 'none'; frame-src 'none'; trusted-types 'none'; "
+                  "require-trusted-types-for 'script'; connect-src " + api)
+        path = "/families/admin/"
+        route = (path, "relief", 200)
+        for value, result in [(policy, "PASS"), (policy.replace("trusted-types 'none'", "trusted-types *"), "FAIL"),
+                              (policy.replace(api, "https:"), "FAIL"), (policy.replace("frame-src 'none'", "frame-src 'self'"), "FAIL"),
+                              (self.headers["content-security-policy"], "FAIL")]:
+            h = {**self.headers, "content-security-policy": value, "content-security-policy-report-only": policy}
+            self.assertEqual(audit.inspect(audit.PAGES, route, lambda *_: (200, h))["checks"]["Route-specific CSP"], result)
+        widget = "https://challenges.cloudflare.com"
+        form = ("script-src 'self' " + widget + "; style-src 'self'; form-action 'none'; frame-src " + widget +
+                "; connect-src " + api + " " + widget)
+        self.assertTrue(audit.document_policy("/families/", {"content-security-policy": form}))
+        self.assertFalse(audit.document_policy("/", {"content-security-policy": form + " https://*.example.invalid"}))
+        self.assertFalse(audit.document_policy(path, {"content-security-policy": form}))
+
     def test_owned_hosts_only(self):
         with self.assertRaises(ValueError):
             audit.probe("external.invalid", "/")

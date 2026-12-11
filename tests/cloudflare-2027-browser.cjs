@@ -6,6 +6,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};
 (async()=>{
+ const {applyDocumentPolicy}=await import('../worker/static-boundary.mjs');
  const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{})});
  try{
   for(const width of [320,390,1280]){
@@ -22,14 +23,16 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
       let rel=u.pathname.slice(1);if(!rel||rel.endsWith('/'))rel+='index.html';
       const root=path.resolve(cf?'dist':'.'),file=path.resolve(root,rel);
       if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
-      return route.fulfill({status:200,contentType:types[path.extname(file)]||'application/octet-stream',body:fs.readFileSync(file)});
+      const response=new Response();
+      if(cf&&file.endsWith('.html'))applyDocumentPolicy(response,u.pathname);
+      return route.fulfill({status:200,headers:Object.fromEntries(response.headers),contentType:types[path.extname(file)]||'application/octet-stream',body:fs.readFileSync(file)});
     });
     const page=await context.newPage();
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    const styleViolations=[];
-    await page.exposeFunction('recordStyleViolation',directive=>styleViolations.push(directive));
+    const policyViolations=[];
+    await page.exposeFunction('recordPolicyViolation',directive=>policyViolations.push(directive));
     await page.addInitScript(()=>document.addEventListener('securitypolicyviolation',e=>{
-      if(e.effectiveDirective.startsWith('style-src')&&e.disposition==='enforce')window.recordStyleViolation(e.effectiveDirective);
+      if(e.disposition==='enforce'&&(/^(style-src|script-src|trusted-types|require-trusted-types-for|form-action)/.test(e.effectiveDirective)))window.recordPolicyViolation(e.effectiveDirective);
     }));
 
     for(const route of ['/#home','/#login','/#register','/#history','/#membership','/#privacy','/families/','/families/admin/','/genealogy/','/martyrs/','/about/','/history/','/membership/','/en/','/trust/']){
@@ -66,7 +69,7 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
       if(route==='/#home'&&width===390&&process.env.SCREENSHOT_DIR)await page.screenshot({path:process.env.SCREENSHOT_DIR+'/'+(cf?'cf':'github')+'.png',fullPage:true});
     }
     assert.deepEqual(errors,[],host+' at '+width);
-    assert.deepEqual(styleViolations,[],host+' enforced style CSP at '+width);
+    assert.deepEqual(policyViolations,[],host+' enforced DOM and form CSP at '+width);
     await context.close();
     console.log('PASS',host,width);
    }

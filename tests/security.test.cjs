@@ -10,8 +10,9 @@ test('HTML policy excludes unsafe script execution and mixed content', () => {
   const scripts = csp.split(';').find(x => x.trim().startsWith('script-src '));
   assert.ok(!/unsafe-inline|unsafe-eval/.test(scripts));
   const wildcards = scripts.trim().split(/\s+/).filter(x => x.includes('*'));
-  assert.deepEqual(wildcards, ['https://*.hcaptcha.com']);
-  for (const rule of ["default-src 'none'", "script-src-attr 'none'", "object-src 'none'", "base-uri 'none'", "form-action 'self'", "upgrade-insecure-requests"]) assert.ok(csp.includes(rule));
+  assert.deepEqual(wildcards, []);
+  assert.doesNotMatch(csp, /hcaptcha\.com/i);
+  for (const rule of ["default-src 'none'", "script-src-attr 'none'", "object-src 'none'", "base-uri 'none'", "form-action 'none'", "upgrade-insecure-requests"]) assert.ok(csp.includes(rule));
   assert.match(html, /name="referrer" content="no-referrer"/);
   assert.doesNotMatch(html, /\s(onclick|onload|onerror|onsubmit)\s*=/i);
 });
@@ -82,7 +83,7 @@ test('Vercel security headers and active Turnstile configuration', () => {
   const headers = Object.fromEntries(config.headers[0].headers.map(x=>[x.key,x.value]));
   assert.equal(headers['X-Frame-Options'],'DENY');
   assert.match(headers['Content-Security-Policy'], /frame-ancestors 'none'/);
-  assert.match(headers['Content-Security-Policy'], /https:\/\/\*\.hcaptcha\.com/);
+  assert.doesNotMatch(headers['Content-Security-Policy'], /hcaptcha\.com|\*/i);
   const env = {window:{}};
   vm.runInNewContext(fs.readFileSync('security-config.js','utf8'), env);
   vm.runInNewContext(fs.readFileSync('captcha.js','utf8'), env);
@@ -93,12 +94,16 @@ test('Vercel security headers and active Turnstile configuration', () => {
   assert.match(headers['Content-Security-Policy'], /https:\/\/challenges\.cloudflare\.com/);
 });
 
-test('CAPTCHA disabled fixture and active Turnstile token lifecycle', async () => {
+test('Missing Turnstile configuration fails closed and active tokens are single-use', async () => {
   const source = fs.readFileSync('captcha.js','utf8');
   const disabled = {window:{FAMILY_SECURITY_CONFIG:{hcaptchaSiteKey:'',turnstileSiteKey:''}}};
   vm.runInNewContext(source, disabled);
   assert.equal(disabled.window.familyCaptcha.enabled, false);
-  assert.equal(await disabled.window.familyCaptcha.token({}), undefined);
+  await assert.rejects(disabled.window.familyCaptcha.token({}), /Invalid CAPTCHA configuration/);
+  await assert.rejects(disabled.window.familyCaptcha.prepare({}), /Invalid CAPTCHA configuration/);
+  const legacy = {window:{FAMILY_SECURITY_CONFIG:{hcaptchaSiteKey:'fixture'}}};
+  vm.runInNewContext(source,legacy);
+  await assert.rejects(legacy.window.familyCaptcha.token({}), /Invalid CAPTCHA configuration/);
   let callbacks, resets = 0;
   const elements = [];
   const form = {insertBefore(){},querySelector(){return null;}};
@@ -173,7 +178,9 @@ test('release keeps footer identity and deferred scripts in dependency order', (
   assert.ok(scripts[2][1].includes('footer.js'));
   assert.ok(scripts[3][1].includes('supabase'));
   assert.ok(!scripts.some(x=>x[1].includes('martyrs/admin.js')));
-  assert.match(js,/await import\('\.\/martyrs\/admin\.js\?v=3'\)/);
+  assert.match(js,/script\.src = '\.\/martyrs\/admin\.js\?v=3';/);
+  assert.match(js,/await loadMemorialModule\(\)/);
+  assert.doesNotMatch(js,/\bimport\(/);
   assert.ok(scripts[5][1].includes('captcha.js'));
   assert.ok(scripts[6][1].includes('admin-export-pin.js'));
   assert.ok(scripts[7][1].includes('portal.js'));
@@ -945,4 +952,54 @@ test('passkeys are restricted to the configured WebAuthn origin without bypassin
  for(const origin of ['https://barham-ps.pages.dev','https://barham-ps.github.io.example.invalid','http://barham-ps.github.io','https://barham-ps-github-io.m0had-b0rh0m.workers.dev'])assert.equal(check(cfg,origin),false);
  assert.equal(check({passkeysEnabled:false},'https://barham-ps.github.io'),false);
  assert.match(js,/level.nextLevel === 'aal2' && level.currentLevel !== 'aal2'/);
+});
+
+test('portal API requests enforce a single backend and do not follow redirects or cache responses',async()=>{
+ const sent=[];
+ const context={window:{},Request,URL,fetch:async r=>{sent.push(r);return Response.json({ok:true});}};
+ vm.runInNewContext(fs.readFileSync('security-config.js','utf8'),context);
+ const transport=context.window.FAMILY_SECURITY_CONFIG.apiFetch;
+ const api='https://vfxxghfmkmgdqrczeowx.supabase.co';
+ for(const invalid of ['https://example.invalid/auth/v1/user',api+'.invalid/rest/v1/',api+'/other',api.replace('https:','http:')+'/rest/v1/',api+':8080/rest/v1/']){
+   await assert.rejects(transport(invalid),/Unexpected API destination/);
+ }
+ assert.equal(sent.length,0);
+ for(const path of ['/auth/v1/token','/rest/v1/rpc/fixture','/storage/v1/object/fixture','/functions/v1/fixture']){
+  const control=new AbortController();
+  const input=new Request(api+path,{method:'POST',body:'synthetic',headers:{Authorization:'Bearer fixture'}});
+  await transport(input,{credentials:'include',redirect:'follow',cache:'default',referrerPolicy:'unsafe-url',signal:control.signal});
+  const req=sent.at(-1);
+  assert.equal(req.credentials,'omit');assert.equal(req.redirect,'error');assert.equal(req.cache,'no-store');
+  assert.equal(req.referrerPolicy,'no-referrer');
+  assert.equal(req.method,'POST');assert.equal(req.headers.get('authorization'),'Bearer fixture');
+  assert.equal(await req.text(),'synthetic');control.abort();assert.equal(req.signal.aborted,true);
+ }
+ for(const file of ['portal.js','families/admin/admin-live.js','families/registry-identity.js','martyrs/memorial.js']){
+  const code=fs.readFileSync(file,'utf8');
+  assert.equal((code.match(/createClient\(/g)||[]).length,(code.match(/global:\{fetch:window\.FAMILY_SECURITY_CONFIG\.apiFetch\}/g)||[]).length,file);
+ }
+ for(const file of ['index.html','families/index.html','families/admin/index.html','families/admin/identity.html','martyrs/index.html']){
+  const page=fs.readFileSync(file,'utf8');
+  const pos=page.indexOf('security-config.js');
+  assert.ok(pos>=0&&pos<page.search(/(?:portal|registry-identity|admin-live|memorial)\.js\?v=/),file);
+ }
+});
+
+test('Back navigation clears account state before restoring a sensitive page',()=>{
+ const source=js.slice(js.indexOf('let refreshAfterHistory'),js.indexOf('guestLogin.hidden = false;',js.indexOf('let refreshAfterHistory')));
+ for(const [hash,loggedIn,shouldReload] of [['#home',false,false],['#login',false,true],['#news',true,true],['#admin',true,true],['#reset',false,true]]){
+  const events={},actions=[];
+  const fixture={
+   document:{documentElement:{hidden:false}},window:{addEventListener:(n,f)=>events[n]=f},
+   location:{hash,reload:()=>actions.push('reload')},authReady:true,recoveredSession:loggedIn?{}:null,
+   clearPrivate:()=>actions.push('wipe'),discardRecovery:()=>actions.push('recovery'),
+   $:selector=>({reset:()=>actions.push(selector)}),resetForm:{reset:()=>actions.push('email')}
+  };
+  vm.runInNewContext(source,fixture);
+  events.pagehide({persisted:false});events.pageshow({persisted:false});assert.deepEqual(actions,[]);
+  events.pagehide({persisted:true});
+  assert.equal(fixture.document.documentElement.hidden,shouldReload);
+  events.pageshow({persisted:true});
+  assert.deepEqual(actions,shouldReload?['wipe','recovery','#logForm','#regForm','email','reload']:[]);
+ }
 });

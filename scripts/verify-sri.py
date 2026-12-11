@@ -34,8 +34,28 @@ def rewrite(path, refresh):
     updated=TAG.sub(check,original)
     if refresh and updated!=original: path.write_text(updated,encoding='utf8')
 
+def verify_lazy_scripts(refresh):
+    # Both scripts are fetched only when needed. Verify the same integrity
+    # contract as static tags and require an explicit review for new loaders.
+    path = ROOT / 'portal.js'
+    original = path.read_text(encoding='utf8')
+    pattern = re.compile(r"script\.src = '\./([\w./-]+)(?:\?v=\d+)?';\s*script\.integrity = '(sha384-[A-Za-z0-9+/]{64})';\s*script\.crossOrigin = 'anonymous';")
+    scripts = list(pattern.finditer(original))
+    if sorted(m[1] for m in scripts) != ['lib/qrcode-1.0.0.min.js', 'martyrs/admin.js'] or len(re.findall(r"script\.src\s*=", original)) != len(scripts):
+        raise ValueError('Review lazy script inventory and integrity attributes')
+    updated = original
+    for m in reversed(scripts):
+        expected = 'sha384-' + base64.b64encode(hashlib.sha384((ROOT / m[1]).read_bytes()).digest()).decode()
+        if m[2] != expected:
+            if not refresh:
+                raise ValueError('Stale integrity for ' + m[1])
+            updated = updated[:m.start(2)] + expected + updated[m.end(2):]
+    if updated != original:
+        path.write_text(updated, encoding='utf8')
+
 if __name__=='__main__':
     p=argparse.ArgumentParser(); p.add_argument('--refresh',action='store_true'); args=p.parse_args()
+    verify_lazy_scripts(args.refresh)
     for name in sorted(PUBLISHED):
         if name.endswith('.html'): rewrite(ROOT/name,args.refresh)
     print('Published local script and stylesheet SRI verified')

@@ -9,7 +9,7 @@
       const u=new URL(raw,window.location.href);
       return u.origin===window.location.origin||
         (u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&(
-          u.hostname==="challenges.cloudflare.com"||u.hostname==="hcaptcha.com"||u.hostname.endsWith(".hcaptcha.com")));
+          u.hostname==="challenges.cloudflare.com"));
     }catch{return false;}
   }
   // Act as a fallback only. A mutation observer cannot prevent prior script execution.

@@ -125,6 +125,31 @@ def header_checks(headers, category):
     return checks
 
 
+def document_policy(path, headers):
+    # Evaluate the enforcing header only. A report-only or meta rule is
+    # insufficient evidence for a current deployment at the Pages origin.
+    raw = headers.get("content-security-policy", "")
+    rules = {part.split()[0]: part.split()[1:] for part in raw.split(";") if part.strip()}
+    restricted = ["'none'"]
+    local = ["'self'"]
+    widget = ["https://challenges.cloudflare.com"]
+    api = ["https://vfxxghfmkmgdqrczeowx.supabase.co"]
+    if path in ("/", "/families", "/families/"):
+        return (rules.get("script-src") == local + widget and rules.get("frame-src") == widget
+                and rules.get("style-src") == local and rules.get("form-action") == restricted
+                and "hcaptcha.com" not in raw and "*" not in raw
+                and (path == "/" or rules.get("connect-src") == api + widget))
+    if path in ("/news/", "/verify/", "/genealogy/", "/martyrs/", "/families/admin/",
+                "/families/admin/identity.html", "/families/admin/identity"):
+        connects = api if path.startswith("/families/admin/") or path == "/martyrs/" else restricted
+        return (rules.get("connect-src") == connects and rules.get("script-src") == local
+                and rules.get("style-src") == local and rules.get("trusted-types") == restricted
+                and rules.get("require-trusted-types-for") == ["'script'"]
+                and all(rules.get(k) == restricted for k in
+                        ("frame-src", "form-action", "worker-src", "script-src-attr", "style-src-attr")))
+    return None
+
+
 def inspect(host, route, fetch=probe):
     path, category, expected = route
     try:
@@ -153,6 +178,10 @@ def inspect(host, route, fetch=probe):
             if host == PAGES:
                 required.update(("COEP credentialless", "Strict static CSP"))
         if host == PAGES:
+            scoped = document_policy(path, headers)
+            if scoped is not None:
+                checks["Route-specific CSP"] = scoped
+                required.add("Route-specific CSP")
             checks["Edge guard"] = headers.get("x-family-guard") == (
                 "active" if status == 204 else "omega-denied" if category == "guard" else "omega-pages")
             required.add("Edge guard")

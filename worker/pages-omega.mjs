@@ -1,5 +1,5 @@
 import {readCspBody} from "./csp-body.mjs";
-import {staticAssetRequest,staticRedirect,cleanStaticResponse,applyPublicFontCache} from "./static-boundary.mjs";
+import {staticAssetRequest,staticRedirect,cleanStaticResponse,applyPublicFontCache,applyDocumentPolicy} from "./static-boundary.mjs";
 import {validReadEnvelope,authorizeStatic,looksLikeScanner} from "./waf-policy.mjs";
 // Same-origin CSP collector. Only fixed enum values leave Pages; raw reports may
 // contain private document URLs, queries, source samples or credentials.
@@ -119,6 +119,7 @@ export function createPagesGuard(config,{fetcher=fetch,now=Date.now}={}) {
         response.headers.delete('Access-Control-Allow-Origin');
         response.headers.delete('Access-Control-Allow-Credentials');
       }
+      applyDocumentPolicy(response,result.path);
       response.headers.set('X-Family-Guard','omega-pages');
       response.headers.delete('X-Powered-By');
       response.headers.delete('Set-Cookie');

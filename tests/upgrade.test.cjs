@@ -46,7 +46,7 @@ test('public news starts without waiting for authentication and stale certificat
  assert.ok(start>=0&&recover>start);
  assert.ok(js.slice(start,recover).includes('if(initialPublicRoute)extraRoute();'));
  assert.ok(js.includes('if(!initialPublicRoute||location.hash!==initialHash)extraRoute();'));
- assert.ok(js.includes('if(previousUser&&previousUser!==session?.user.id)clearPrivate();'));
+ assert.match(js,/if\(previousUser&&previousUser!==session\?\.user\.id\)\{\s*clearPrivate\(\);/);
  assert.ok(js.includes('if(!current())return;'));
  assert.ok(js.includes("verifyBody.setAttribute('aria-live','polite')"));
 });
