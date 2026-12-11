@@ -11,7 +11,8 @@ test('HTML policy excludes unsafe script execution and mixed content', () => {
   assert.ok(!/unsafe-inline|unsafe-eval/.test(scripts));
   const wildcards = scripts.trim().split(/\s+/).filter(x => x.includes('*'));
   assert.deepEqual(wildcards, []);
-  assert.doesNotMatch(csp, /hcaptcha\.com/i);
+  assert.deepEqual(scripts.trim().split(/\s+/),['script-src',"'self'",'https://challenges.cloudflare.com']);
+  assert.equal(csp.toLowerCase().includes('hcaptcha.com'),false);
   for (const rule of ["default-src 'none'", "script-src-attr 'none'", "object-src 'none'", "base-uri 'none'", "form-action 'none'", "upgrade-insecure-requests"]) assert.ok(csp.includes(rule));
   assert.match(html, /name="referrer" content="no-referrer"/);
   assert.doesNotMatch(html, /\s(onclick|onload|onerror|onsubmit)\s*=/i);
@@ -83,7 +84,8 @@ test('Vercel security headers and active Turnstile configuration', () => {
   const headers = Object.fromEntries(config.headers[0].headers.map(x=>[x.key,x.value]));
   assert.equal(headers['X-Frame-Options'],'DENY');
   assert.match(headers['Content-Security-Policy'], /frame-ancestors 'none'/);
-  assert.doesNotMatch(headers['Content-Security-Policy'], /hcaptcha\.com|\*/i);
+  assert.equal(headers['Content-Security-Policy'].includes('*'),false);
+  assert.equal(headers['Content-Security-Policy'].toLowerCase().includes('hcaptcha.com'),false);
   const env = {window:{}};
   vm.runInNewContext(fs.readFileSync('security-config.js','utf8'), env);
   vm.runInNewContext(fs.readFileSync('captcha.js','utf8'), env);

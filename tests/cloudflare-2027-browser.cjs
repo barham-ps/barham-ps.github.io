@@ -7,6 +7,7 @@ const path=require('node:path');
 const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};
 (async()=>{
  const {applyDocumentPolicy}=await import('../worker/static-boundary.mjs');
+ const {isPublicPath}=await import('../worker/public-paths.mjs');
  const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{})});
  try{
   for(const width of [320,390,1280]){
@@ -22,10 +23,20 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
       if(u.hostname!==host)return route.abort();
       let rel=u.pathname.slice(1);if(!rel||rel.endsWith('/'))rel+='index.html';
       const root=path.resolve(cf?'dist':'.'),file=path.resolve(root,rel);
-      if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
+      if(!file.startsWith(root+path.sep)||!isPublicPath('/'+rel))return route.fulfill({status:404,body:''});
+      // Check and read the same open descriptor, without following symlinks.
+      let fd,body;
+      try{
+        fd=fs.openSync(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
+        if(!fs.fstatSync(fd).isFile())return route.fulfill({status:404,body:''});
+        body=fs.readFileSync(fd);
+      }catch(error){
+        if(['ENOENT','ELOOP','ENOTDIR'].includes(error.code))return route.fulfill({status:404,body:''});
+        throw error;
+      }finally{if(fd!==undefined)fs.closeSync(fd);}
       const response=new Response();
       if(cf&&file.endsWith('.html'))applyDocumentPolicy(response,u.pathname);
-      return route.fulfill({status:200,headers:Object.fromEntries(response.headers),contentType:types[path.extname(file)]||'application/octet-stream',body:fs.readFileSync(file)});
+      return route.fulfill({status:200,headers:Object.fromEntries(response.headers),contentType:types[path.extname(file)]||'application/octet-stream',body});
     });
     const page=await context.newPage();
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
