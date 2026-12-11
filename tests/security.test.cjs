@@ -5,14 +5,29 @@ const vm = require('node:vm');
 const html = fs.readFileSync('index.html', 'utf8');
 const js = fs.readFileSync('portal.js', 'utf8');
 
+function assertPortalSources(csp) {
+  const rules = new Map();
+  for (const directive of csp.split(';')) {
+    const [name,...sources] = directive.trim().split(/\s+/);
+    assert.ok(!rules.has(name), 'Duplicate directive '+name);
+    rules.set(name, sources);
+  }
+  const self = "'self'";
+  const widget = 'https://challenges.cloudflare.com';
+  const project = 'vfxxghfmkmgdqrczeowx.supabase.co';
+  assert.equal(csp.includes('*'),false);
+  assert.deepEqual(rules.get('script-src'),[self,widget]);
+  assert.deepEqual(rules.get('style-src'),[self]);
+  assert.deepEqual(rules.get('frame-src'),[widget]);
+  assert.deepEqual(rules.get('img-src'),[self,'data:','blob:','https://'+project]);
+  assert.deepEqual(rules.get('connect-src'),[self,widget,'https://api.pwnedpasswords.com',
+    'https://api.github.com','https://'+project,'wss://'+project]);
+  for (const key of ['script-src-elem','style-src-elem']) assert.equal(rules.has(key),false);
+}
+
 test('HTML policy excludes unsafe script execution and mixed content', () => {
   const csp = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/i)[1];
-  const scripts = csp.split(';').find(x => x.trim().startsWith('script-src '));
-  assert.ok(!/unsafe-inline|unsafe-eval/.test(scripts));
-  const wildcards = scripts.trim().split(/\s+/).filter(x => x.includes('*'));
-  assert.deepEqual(wildcards, []);
-  assert.deepEqual(scripts.trim().split(/\s+/),['script-src',"'self'",'https://challenges.cloudflare.com']);
-  assert.equal(csp.toLowerCase().includes('hcaptcha.com'),false);
+  assertPortalSources(csp);
   for (const rule of ["default-src 'none'", "script-src-attr 'none'", "object-src 'none'", "base-uri 'none'", "form-action 'none'", "upgrade-insecure-requests"]) assert.ok(csp.includes(rule));
   assert.match(html, /name="referrer" content="no-referrer"/);
   assert.doesNotMatch(html, /\s(onclick|onload|onerror|onsubmit)\s*=/i);
@@ -84,8 +99,7 @@ test('Vercel security headers and active Turnstile configuration', () => {
   const headers = Object.fromEntries(config.headers[0].headers.map(x=>[x.key,x.value]));
   assert.equal(headers['X-Frame-Options'],'DENY');
   assert.match(headers['Content-Security-Policy'], /frame-ancestors 'none'/);
-  assert.equal(headers['Content-Security-Policy'].includes('*'),false);
-  assert.equal(headers['Content-Security-Policy'].toLowerCase().includes('hcaptcha.com'),false);
+  assertPortalSources(headers['Content-Security-Policy']);
   const env = {window:{}};
   vm.runInNewContext(fs.readFileSync('security-config.js','utf8'), env);
   vm.runInNewContext(fs.readFileSync('captcha.js','utf8'), env);
