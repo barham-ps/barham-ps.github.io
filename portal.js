@@ -235,7 +235,7 @@
 
   function validNewPassword(value) {
     const length = Array.from(value).length;
-    return length >= 15 && length <= 128;
+    return length >= 15 && new TextEncoder().encode(value).length <= 72 && value.trim() !== '';
   }
 
   // Only the first five SHA-1 hex characters leave this browser, and only on submission.
@@ -315,7 +315,7 @@
     if (!/^\+[1-9][0-9]{6,14}$/.test(p)) return show('#r-msg', 'أدخل رقم الهاتف الصحيح واختر مفتاح الدولة.', 1);
     if (!/^\+[1-9][0-9]{6,14}$/.test(w)) return show('#r-msg', 'تحقق من رقم واتساب.', 1);
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return show('#r-msg', 'أدخل بريدًا إلكترونيًا صحيحًا.', 1);
-    if (!validNewPassword(pw)) return show('#r-msg', 'اختر كلمة مرور من ١٥ إلى ١٢٨ حرفًا.', 1);
+    if (!validNewPassword(pw)) return show('#r-msg', 'اختر كلمة مرور من ١٥ حرفًا على الأقل وبحد أقصى ٧٢ بايت (قد تكون أقل من ٧٢ حرفًا عربيًا).', 1);
     if (pw !== $('#r-pw2').value) return show('#r-msg', 'كلمتا المرور غير متطابقتين.', 1);
     if (!$('#r-ok').checked) return show('#r-msg', 'وافق على سياسة الخصوصية أولًا.', 1);
     b.disabled = true;
@@ -3014,7 +3014,25 @@
   }
   window.addEventListener('hashchange', extraRoute);
   // Only provider-verified recovery sessions can update a password. OTP sessions stay in memory.
-  function createPasswordRecovery(auth, screen, valid) {
+  // The website's recovery flow never falls back to direct password writes.
+  async function writeMembershipPassword(session,password,uid) {
+    try{
+      if(!session?.access_token||session.user?.id!==uid)return {error:{code:'unauthorized'}};
+      // SDK supplies its existing publishable API key; bind the recovery session explicitly.
+      const response=await client().functions.invoke('membership-password',{
+        headers:{Authorization:'Bearer '+session.access_token},
+        body:{expected_user_id:uid,password},signal:AbortSignal.timeout(30000)
+      });
+      if(!response.error&&response.data?.ok===true&&response.data?.code==='changed')return {error:null};
+      let code='change_rejected';
+      if(response.error?.context instanceof Response){
+        try{const result=await response.error.context.json();if(result?.code==='password_exposed')code='password_exposed';}catch{}
+      }
+      return {error:{code}};
+    }catch{return {error:{code:'unavailable'}};}
+  }
+
+  function createPasswordRecovery(auth, screen, valid, writePassword) {
     let verifiedId = null, verifiedUntil = 0, expectedAccount = null, revision = 0;
     function normalizeCode(value) {
       return String(value).trim().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)-(c.charCodeAt(0)>=0x6f0?0x6f0:0x660)));
@@ -3056,14 +3074,15 @@
         const uid=verifiedId,version=revision;
         if(!uid)failure('تحقق من رمز البريد أولًا.');
         if(Date.now()>=verifiedUntil){resetProof();failure('انتهت مهلة تغيير كلمة المرور. اطلب رمزًا جديدًا.');}
-        if(!valid(password))failure('اختر كلمة مرور من ١٥ إلى ١٢٨ حرفًا.');
+        if(!valid(password))failure('اختر كلمة مرور من ١٥ حرفًا على الأقل وبحد أقصى ٧٢ بايت (قد تكون أقل من ٧٢ حرفًا عربيًا).');
         if(password!==confirmation)failure('كلمتا المرور غير متطابقتين.');
         const leak=await screen(password);if(leak)failure(leak);
         const session=check(await auth.getSession(),'انتهت جلسة الاستعادة. اطلب رمزًا جديدًا.')?.session;
         const user=check(await auth.getUser(),'تعذر التحقق من جلسة الاستعادة.')?.user;
         requireCurrent(version);
         if(verifiedId!==uid||Date.now()>=verifiedUntil||session?.user?.id!==uid||user?.id!==uid||(expectedAccount&&canonicalEmail(user.email)!==expectedAccount.email))failure('انتهت جلسة الاستعادة. اطلب رمزًا جديدًا.');
-        const result=await auth.updateUser({password});
+        const result=await writePassword(session,password,uid);
+        if(result.error?.code==='password_exposed')failure('كلمة المرور ظهرت في تسريبات سابقة. اختر كلمة مرور مختلفة.');
         if(result.error)failure('تعذر تغيير كلمة المرور. قد يلزم رمز جديد أو تحقق إضافي.');
         resetProof();
         return uid;
@@ -3128,7 +3147,7 @@
     if(!recoveryClient)recoveryClient=window.supabase.createClient('https://vfxxghfmkmgdqrczeowx.supabase.co','sb_publishable_-LW-iVjvk4hmvdzcR9jgYw_my4buOkw',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'family-password-recovery'}});
     return recoveryClient.auth;
   }
-  function otpFlow(){if(!recoveryFlow){recoveryFlow=createPasswordRecovery(otpAuth(),requirePasswordScreen,validNewPassword);recoveryFlow.bindAccount(recoveryAccount);}return recoveryFlow;}
+  function otpFlow(){if(!recoveryFlow){recoveryFlow=createPasswordRecovery(otpAuth(),requirePasswordScreen,validNewPassword,writeMembershipPassword);recoveryFlow.bindAccount(recoveryAccount);}return recoveryFlow;}
   function setRecoveryStep(step,message){
     recoveryStep=step;retryRecovery.hidden=true;resetForm.hidden=step!==1;codeForm.hidden=step!==2;changeForm.hidden=step!==3;doneLink.hidden=step!==4;
     [...resetSteps.children].forEach((li,i)=>{if(i===step-1)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');});
@@ -3227,7 +3246,7 @@
     client().auth.onAuthStateChange((event,session) => {
       if (event === 'PASSWORD_RECOVERY'&&session?.user?.id) {
         discardRecovery();
-        recoveryFlow=createPasswordRecovery(client().auth,requirePasswordScreen,validNewPassword);
+        recoveryFlow=createPasswordRecovery(client().auth,requirePasswordScreen,validNewPassword,writeMembershipPassword);
         recoveryFlow.bindAccount(recoveryAccount);
         if(recoveryFlow.acceptLink(session)){recoveryLinkMode=true;location.hash='reset';setRecoveryStep(3,'تم التحقق من رابط البريد. اختر كلمة مرور جديدة.');}
       }

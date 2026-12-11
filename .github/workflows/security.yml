@@ -34,7 +34,7 @@ jobs:
           python3 -m unittest discover -s tests -p test_continuity_probe.py
           node --test tests/waf-policy.test.mjs
           python3 -m unittest discover -s tests -p test_security_signal_matrix.py
-          node --test tests/siem-collector.test.mjs tests/security-telemetry.test.mjs tests/omega-signal.test.mjs tests/omega-pages.test.mjs tests/aegis-runtime.test.mjs tests/relief-captcha.test.mjs tests/worker-guard.test.mjs
+          node --test tests/membership-password.test.mjs tests/siem-collector.test.mjs tests/security-telemetry.test.mjs tests/omega-signal.test.mjs tests/omega-pages.test.mjs tests/aegis-runtime.test.mjs tests/relief-captcha.test.mjs tests/worker-guard.test.mjs
           node --check portal.js
           node --check atomic-guard.js
           node --test tests/atomic.test.mjs
