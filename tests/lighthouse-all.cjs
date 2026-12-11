@@ -15,6 +15,8 @@ for(const [i,file] of pages.entries()){
  if(run.status!==0||!fs.existsSync(out)){console.error("Audit failed:",relative);failures++;continue;}
  const r=JSON.parse(fs.readFileSync(out,"utf8"));
  const scores=Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,v.score]));
+ const accessibility=(r.categories.accessibility?.auditRefs||[]).map(a=>({id:a.id,score:r.audits[a.id]?.score})).filter(a=>a.score!==null&&a.score!==undefined&&a.score<1);
+ console.log(JSON.stringify({page:relative,accessibilityFindings:accessibility}));
  console.log(JSON.stringify({page:relative,scores,lcp:r.audits["largest-contentful-paint"]?.numericValue,cls:r.audits["cumulative-layout-shift"]?.numericValue}));
  if(r.runtimeError||scores.accessibility==null||scores.performance==null)failures++;
  if(scores.accessibility<0.95||scores.performance<0.95)console.warn("Target not met:",relative);
