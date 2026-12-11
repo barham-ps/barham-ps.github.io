@@ -58,3 +58,41 @@ export function applyPublicFontCache(response,path,request){
  if(type!=='font/woff2')return;
  response.headers.set('Cache-Control','private, max-age=3600, must-revalidate');
 }
+
+// Only the home page needs the full portal policy. These other documents
+// have fixed script dependencies and use DOM APIs without HTML string sinks.
+// Match document aliases exactly. A directory prefix would also match its assets.
+const DOCUMENT_PROFILES = new Map();
+for (const route of ['/news', '/verify', '/genealogy', '/martyrs', '/families', '/families/admin']) {
+  for (const suffix of ['', '/', '/index.html']) DOCUMENT_PROFILES.set(route + suffix, route);
+}
+for (const route of ['/404', '/martyrs/Barham_Martyrs_Register', '/families/admin/identity']) {
+  const profile = route === '/families/admin/identity' ? '/families/admin' : route;
+  DOCUMENT_PROFILES.set(route, profile);
+  DOCUMENT_PROFILES.set(route + '.html', profile);
+}
+
+export function applyDocumentPolicy(response, path) {
+  const profile = DOCUMENT_PROFILES.get(path);
+  if (!profile) return;
+  const api = 'https://vfxxghfmkmgdqrczeowx.supabase.co';
+  const widget = 'https://challenges.cloudflare.com';
+  const registration = profile === '/families';
+  const admin = profile === '/families/admin';
+  const memorial = profile === '/martyrs';
+  const retired = profile === '/martyrs/Barham_Martyrs_Register';
+  const policy = [
+    "default-src 'none'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
+    "object-src 'none'", "worker-src 'none'", "script-src-attr 'none'", "style-src-attr 'none'",
+    "style-src 'self'", "font-src 'self'",
+    retired ? "script-src 'none'" : "script-src 'self'" + (registration ? ' ' + widget : ''),
+    "img-src 'self'" + (admin ? ' data:' : memorial ? ' ' + api : ''),
+    registration ? 'frame-src ' + widget : "frame-src 'none'",
+    registration ? 'connect-src ' + api + ' ' + widget :
+      (admin || memorial) ? 'connect-src ' + api : "connect-src 'none'",
+    'upgrade-insecure-requests', 'report-uri /__security/csp'
+  ];
+  // Turnstile manages its own scripts. Keep Trusted Types report-only there.
+  if (!registration) policy.push("trusted-types 'none'", "require-trusted-types-for 'script'");
+  response.headers.set('Content-Security-Policy', policy.join('; '));
+}

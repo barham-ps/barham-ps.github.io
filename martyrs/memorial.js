@@ -8,7 +8,7 @@
  search.addEventListener('input',filter);
  function showPhoto(url,caption){const d=el('dialog',document.body,undefined,'memorial-photo-dialog');const close=el('button',d,'إغلاق ×');close.type='button';close.onclick=()=>d.close();const im=el('img',d);im.src=url;im.alt=caption;el('p',d,caption);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();close.focus();}
  try{
- const c=window.supabase.createClient('https://vfxxghfmkmgdqrczeowx.supabase.co','sb_publishable_-LW-iVjvk4hmvdzcR9jgYw_my4buOkw',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'memorial-public-only'}});
+ const c=window.supabase.createClient('https://vfxxghfmkmgdqrczeowx.supabase.co','sb_publishable_-LW-iVjvk4hmvdzcR9jgYw_my4buOkw',{global:{fetch:window.FAMILY_SECURITY_CONFIG.apiFetch},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'memorial-public-only'}});
  const r=await c.from('family_martyrs').select('id,region,full_name,date_label,place,age_label,narrative,featured_caption,sort_order,sources').eq('published',true).order('sort_order').order('id');if(r.error)throw r.error;
  for(const region of regions){const section=document.getElementById(region),list=section.querySelector('.honor-list'),rows=r.data.filter(x=>x.region===region);list.replaceChildren();section.querySelector('.section-count').textContent=new Intl.NumberFormat('ar').format(rows.length)+' في السجل';if(!rows.length)el('p',list,'لا توجد أسماء منشورة.');
  for(const [i,row] of rows.entries()){
@@ -36,7 +36,7 @@
  function hide(){actions.hidden=true;actions.replaceChildren();}
  hide();
  try{
-  const auth=window.supabase.createClient('https://vfxxghfmkmgdqrczeowx.supabase.co','sb_publishable_-LW-iVjvk4hmvdzcR9jgYw_my4buOkw',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+  const auth=window.supabase.createClient('https://vfxxghfmkmgdqrczeowx.supabase.co','sb_publishable_-LW-iVjvk4hmvdzcR9jgYw_my4buOkw',{global:{fetch:window.FAMILY_SECURITY_CONFIG.apiFetch},auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
   async function verify(){
    const token=++revision;hide();
    try{

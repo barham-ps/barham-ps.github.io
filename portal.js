@@ -133,7 +133,7 @@
   function client() {
     if (!window.supabase) throw Error('تعذر تحميل مكتبة الاتصال؛ افتح الموقع في متصفح Chrome');
     return authClient || (authClient = window.supabase.createClient('https://vfxxghfmkmgdqrczeowx.supabase.co',
-      'sb_publishable_-LW-iVjvk4hmvdzcR9jgYw_my4buOkw', {
+      'sb_publishable_-LW-iVjvk4hmvdzcR9jgYw_my4buOkw', {global:{fetch:window.FAMILY_SECURITY_CONFIG.apiFetch},
         auth: {
           experimental: {passkey: passkeysForOrigin()},
           persistSession: true,
@@ -332,7 +332,7 @@
           data: {full_name: name, phone: p, whatsapp: w}, captchaToken}
       });
       if (signup.error) return show('#r-msg', authError(signup.error), 1);
-      if (signup.data.session) { location.hash = 'account'; await account(); return; }
+      if (signup.data.session) { this.reset(); syncWa(); location.hash = 'account'; await account(); return; }
       show('#r-msg', 'تم استلام الطلب. تحقق من البريد الوارد أو غير المرغوب فيه، ثم سجّل الدخول.', 0);
       this.reset();
       syncWa();
@@ -489,9 +489,20 @@
     await loadPage();
   }
   // Load the administrative editor only after the server-side authorization check.
+  let memorialModule;
   async function loadMemorialModule(){
-    if(!window.mountMemorialAdmin) await import('./martyrs/admin.js?v=3');
-    if(typeof window.mountMemorialAdmin!=='function') throw Error('Editor unavailable');
+    if(!memorialModule)memorialModule=new Promise((resolve,reject)=>{
+      const script = document.createElement('script');
+      script.src = './martyrs/admin.js?v=3';
+      script.integrity = 'sha384-srOBdD0uxnb5FFYV8ehIqHC7MzXF1qkes6qa04aJtQvEpMWk+DOCpx0Xu2sdykWr';
+      script.crossOrigin = 'anonymous';
+      script.type = 'module';
+      const fail = () => { script.remove(); memorialModule=null; reject(Error('Editor unavailable')); };
+      script.onload = () => typeof window.mountMemorialAdmin==='function' ? resolve() : fail();
+      script.onerror = fail;
+      document.head.appendChild(script);
+    });
+    await memorialModule;
   }
   async function loadPublicCMS(){
     cms.hidden=activeAdminPanel!=='content';cms.replaceChildren();make('p',cms,'جارٍ تحميل إدارة المحتوى…');
@@ -3125,7 +3136,7 @@
     recoveryEpoch++;recoveryIdentityPending=false;recoveryFlow?.clear();recoveryFlow=null;recoveryClient=null;recoveryLinkMode=false;recoveryEmail='';codeEmail.textContent='';codeForm.reset();changeForm.reset();
   }
   function otpAuth(){
-    if(!recoveryClient)recoveryClient=window.supabase.createClient('https://vfxxghfmkmgdqrczeowx.supabase.co','sb_publishable_-LW-iVjvk4hmvdzcR9jgYw_my4buOkw',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'family-password-recovery'}});
+    if(!recoveryClient)recoveryClient=window.supabase.createClient('https://vfxxghfmkmgdqrczeowx.supabase.co','sb_publishable_-LW-iVjvk4hmvdzcR9jgYw_my4buOkw',{global:{fetch:window.FAMILY_SECURITY_CONFIG.apiFetch},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'family-password-recovery'}});
     return recoveryClient.auth;
   }
   function otpFlow(){if(!recoveryFlow){recoveryFlow=createPasswordRecovery(otpAuth(),requirePasswordScreen,validNewPassword);recoveryFlow.bindAccount(recoveryAccount);}return recoveryFlow;}
@@ -3720,7 +3731,7 @@
       ['membership-rate','حد التحقق من أرقام العضوية','يفرض خادم قاعدة البيانات ٦٠ محاولة بالدقيقة لكل مصدر؛ اختبار معزول أثبت منع المحاولة ٦١. لا تُخزّن عناوين IP الخام. لا ينطبق على رمز QR العشوائي.','neutral','اختُبر بالخادم'],
       ['cloudflare','Cloudflare Worker / اعتراض الطلبات','النتيجة من مهمة النشر التي تفحص الترويسات الست وحجب مسارات خاصة ورفض طرق HTTP غير المسموحة؛ لا تثبت تفعيل Managed WAF.','warn','بانتظار النتيجة'],
       ['edge','WAF / WAAP / DDoS / Bot Management','نشر Worker وترويسات HTTP منفصل عن إثبات قواعد WAF. نطاق github.io لا يخضع لمنطقة Cloudflare خاصة بك، وواجهة Supabase تحتاج حماية مستقلة.','warn','غير مؤكد'],
-      ['captcha','CAPTCHA (hCaptcha / Turnstile)',window.familyCaptcha.enabled ? 'مفتاح عام موجود؛ يلزم إثبات فرض CAPTCHA في Auth.' : 'التكامل جاهز برمجيًا؛ لا يوجد مفتاح موقع مفعّل.','warn',window.familyCaptcha.enabled ? 'بانتظار التحقق' : 'غير مفعّل'],
+      ['captcha','CAPTCHA (Turnstile)',window.familyCaptcha.enabled ? 'مفتاح عام موجود؛ يلزم إثبات فرض CAPTCHA في Auth.' : 'التكامل جاهز برمجيًا؛ لا يوجد مفتاح موقع مفعّل.','warn',window.familyCaptcha.enabled ? 'بانتظار التحقق' : 'غير مفعّل'],
       ['passkeys','Passkeys / FIDO2','التسجيل والدخول بمفتاح المرور على نطاق GitHub الأساسي فقط؛ تبقى المصادقة الثنائية للإدارة، ويحتاج اختبار المفتاح بجهاز حقيقي.','warn',window.FAMILY_SECURITY_CONFIG?.passkeysEnabled===true?'مهيأ؛ تحقق بالجهاز':'غير مفعّل'],
       ['pqc','PQC / RASP','يلزم دعم مزود TLS أو بيئة تشغيل خلفية مناسبة.','warn','غير مؤكد'],
       ['siem','SIEM / XDR','استقبال Cloudflare إلى قاعدة خاصة ومراقبة محدودة. XDR المؤسسي غير مفعّل؛ راجع زمن آخر وصول في لوحة العمليات.',...siemEvidence(summary.siem)],
@@ -3876,7 +3887,7 @@
     make('p', local, 'سياسة CSP في الصفحة: ' + (policy && policy.content.includes("object-src 'none'") ? 'موجودة' :
       'غير مكتشفة'));
     make('p', local, 'هذه مؤشرات للمتصفح، وليست اختبار اختراق.');
-    make('p', local, 'CAPTCHA: ' + (window.familyCaptcha.enabled ? 'مهيأ في الواجهة؛ يلزم التحقق من فرضه في Supabase.' : 'بانتظار مفتاح hCaptcha أو Turnstile.'));
+    make('p', local, 'CAPTCHA: ' + (window.familyCaptcha.enabled ? 'مهيأ في الواجهة؛ يلزم التحقق من فرضه في Supabase.' : 'بانتظار مفتاح Turnstile.'));
     const headerResults = make('div', local);
     headerResults.setAttribute('aria-live', 'polite');
     const headerBtn = action(local, 'فحص ترويسات الخادم الآن', async () => {
@@ -4121,7 +4132,33 @@
     printButton.hidden = downloadCertificate.hidden = true;
     clearDownloads();
     $('#change-password').reset();
+    $('#account-note').textContent = '';
   }
+
+  // Browser history can restore a frozen DOM without consulting HTTP caches.
+  // Wipe private views before freezing, then bootstrap again from the current
+  // session on restoration. Public pages without session state keep fast Back.
+  let refreshAfterHistory = false;
+  window.addEventListener('pagehide', event => {
+    if (!event.persisted) return;
+    const sensitive = Boolean(recoveredSession) || !authReady ||
+      ['#login', '#register', '#reset', '#account', '#admin', '#member-hub',
+       '#member-services-admin', '#news-admin', '#martyrs-admin', '#certificate',
+       '#security', '#mfa', '#correspondence', '#correspondence-admin'].includes(location.hash);
+    if (!sensitive) return;
+    refreshAfterHistory = true;
+    document.documentElement.hidden = true;
+    authReady = false;
+    recoveredSession = null;
+    clearPrivate();
+    discardRecovery();
+    $('#logForm').reset();
+    $('#regForm').reset();
+    resetForm.reset();
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted && refreshAfterHistory) location.reload();
+  });
   guestLogin.hidden = false;
   signedAccount.hidden = true;
 
@@ -4151,7 +4188,14 @@
     client().auth.onAuthStateChange((event, session) => {
       if (!authReady) return;
       const previousUser=recoveredSession?.user.id;
-      if(previousUser&&previousUser!==session?.user.id)clearPrivate();
+      if(previousUser&&previousUser!==session?.user.id){
+        clearPrivate();
+        $('#regForm').reset();syncWa();$('#logForm').reset();
+        if(session?.user.id || !recoveryBusy){
+          discardRecovery();bindRecoveryAccount(null);resetForm.reset();
+          recoveryIdentityReady=false;
+        }
+      }
       recoveredSession = session;
       updateHeader(session);
       if (event === 'SIGNED_OUT') {

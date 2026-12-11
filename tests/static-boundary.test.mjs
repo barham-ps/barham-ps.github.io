@@ -103,3 +103,32 @@ for(const [name,impl] of implementations){
    }
  });
 }
+
+test('document aliases have route-specific enforced policies on both edge runtimes',async()=>{
+ const groups=['/families/admin','/genealogy','/news','/verify','/martyrs','/families'];
+ const paths=groups.flatMap(dir=>[dir,dir+'/',dir+'/index.html']).concat(
+  '/families/admin/identity','/families/admin/identity.html','/404','/404.html',
+  '/martyrs/Barham_Martyrs_Register','/martyrs/Barham_Martyrs_Register.html');
+ const api='https://vfxxghfmkmgdqrczeowx.supabase.co';
+ const widget='https://challenges.cloudflare.com';
+ const pageGuard=createPagesGuard({paths,headers:[['/*',{'Content-Security-Policy':"default-src 'self'"}]]});
+ for(const impl of [guard,pageGuard]){
+  for(const path of paths){
+   const isForm=['/families','/families/','/families/index.html'].includes(path);
+   const needsApi=path.startsWith('/families')||['/martyrs','/martyrs/','/martyrs/index.html'].includes(path);
+   const r=await impl.fetch(new Request('https://example.invalid'+path),{ASSETS:{fetch:async()=>new Response('fixture',{headers:{'Content-Type':'text/html'}})}});
+   assert.equal(r.status,200,path);
+   const csp=r.headers.get('Content-Security-Policy');
+   const directives=Object.fromEntries(csp.split(';').map(p=>{const [k,...v]=p.trim().split(' ');return [k,v.join(' ')];}));
+   for(const key of ['default-src','frame-ancestors','form-action','base-uri','object-src','worker-src','script-src-attr','style-src-attr'])assert.equal(directives[key],"'none'",path);
+   assert.equal(directives['frame-src'],isForm?widget:"'none'");
+   assert.equal(directives['connect-src'],isForm?api+' '+widget:needsApi?api:"'none'");
+   assert.equal(directives['script-src'],isForm?"'self' "+widget:path.includes('Barham_Martyrs_Register')?"'none'":"'self'");
+   assert.equal(directives['require-trusted-types-for'],isForm?undefined:"'script'");
+   assert.equal(directives['trusted-types'],isForm?undefined:"'none'");
+   assert.equal(directives['report-to'],'portal-csp');
+   assert.equal(r.headers.get('Cache-Control'),'no-store');
+   assert.doesNotMatch(csp,/hcaptcha|unsafe-|\*/);
+  }
+ }
+});
