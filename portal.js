@@ -1118,8 +1118,8 @@
   verifyBody.className = 'card verify-result';
   const verifyForm=make('div',verify);verifyForm.className='verify-form';
   verify.insertBefore(verifyForm,verifyBody);
-  make('h2',verifyForm,'تحقق من صحة العضوية');
-  make('p',verifyForm,'امسح رمز QR على الشهادة، أو أدخل رقم العضوية متبوعًا برمز التحقق اليدوي. لا يكفي الرقم وحده حمايةً لخصوصية الأعضاء.');
+  make('h2',verifyForm,'التحقق من الشهادة');
+  make('p',verifyForm,'امسح رمز QR الموجود على الشهادة، أو أدخل رقم العضوية ثم رمز التحقق اليدوي في الحقل نفسه. لحماية خصوصية الأعضاء، لا يكفي رقم العضوية وحده.');
   const verifyRow=make('div',verifyForm);verifyRow.className='verify-row';
   var tokenInput = make('input', verifyRow);
   tokenInput.type = 'text';
@@ -1129,7 +1129,7 @@
   make('p',verifyForm,'الشهادات القديمة: استخدم QR الموجود عليها، أو نزّل نسخة حديثة لإظهار رمز التحقق اليدوي. لا تعرض نتيجة التحقق اسم العضو أو بيانات الاتصال.').className='hint';
   verifyBody.setAttribute('aria-live','polite');
   let verificationEpoch=0;
-  const verifyButton=action(verifyRow, 'تحقق', () => verifyToken(tokenInput.value.trim()));
+  const verifyButton=action(verifyRow, 'التحقق من الشهادة', () => verifyToken(tokenInput.value.trim()));
   tokenInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();verifyToken(tokenInput.value.trim());}});
   window.addEventListener('hashchange',()=>{verificationEpoch++;verifyBody.removeAttribute('aria-busy');verifyButton.disabled=false;});
   async function verifyToken(token) {
@@ -2092,20 +2092,20 @@
     });
   }
   collection(heritage, [
-    ['history', 'تاريخ العائلة', 'landmark', 'التاريخ والتوثيق'],
-    ['tree', 'شجرة العائلة', 'network', 'الأسماء والفروع'],
-    ['archive', 'الأرشيف والحكايات', 'archive', 'الوثائق والصور والروايات']
+    ['history', 'تاريخ العائلة', 'landmark', 'اقرأ ما وثّقته العائلة واطّلع على المصادر التاريخية.'],
+    ['tree', 'شجرة العائلة', 'network', 'تعرّف إلى مصادر السجل وطريقة طلب الإضافة أو التصحيح.'],
+    ['archive', 'الأرشيف والحكايات', 'archive', 'تعرّف إلى الأرشيف وكيفية إيداع صورة أو وثيقة أو رواية.']
   ]);
   collection(community, [
-    ['families', 'التكافل والاستجابة الإنسانية', 'heart', 'تسجيل وتحديث إحصاء الأسر والاحتياجات العامة'],
-    ['initiatives', 'المبادرات', 'heart', 'العطاء والتعاون'],
-    ['contact', 'التواصل', 'users', 'الاستفسارات والمقترحات']
+    ['families', 'التكافل والاستجابة الإنسانية', 'heart', 'سجّل أسرتك في بني سهيلا أو حدّث بياناتها واحتياجاتها.'],
+    ['initiatives', 'المبادرات', 'heart', 'قدّم مقترحًا أو مبادرة لخدمة أبناء العائلة.'],
+    ['contact', 'تواصل معنا', 'users', 'راسل الإدارة للاستفسار أو تقديم مقترح أو طلب تصحيح.']
   ]);
 
   var publicSearch = newView('search','البحث في الموقع');
   const searchForm=make('form',publicSearch);searchForm.className='card';
   make('p',searchForm,'ابحث في أقسام البوابة وأحدث الأخبار والمواد العامة المنشورة. لا يشمل البحث بيانات العضوية أو المراسلات أو أسماء الأفراد في الشجرة.');
-  const publicQuery=field(searchForm,'عبارة البحث','public-query','search',120);publicQuery.required=true;publicQuery.minLength=2;
+  const publicQuery=field(searchForm,'كلمة البحث أو اسم القسم','public-query','search',120);publicQuery.required=true;publicQuery.minLength=2;
   const searchSubmit=make('button',searchForm,'بحث');searchSubmit.type='submit';searchSubmit.className='btn btn-gold';
   const searchStatus=make('p',searchForm);searchStatus.setAttribute('role','status');
   const searchResults=make('div',publicSearch);searchResults.className='public-search-results';
@@ -2420,7 +2420,7 @@
     return teaser;
   }
   function renderNewsDetail(feed,x){
-    const back=make('a',feed,'← جميع الأخبار');back.href='#news';back.className='btn btn-ghost news-back';
+    const back=make('a',feed,'العودة إلى جميع الأخبار');back.href='#news';back.className='btn btn-ghost news-back';
     const c=make('article',feed);c.className='card lux-news-card news-detail';
     make('span',c,newsLabels[x.category]||'خبر').className='lux-badge';
     make('h2',c,x.title).className='lux-title';
@@ -2456,7 +2456,7 @@
     mountAnnouncementAlerts(feed);
     const category=selectField(toolbar,'التصنيف','news-category',{all:'كل الأخبار',...newsLabels});
     const search=field(toolbar,'البحث في الأخبار المعروضة','news-search','search',150);search.placeholder='عنوان الخبر أو كلمة من النص';
-    const reset=action(toolbar,'مسح التصفية',()=>{search.value='';if(category.value!=='all'){category.value='all';loadPage(true);}else filterCards();});
+    const reset=action(toolbar,'إعادة ضبط البحث',()=>{search.value='';if(category.value!=='all'){category.value='all';loadPage(true);}else filterCards();});
     reset.className='btn btn-ghost';
     const results=make('p',toolbar);results.setAttribute('role','status');
     const list=make('div',feed);list.className='news-archive-grid';
@@ -2545,7 +2545,7 @@
     }catch{
       if(!current())return;
       target.replaceChildren();target.dataset.newsFailed='true';
-      make('p',target,'تعذر تحميل الأخبار. تحقق من الاتصال.').className='news-empty';
+      make('p',target,'تعذّر تحميل الأخبار. تحقّق من اتصالك بالإنترنت ثم أعد المحاولة.').className='news-empty';
       action(target,'إعادة المحاولة',loadPublicNews).className='btn btn-ghost';
     }finally{
       if(epoch===newsEpoch)target.removeAttribute('aria-busy');
@@ -2907,7 +2907,7 @@
       const status=selectField(filters,'الحالة','mail-status',{all:'كل الحالات',...mailStatuses});
       const search=field(filters,'بحث في الصفحة الحالية','mail-search','search',150);
       search.placeholder='الموضوع أو نص الرسالة';
-      const clearFilter=action(filters,'مسح التصفية',()=>{
+      const clearFilter=action(filters,'إعادة ضبط البحث',()=>{
         search.value='';department.value=status.value='all';folder='all';markFolder();refresh(true);
       });clearFilter.className='btn btn-ghost';
       const list=make('div',inbox);list.className='mail-records';
@@ -4097,7 +4097,7 @@
     if(joinEntry)joinEntry.hidden=!!session;
     document.querySelectorAll('[data-guest-entry]').forEach(a => {
       a.href = session ? '#account' : '#login';
-      a.textContent = session ? 'حسابي' : 'دخول / إنشاء حساب';
+      a.textContent = session ? 'حسابي' : 'تسجيل الدخول أو إنشاء حساب';
     });
   }
   var authReady = false,
