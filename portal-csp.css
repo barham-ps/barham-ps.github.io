@@ -86,6 +86,7 @@
     background:transparent; border:0; box-shadow:none; color:var(--fg2);
     padding:9px 12px; font-size:15px; line-height:1.5; min-height:46px; position:relative;
   }
+  #hdr #nav .menu-shortcut {display:none}
   #hdr #nav a:hover, #hdr #nav a[aria-current=page] {color:var(--highlight)}
   #hdr #nav a[aria-current=page]::after {
     content:""; height:2px; background:currentColor; position:absolute; inset:auto 12px 0; border-radius:2px;
@@ -104,13 +105,16 @@
   @media (max-width:1200px) {
     #hdr .site-search {margin-inline-start:auto}
     #hdr #menuBtn {display:inline-flex; padding-inline:11px; border:1px solid var(--rule); font-size:14px}
-    #hdr.open #nav {gap:6px; padding-block:6px}
+    #hdr.open #nav {gap:6px; padding-block:6px; overscroll-behavior:contain}
+    #hdr.open #nav .menu-shortcut {display:flex}
+    #hdr.open #nav .menu-shortcut[lang=en] {font-family:Arial,sans-serif; font-size:14px}
     #hdr.open #nav a {background:var(--band); border-radius:9px; padding:12px; text-align:start}
     #hdr.open #nav a[aria-current=page]::after {inset:10px 0 10px auto; width:3px; height:auto}
     #hdr.open .acts {margin-inline:0; order:4}
   }
   @media (max-width:840px) {
     :root[data-theme] .topline {display:none}
+    #hdr.open #nav a {font-size:14px; padding-inline:10px; min-height:48px}
     #hdr>.wrap {gap:4px; padding-block:9px; min-height:62px}
     #hdr .brand {gap:7px}
     #hdr .brand .mark {width:41px; height:41px}
@@ -161,10 +165,10 @@
   html[data-theme] #v-home .family-hero-copy .family-kicker {
     max-width:none; min-block-size:0; color:inherit; font:600 16px/1.6 var(--royal-ui); margin:0;
   }
-  /* Leave room for Amiri’s marks inside the clipped ink, including the upper damma. */
+  /* Reserve space for the madda and the final meem inside the text gradient. */
   html[data-theme] #v-home .family-welcome .family-hero-copy h1 {
     font:700 clamp(72px,7vw,104px)/1.7 var(--royal-ar)!important;
-    color:var(--royal-ink-base); padding-block:.08em; margin:-.12em 0 -.16em; text-align:inherit;
+    color:var(--royal-ink-base); padding-block:.08em; margin:-.12em 0 -.08em; text-align:inherit;
   }
   html[data-theme] #v-home .family-hero-copy .family-lead {
     font-size:clamp(18px,1.48vw,22px); color:#fff9ea; font-weight:600; line-height:1.75;
@@ -275,7 +279,7 @@
     #v-home .portal-signature::before {content:""; width:30px; height:1px; background:linear-gradient(to right,#d5b16f,transparent)}
     #v-home .portal-signature::after {width:30px}
     html[data-theme] #v-home .family-hero-copy .family-kicker {font-size:14px}
-    html[data-theme] #v-home .family-welcome .family-hero-copy h1 {font-size:clamp(54px,14.5vw,70px)!important; margin:-.08em 0 -.16em}
+    html[data-theme] #v-home .family-welcome .family-hero-copy h1 {font-size:clamp(54px,14.5vw,70px)!important; margin:-.08em 0}
     html[data-theme] #v-home .family-hero-copy .family-lead {font-size:16px; text-wrap:balance}
     html[data-theme] #v-home .family-hero-copy .family-description {font-size:15px; text-wrap:balance; margin-top:3px}
     html[data-theme] #v-home .family-hero-copy .family-entry-actions {margin-top:19px; gap:9px; justify-content:center}

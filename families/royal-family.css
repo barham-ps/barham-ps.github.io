@@ -293,6 +293,7 @@ body.family-relief.preview .field input[type=date]{color-scheme:dark}
 
 @media screen {
   body.family-relief:not(.preview) {--ink:#f8f8ef; --muted:#d0e0d9; --soft:#c6d8cf; --accent:#efcf8b}
+  .family-relief .skip {background:#efcf8b; color:#12382f; font-weight:700}
   .family-relief .brand-logo {background:transparent; border:0; box-shadow:none}
   .family-relief .hero .kicker {font-size:14px; padding:0; border:0; color:var(--relief-accent)}
   .family-relief :is(.home-link,.quiet-button) {color:#f6f8f1; border:1px solid #769c88; background:var(--relief-field); box-shadow:none}

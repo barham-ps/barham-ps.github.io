@@ -10,7 +10,7 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
  const {isPublicPath}=await import('../worker/public-paths.mjs');
  const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{})});
  try{
-  for(const width of [320,390,1280]){
+  for(const width of [320,390,768,1280]){
    for(const host of ['barham-ps.pages.dev','barham-ps.github.io']){
     const cf=host.endsWith('.pages.dev'),context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
     await context.route('**/*',async route=>{
@@ -85,33 +85,29 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
           const box = link.getBoundingClientRect();
           return box.width >= 44 && box.height >= 44 && box.left >= 0 && box.right <= innerWidth + 1;
         })), 'Home touch targets at '+width);
+        assert.equal(await actions.count(), cf ? 7 : 3);
+        if (width <= 700) {
+          const menu = page.locator('#menuBtn');
+          await menu.click();
+          assert.equal(await menu.getAttribute('aria-expanded'), 'true');
+          assert.ok(await page.locator('#nav a[href="#contact"]').isVisible());
+          await page.keyboard.press('Escape');
+          assert.equal(await menu.getAttribute('aria-expanded'), 'false');
+          assert.ok(await menu.evaluate(button => document.activeElement === button));
+        }
         const art = page.locator('.home-intro .village');
         assert.equal(await art.getAttribute('aria-hidden'), 'true');
         assert.ok(await art.evaluate(e => getComputedStyle(e).pointerEvents === 'none'));
         if (cf) {
+          await page.locator('button[data-family-text-size="largest"]').click();
+          assert.equal(await page.locator('.next-bento small').first().evaluate(el => getComputedStyle(el).fontSize), '20px');
+          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Enlarged text at '+width);
+          await page.locator('button[data-family-text-size="normal"]').click();
+          await page.evaluate(() => window.scrollTo({top:0,behavior:'instant'}));
           assert.deepEqual(await page.locator('.next-bento a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
             ['./families/', '#membership', './genealogy/', './trust/']);
           assert.ok(await page.locator('.next-bento a').evaluateAll(links => links.every(link =>
             link.querySelector('strong').textContent.trim() && link.querySelector('small').textContent.trim())));
-        }
-      }
-      // Temporary review of public interfaces in the isolated browser only.
-      if(cf && (route==='/#home' || (width===390 && ['/#login','/#register','/families/','/martyrs/','/about/','/#membership'].includes(route)))){
-        await page.evaluate(()=>document.fonts.ready);
-        const proof=async label=>{
-          const jpeg=await page.screenshot({type:'jpeg',quality:55,animations:'disabled'});
-          for(const chunk of jpeg.toString('base64').match(/.{1,6000}/g)) console.log('LayoutProof-'+label+' '+chunk);
-        };
-        await proof('v2'+route.replace(/[^a-z]/g,'')+width);
-        if(route==='/#home' && width===320){
-          await page.locator('#menuBtn').click();
-          await proof('v2menu320');
-          await page.keyboard.press('Escape');
-        }
-        if(route==='/#home' && width===390){
-          await page.evaluate(()=>document.documentElement.dataset.familyTextSize='largest');
-          await proof('v2large390');
-          await page.evaluate(()=>document.documentElement.dataset.familyTextSize='normal');
         }
       }
       const dimensions=await page.evaluate(()=>({w:innerWidth,scroll:document.documentElement.scrollWidth}));
