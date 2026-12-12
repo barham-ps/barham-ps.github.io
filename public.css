@@ -210,29 +210,31 @@ a:focus-visible{outline:3px solid #f5e6b8;outline-offset:3px}
   }
 }
 
-/* V12 — Interior editorial framework. Shared by the two production hosts.
+/* V13 — Interior reading pages. Shared by the two production hosts.
    Clear navigation, solid reading surfaces, and a consistent visual hierarchy.
    No scripts or new network dependencies on public information pages. */
 @media screen {
   .public-interior {
-    --interior-hero:#123d31;
+    --page-bg:#062722; --page-surface:#082e28; --page-text:#fcf8eb; --page-muted:#d0e0d9;
+    --page-heading:#fff8e9; --page-gold:#efcf8b; --interior-hero:#09372e;
     --interior-hero-text:#fef8e8;
     --interior-hero-muted:#d6e8dd;
     --interior-hero-accent:#ebd092;
-    --interior-edge:#4b7061;
-    --interior-subtle:#0e342a;
-    --interior-card:#153e32;
+    --interior-edge:#33594d;
+    --interior-subtle:#0a2e28;
+    --interior-card:#103932;
     --interior-current:#21513f;
     --interior-shadow:0 8px 28px #001c1726;
-    --interior-radius:18px;
+    --interior-radius:16px;
     font-family:var(--page-ui);
     background:var(--page-bg);
   }
   @media(prefers-color-scheme:light) {
     .public-interior {
-      --interior-edge:#d4ded3;
+      --page-bg:#f7f6ef; --page-surface:#fffef9; --page-text:#123c33; --page-muted:#465e56;
+      --page-heading:#123c33; --page-gold:#8a641c; --interior-edge:#cbd8ce;
       --interior-subtle:#edf2e9;
-      --interior-card:#fffdf8;
+      --interior-card:#fffefa;
       --interior-current:#e2eee3;
       --interior-shadow:0 8px 28px #143b300b;
     }
@@ -244,7 +246,7 @@ a:focus-visible{outline:3px solid #f5e6b8;outline-offset:3px}
   .public-interior .public-brand{gap:12px;color:var(--page-heading);min-width:0}
   .public-interior .public-brand img{width:48px;height:48px;object-fit:contain}
   .public-brand strong,.public-brand small{display:block;line-height:1.5}
-  .public-brand strong{font-size:25px;font-weight:700}
+  .public-brand strong{font-size:27px;font-weight:700}
   .public-brand small{font:500 12px/1.6 var(--page-ui);color:var(--page-muted)}
   .public-header-links{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
   .public-interior .public-header-links a{font:600 13px/1.5 var(--page-ui);padding:9px 14px;border-radius:9px;min-height:44px;border:1px solid var(--interior-edge);color:var(--page-text);gap:8px}
@@ -270,12 +272,12 @@ a:focus-visible{outline:3px solid #f5e6b8;outline-offset:3px}
   .public-interior .public-layout>.public-card{display:block;min-width:0;margin:0;padding:0;background:none;border:0;box-shadow:none;overflow:visible;border-radius:0}
   .public-interior :is(.public-page-hero,.trust-hero){
     position:relative;isolation:isolate;overflow:hidden;padding:clamp(23px,4vw,40px);
-    border:1px solid #557362;border-radius:var(--interior-radius);
-    background:radial-gradient(circle at 6% 20%,#38745a70,transparent 44%),linear-gradient(130deg,#184e3c,#082c24);
+    border:1px solid #537563;border-radius:var(--interior-radius);
+    background:radial-gradient(ellipse at 0 100%,#24604d,transparent 62%),var(--interior-hero);
     box-shadow:var(--interior-shadow);margin-bottom:14px;color:var(--interior-hero-text);
   }
   .public-interior :is(.public-page-hero,.trust-hero)::after{content:"";position:absolute;z-index:-1;pointer-events:none;width:240px;height:240px;inset-inline-end:-95px;inset-block-start:-125px;border:1px solid #e8cb7944;outline:1px solid #e8cb7926;outline-offset:18px;transform:rotate(45deg)}
-  .public-interior :is(.public-page-hero,.trust-hero) .public-kicker{display:inline-flex;color:var(--interior-hero-accent);font-size:12px;letter-spacing:.035em;border:1px solid #e8cb794d;border-radius:6px;padding:4px 9px;line-height:1.5}
+  .public-interior :is(.public-page-hero,.trust-hero) .public-kicker{display:inline-flex;color:var(--interior-hero-accent);font-size:14px;letter-spacing:normal;border:0;border-radius:6px;padding:4px 9px;line-height:1.5}
   .public-interior :is(.public-page-hero,.trust-hero) h1{font-size:clamp(32px,4.6vw,49px);color:var(--interior-hero-text);line-height:1.35;margin:13px 0 15px;background:none;-webkit-text-fill-color:currentColor;animation:none;transform:none}
   .public-interior :is(.public-page-hero,.trust-hero) p{color:var(--interior-hero-muted);max-width:65ch;font-size:16px;line-height:1.9;margin:0}
   .public-content{display:grid;gap:12px}
@@ -291,7 +293,7 @@ a:focus-visible{outline:3px solid #f5e6b8;outline-offset:3px}
   html[lang=en] .public-section ol li::before{content:counter(join-step, decimal)}
   .public-interior .public-actions{display:flex;flex-wrap:wrap;gap:9px;margin-block:20px 0}
   .public-interior .public-card :is(.action,.secondary-action){box-shadow:none;border-radius:9px;min-height:48px;text-wrap:balance;transform:none}
-  .public-interior .public-card .action{background:#e9ce89;color:#16382d;border:1px solid #d4b368}
+  .public-interior .public-card .action{background:linear-gradient(120deg,#ffebbb,#e5bd70);color:#11332a;border:1px solid #d4b368}
   .public-interior .public-card .secondary-action{background:var(--interior-subtle);color:var(--page-text);border:1px solid var(--interior-edge)}
   .public-interior .public-card .trust-hero .secondary-action{background:#ffffff10;color:#fff5dc;border-color:#b9ad80}
   .public-interior .trust-hero .trust-tagline{font-size:clamp(21px,3vw,28px);font-weight:700;color:var(--interior-hero-accent);margin:0 0 9px}
@@ -334,3 +336,48 @@ a:focus-visible{outline:3px solid #f5e6b8;outline-offset:3px}
   @media (forced-colors:active){.public-interior :is(.public-page-hero,.trust-hero){forced-color-adjust:auto}.public-interior :is(.public-page-hero,.trust-hero)::after{display:none}}
 }
 @media print{.public-interior :is(.public-skip,.public-sidebar,.public-crumbs,.public-notice-mark){display:none!important}.public-interior .public-layout{display:block}.public-interior .public-card{border:0;padding:0}.public-interior .public-section{break-inside:avoid}}
+
+@media screen {
+  .public-interior :is(.public-page-hero,.trust-hero)::after {
+    width:370px; height:370px; inset-block-start:-130px; inset-inline-end:-125px;
+    border:0; outline:0; transform:none;
+    background:repeating-linear-gradient(45deg,#f5d98b20 0 1px,transparent 1px 16px),
+               repeating-linear-gradient(-45deg,#f5d98b20 0 1px,transparent 1px 16px);
+    mask-image:radial-gradient(ellipse,#000 25%,transparent 69%);
+  }
+  .public-interior :is(.public-page-hero,.trust-hero) .public-kicker {padding:0; align-items:center; gap:10px}
+  .public-interior :is(.public-page-hero,.trust-hero) .public-kicker::before {
+    content:""; width:8px; height:8px; transform:rotate(45deg); background:currentColor;
+  }
+  .public-interior .public-section h2 {
+    border:0; border-inline-start:4px solid var(--page-gold); padding:0 14px;
+    margin-block-end:16px; line-height:1.4;
+  }
+  .public-interior .public-card p {text-wrap:pretty; overflow-wrap:anywhere}
+  .public-interior .public-section ol li::before {background:#124338; color:#ffdf99; border-radius:50%}
+  .public-interior .public-side-contact .secondary-action {color:var(--page-text)}
+  .public-interior :is(.public-card,.public-sidebar,.public-header-links) :is(a.action,.secondary-action,.public-home-link) {
+    display:inline-flex; justify-content:center; align-items:center; padding-inline:16px;
+    min-height:46px; font-family:var(--page-ui); font-weight:600; line-height:1.6;
+    text-align:center; text-decoration:none; border-radius:10px; overflow-wrap:anywhere;
+  }
+  .public-interior :is(.public-actions,.public-sidebar,.public-header-links) a:hover {border-color:var(--page-gold)}
+  .public-interior .public-card a.action:hover {background:#ffe6ae}
+  .public-interior :is(.public-page-hero,.trust-hero) a:focus-visible {outline-color:#ffeaad}
+  .public-interior :is(a,summary):focus-visible {outline-offset:3px}
+  .public-interior .public-side-contact a:not(.secondary-action) {display:flex; min-height:44px; align-items:center; justify-content:center}
+  .public-interior .public-sidebar nav a {min-height:46px}
+  .public-interior .public-actions a {min-width:0}
+  @media (max-width:600px) {
+    .public-interior .public-header-inner {padding-block:10px; gap:6px}
+    .public-interior .public-brand {gap:8px}
+    .public-interior .public-brand strong {font-size:22px}
+    .public-interior .public-brand small {font-size:11px}
+    .public-interior .public-header-links a {padding-inline:10px; font-size:13px}
+    .public-interior .public-section ol li {align-items:flex-start}
+    .public-interior .public-sidebar nav a {text-wrap:balance}
+  }
+  @media (forced-colors:active) {
+    .public-interior :is(.public-card,.public-sidebar,.public-header-links) a {forced-color-adjust:auto}
+  }
+}

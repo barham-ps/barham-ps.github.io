@@ -17,7 +17,7 @@
 @media screen {
   :root[data-theme] {
     --portal-width: 1160px;
-    --gutter: clamp(16px, 4.6vw, 56px);
+    --gutter: max(clamp(16px, 4.6vw, 56px), env(safe-area-inset-right, 0px), env(safe-area-inset-left, 0px));
     --canvas: #062722;
     --chrome: #082e28;
     --surface: #103932;
@@ -67,6 +67,7 @@
   .topline nav a:hover {color:#fff0cc; text-decoration:underline; text-underline-offset:5px}
   .topline nav a[lang=en] {font:500 13px/1.5 Arial,sans-serif; color:#efd18e}
   :root[data-theme] #hdr {
+    width:100%; max-width:none; margin:0; border-radius:0;
     background:var(--chrome); border:0; border-bottom:1px solid var(--rule);
     box-shadow:0 1px 4px #00191112; backdrop-filter:none;
   }
@@ -122,7 +123,7 @@
   }
 
   /* A continuous landscape, kept outside the text column on wide screens. */
-  html[data-theme] #v-home .home-intro {
+  html[data-theme] main #v-home .home-intro {
     --royal-ink-base:#fff7dc;
     --royal-ink-metal:linear-gradient(108deg,#f5d78f,#fff4d6 28%,#fffef2 49%,#f6dda1 69%,#fff6dd);
     --next-ring:#f7da94;
@@ -133,10 +134,10 @@
   html[data-theme] #v-home .home-intro::after {
     content:""; display:block; position:absolute; inset:0; z-index:-1; pointer-events:none; animation:none;
     transform:none; opacity:1;
-    background:linear-gradient(to right,transparent 28%,#09372e25 39%,#09372ee0 55%,#09372e 64%,#082f28);
+    background:linear-gradient(to right,transparent 33%,#09372e25 42%,#09372ee0 55%,#09372e 66%,#082f28);
   }
   #v-home .home-intro .village {
-    display:block; position:absolute; inset:0 auto 0 0; width:65%; height:100%;
+    display:block; position:absolute; inset:0 auto 0 0; width:68%; height:100%;
     max-width:none; z-index:-2; pointer-events:none;
   }
   html[data-theme] #v-home .home-intro>.wrap {padding-block:0}
@@ -155,14 +156,15 @@
   html[data-theme] #v-home .portal-signature .family-emblem-ring {
     display:grid; width:26px; height:26px; padding:0; border:0; background:none; box-shadow:none; color:inherit;
   }
-  #v-home .portal-signature .family-emblem-ring::before {border:0; box-shadow:none}
+  html[data-theme] #v-home .portal-signature .family-emblem-ring::before {border:0; box-shadow:none}
   #v-home .portal-signature .family-emblem-ring::after {display:none}
   html[data-theme] #v-home .family-hero-copy .family-kicker {
     max-width:none; min-block-size:0; color:inherit; font:600 16px/1.6 var(--royal-ui); margin:0;
   }
+  /* Leave room for Amiri’s marks inside the clipped ink, including the upper damma. */
   html[data-theme] #v-home .family-welcome .family-hero-copy h1 {
-    font:700 clamp(72px,7vw,104px)/1.35 var(--royal-ar)!important;
-    color:var(--royal-ink-base); margin:4px 0 8px; text-align:inherit;
+    font:700 clamp(72px,7vw,104px)/1.7 var(--royal-ar)!important;
+    color:var(--royal-ink-base); padding-block:.08em; margin:-.12em 0 -.16em; text-align:inherit;
   }
   html[data-theme] #v-home .family-hero-copy .family-lead {
     font-size:clamp(18px,1.48vw,22px); color:#fff9ea; font-weight:600; line-height:1.75;
@@ -213,7 +215,7 @@
     min-block-size:44px; display:inline-flex; align-items:center; gap:7px; font:600 15px/1.6 var(--royal-ui);
     color:var(--highlight); text-decoration:none;
   }
-  #v-home .section-caption a:hover {text-decoration:underline; text-underline-offset:6px}
+  html[data-theme] #v-home .section-caption a:hover {text-decoration:underline; text-underline-offset:6px}
   #v-home .next-bento {grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px}
   html[data-theme] #v-home .next-bento a {
     gap:5px; min-height:0; padding:clamp(18px,1.75vw,24px);
@@ -261,7 +263,7 @@
     html[data-theme] #v-home .home-intro::after {background:linear-gradient(to right,transparent 23%,#09372ef2 52%,#09372e 59%,#082f28)}
   }
   @media (max-width:760px) {
-    html[data-theme] #v-home .home-intro {--panorama:clamp(165px,51vw,286px); background:#09372e}
+    html[data-theme] main #v-home .home-intro {--panorama:clamp(165px,51vw,286px); background:#09372e}
     #v-home .home-intro .village {width:100%; height:var(--panorama)}
     html[data-theme] #v-home .home-intro::after {height:calc(var(--panorama) + 1px); background:linear-gradient(transparent 59%,#09372e3d 74%,#09372e)}
     html[data-theme] #v-home .home-intro .family-welcome {
@@ -273,7 +275,7 @@
     #v-home .portal-signature::before {content:""; width:30px; height:1px; background:linear-gradient(to right,#d5b16f,transparent)}
     #v-home .portal-signature::after {width:30px}
     html[data-theme] #v-home .family-hero-copy .family-kicker {font-size:14px}
-    html[data-theme] #v-home .family-welcome .family-hero-copy h1 {font-size:clamp(54px,14vw,70px)!important; margin:2px 0 0}
+    html[data-theme] #v-home .family-welcome .family-hero-copy h1 {font-size:clamp(54px,14.5vw,70px)!important; margin:-.08em 0 -.16em}
     html[data-theme] #v-home .family-hero-copy .family-lead {font-size:16px; text-wrap:balance}
     html[data-theme] #v-home .family-hero-copy .family-description {font-size:15px; text-wrap:balance; margin-top:3px}
     html[data-theme] #v-home .family-hero-copy .family-entry-actions {margin-top:19px; gap:9px; justify-content:center}
@@ -298,5 +300,143 @@
     html[data-theme] #v-home .next-bento a {padding:13px 10px}
     html[data-theme] #v-home .next-bento .next-arrow {top:19px; inset-inline-end:6px}
     #v-home .next-bento strong {font-size:15px}
+  }
+}
+
+@media screen {
+  /* Common reading, member and account surfaces. */
+  :root[data-theme] main>.view:not(#v-home,#v-certificate)>.phero,
+  :root[data-theme] main>.view:not(#v-home,#v-certificate)>.sec>.wrap,
+  :root[data-theme] main>.view:not(#v-home,#v-certificate)>.wrap.sec {
+    width:min(var(--portal-width),100% - 2 * var(--gutter));
+  }
+  :root[data-theme] main>.view:not(#v-home,#v-certificate)>.phero {border:1px solid #537563; padding:0}
+  :root[data-theme] main>.view:not(#v-home,#v-certificate)>.phero::before,
+  :root[data-theme] :is(#v-login,#v-register) .authside::after {
+    content:""; position:absolute; width:370px; height:370px; z-index:-1;
+    inset-block-start:-130px; inset-inline-end:-125px; transform:none; border:0; outline:0;
+    background:repeating-linear-gradient(45deg,#f5d98b20 0 1px,transparent 1px 16px),
+               repeating-linear-gradient(-45deg,#f5d98b20 0 1px,transparent 1px 16px);
+    mask-image:radial-gradient(ellipse,#000 25%,transparent 69%); pointer-events:none;
+  }
+  :root[data-theme] main>.view:not(#v-home,#v-certificate)>.phero .wrap {padding-block:clamp(14px,2.4vw,26px)}
+  :root[data-theme] main>.view:not(#v-home,#v-certificate)>.phero .eyebrow {
+    border:0; padding:0; gap:10px; align-items:center; font-size:14px;
+  }
+  .interior-crumbs {margin-bottom:10px; font-size:14px}
+  .interior-hero-symbol {border-radius:50%; width:clamp(78px,9vw,108px); background:#0a342de6}
+  .interior-subnav {gap:10px}
+  .interior-subnav a {font-size:14px; min-height:46px; padding:10px 15px; color:#fff7e5}
+  :root[data-theme] :is(.interior-guide,.privacy-principles>div) p {font-size:15px}
+  :root[data-theme] main>.view:not(#v-home,#v-certificate) :is(.btn,.card a.btn) {
+    min-height:46px; border-radius:10px; line-height:1.6;
+    justify-content:center; text-align:center; white-space:normal; overflow-wrap:anywhere;
+    text-decoration:none; gap:9px; font-weight:600;
+  }
+  :root[data-theme] main>.view:not(#v-home,#v-certificate) .btn-gold,
+  :root[data-theme] :is(#v-login,#v-register) form.auth>button.btn-dark {
+    background:var(--gold-action); color:#11332a; border:1px solid #d2b26f;
+  }
+  :root[data-theme] main>.view:not(#v-home,#v-certificate) .btn-ghost {border-color:var(--control-edge)}
+  :root[data-theme] main>.view:not(#v-home,#v-certificate) :is(.btn-ghost,.btn-line):hover {border-color:var(--highlight)}
+  :root[data-theme] main>.view:not(#v-home,#v-certificate) :is(.card,.interior-guide,.auth,.dashboard-tile) {min-width:0}
+  :root[data-theme] main>.view:not(#v-home,#v-certificate) :is(input:not([type=checkbox],[type=radio],[type=file]),textarea,select) {
+    font-size:16px; line-height:1.55; min-width:0; max-width:100%; min-height:48px; border-radius:10px;
+    color:var(--fg); background-color:var(--canvas);
+  }
+  :root[data-theme] main>.view:not(#v-home,#v-certificate) :is(input,textarea,select):focus-visible {border-color:var(--highlight); outline-offset:2px}
+  :root[data-theme] main>.view:not(#v-home,#v-certificate) label.f {font-weight:600; font-size:15px}
+  :root[data-theme] main>.view:not(#v-home,#v-certificate) :is(.f,.phone,.two-f)>* {min-inline-size:0}
+  :root[data-theme] :is(#v-login,#v-register) .authpage {overflow:hidden; border-radius:18px}
+  :root[data-theme] :is(#v-login,#v-register) .authside {isolation:isolate}
+  :root[data-theme] :is(#v-login,#v-register) .authside .brandname {display:none}
+  :root[data-theme] :is(#v-login,#v-register) .authside p {line-height:1.85; font-size:16px}
+  :root[data-theme] :is(#v-login,#v-register) form.auth>p {color:var(--fg2); font-size:15px}
+  :root[data-theme] :is(#v-login,#v-register) form.auth a {color:var(--gold-ink); text-underline-offset:5px}
+  :root[data-theme] :is(#v-login,#v-register) form.auth>p a {display:inline-flex; align-items:center; min-height:44px}
+  :root[data-theme] :is(#v-login,#v-register) form.auth .family-auth-help {
+    padding-top:10px; border-top:1px solid var(--rule); line-height:1.6; text-align:center;
+  }
+  :root[data-theme] #v-register .family-join-steps {padding:12px 5px; gap:3px}
+  :root[data-theme] #v-register .family-join-steps li {border:0; background:none; padding:2px; line-height:1.6; color:var(--fg); font-size:14px}
+  :root[data-theme] #v-register .family-join-steps b,:root[data-theme] #v-membership ol.steps li::before {
+    background:var(--band); color:var(--highlight); border:1px solid var(--highlight); box-shadow:none; border-radius:50%;
+  }
+  :root[data-theme] #v-register .family-join-steps li:first-child b {background:var(--gold-action); color:#133c32}
+  #v-verify .verify-form .verify-row .btn {flex-shrink:0; white-space:normal}
+  #v-membership .two>div p {margin:10px 0 20px; color:var(--fg2)}
+  #v-membership ol.steps li::before {content:counter(s,arabic-indic)}
+  #v-membership .family-faq summary {padding-block:10px; min-height:48px; font-size:16px; cursor:pointer}
+  #v-membership .family-faq details[open] summary {color:var(--highlight)}
+  #v-membership .family-faq details[open] p {padding-bottom:12px}
+  #v-membership .tablewrap :is(td,th) {padding-block:15px; border-color:var(--rule)}
+  :root[data-theme] :is(#v-heritage,#v-community) .grid>a.card .ic {
+    width:48px; height:48px; border-radius:14px; background:var(--band); border:1px solid var(--rule); box-shadow:none;
+  }
+  :root[data-theme] :is(#v-heritage,#v-community) .grid>a.card p {margin:0}
+  :root[data-theme] :is(#v-heritage,#v-community)>.wrap>.grid>a.card::after {
+    content:"←"; font:23px/1 system-ui,sans-serif; position:absolute; inset-block-start:29px; inset-inline-end:24px;
+  }
+  :root[data-theme] #v-account .dashboard-tile,:root[data-theme] #v-member-hub .dashboard-tile,
+  :root[data-theme] #v-admin .admin-nav-group {border-color:var(--rule); box-shadow:none; background:var(--surface)}
+  :root[data-theme] :is(#v-admin,#v-account,#v-member-hub) .dashboard-icon {
+    background:var(--band); border-radius:12px; box-shadow:none;
+  }
+  :root[data-theme] :is(#v-admin,#v-account,#v-member-hub) .dashboard-tile:focus-visible {border-color:var(--highlight)}
+
+  /* The text-size setting applies to descriptions, labels and buttons as well as body text. */
+  :root[data-family-text-size=large] {--reading-size:17px}
+  :root[data-family-text-size=largest] {--reading-size:20px}
+  :root:is([data-family-text-size=large],[data-family-text-size=largest]) main>.view:not(#v-certificate)
+  :is(p,.btn,button,label,li,.next-bento small,input,textarea,select,.section-caption a) {
+    font-size:var(--reading-size)!important; line-height:1.8; overflow-wrap:anywhere;
+  }
+  @media (max-width:600px) {
+    :root[data-family-text-size=largest] #v-home .next-bento {grid-template-columns:minmax(0,1fr)}
+    :root[data-family-text-size=largest] #v-home .family-hero-copy .family-entry-actions .btn {flex-basis:100%; max-width:100%}
+    :root[data-family-text-size=largest] #v-register .family-join-steps {grid-template-columns:minmax(0,1fr)}
+    :root[data-theme] :is(#v-login,#v-register) .authside .auth-identity {display:none}
+    :root[data-theme] :is(#v-login,#v-register) .authside p {font-size:14px}
+    #v-membership ol.steps li {grid-template-columns:34px minmax(0,1fr); gap:12px; padding:15px 12px}
+    #v-membership :is(td,th) {padding-inline:10px}
+    .interior-subnav {gap:7px}
+    .interior-subnav a {flex:1 1 124px; font-size:13px; padding-inline:10px}
+  }
+
+  /* Footer, device-safe navigation and keyboard feedback. */
+  :root[data-theme] footer.site.compact-footer {background:var(--chrome); color:var(--fg); border-top:1px solid var(--rule)}
+  footer.site.compact-footer .footer-identity {padding-top:22px}
+  :root[data-theme] footer.site.compact-footer .footer-wordmark {font-size:25px; color:var(--fg)}
+  footer.site.compact-footer .copy {gap:8px; padding-block:8px 21px}
+  :root[data-theme] footer.site.compact-footer .footer-links a {color:var(--fg); font-size:14px; padding-inline:9px; text-decoration:none}
+  :root[data-theme] footer.site.compact-footer .footer-links a:hover {color:var(--highlight); text-decoration:underline}
+  :root[data-theme] footer.site.compact-footer .footer-copyright {width:100%; border-top:1px solid var(--rule); padding-top:12px; color:var(--fg2); font-size:13px}
+  footer.site.compact-footer .family-accessibility {margin:0; gap:7px; font-size:14px}
+  footer.site.compact-footer .family-accessibility button {min-height:44px; border-radius:10px}
+  @media (max-width:700px) {
+    html:root[data-theme] body>.mobile-dock {
+      border-top:1px solid var(--rule); background:var(--chrome); box-shadow:0 -5px 22px #001e191f;
+      border-radius:0; z-index:40; padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));
+    }
+    :root[data-theme] body>.mobile-dock a {font-size:12px; line-height:1.4; color:var(--fg2)}
+    :root[data-theme] body>.mobile-dock a[aria-current=page] {
+      color:var(--highlight); background:var(--band); box-shadow:inset 0 2px 0 var(--highlight); border-radius:9px;
+    }
+    :root[data-theme] body>.mobile-dock a svg {color:inherit}
+    footer.site.compact-footer .footer-links {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px}
+    :root[data-theme] footer.site.compact-footer .footer-links a {font-size:13px; white-space:normal; padding-inline:3px}
+    footer.site.compact-footer .family-accessibility {gap:4px}
+    footer.site.compact-footer .family-accessibility button {padding-inline:9px}
+  }
+  @media (prefers-reduced-motion:no-preference) and (hover:hover) {
+    :root:not([data-low-data=true]) #v-home .next-bento :is(a,.next-arrow,.service-symbol) {
+      transition:background-color .18s,border-color .18s,color .18s,transform .18s;
+    }
+    :root:not([data-low-data=true]) #v-home .next-bento a:hover .next-arrow {transform:translateX(-4px)}
+  }
+  @media (forced-colors:active) {
+    #v-home .village, #v-home .home-intro::after, #v-home .portal-signature {display:none!important}
+    #v-home .home-intro {--panorama:36px!important}
+    :root[data-theme] :is(.btn,.next-bento a,.menu-btn,.family-theme-toggle,.mobile-dock a[aria-current]) {border:1px solid ButtonText}
   }
 }

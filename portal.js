@@ -1118,8 +1118,8 @@
   verifyBody.className = 'card verify-result';
   const verifyForm=make('div',verify);verifyForm.className='verify-form';
   verify.insertBefore(verifyForm,verifyBody);
-  make('h2',verifyForm,'تحقق من صحة العضوية');
-  make('p',verifyForm,'امسح رمز QR على الشهادة، أو أدخل رقم العضوية متبوعًا برمز التحقق اليدوي. لا يكفي الرقم وحده حمايةً لخصوصية الأعضاء.');
+  make('h2',verifyForm,'التحقق من الشهادة');
+  make('p',verifyForm,'امسح رمز QR الموجود على الشهادة، أو أدخل رقم العضوية ثم رمز التحقق اليدوي في الحقل نفسه. لحماية خصوصية الأعضاء، لا يكفي رقم العضوية وحده.');
   const verifyRow=make('div',verifyForm);verifyRow.className='verify-row';
   var tokenInput = make('input', verifyRow);
   tokenInput.type = 'text';
@@ -1129,7 +1129,7 @@
   make('p',verifyForm,'الشهادات القديمة: استخدم QR الموجود عليها، أو نزّل نسخة حديثة لإظهار رمز التحقق اليدوي. لا تعرض نتيجة التحقق اسم العضو أو بيانات الاتصال.').className='hint';
   verifyBody.setAttribute('aria-live','polite');
   let verificationEpoch=0;
-  const verifyButton=action(verifyRow, 'تحقق', () => verifyToken(tokenInput.value.trim()));
+  const verifyButton=action(verifyRow, 'التحقق من الشهادة', () => verifyToken(tokenInput.value.trim()));
   tokenInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();verifyToken(tokenInput.value.trim());}});
   window.addEventListener('hashchange',()=>{verificationEpoch++;verifyBody.removeAttribute('aria-busy');verifyButton.disabled=false;});
   async function verifyToken(token) {

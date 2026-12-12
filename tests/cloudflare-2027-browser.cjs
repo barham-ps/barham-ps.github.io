@@ -95,18 +95,23 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
             link.querySelector('strong').textContent.trim() && link.querySelector('small').textContent.trim())));
         }
       }
-      // Temporary first-pass design proofs from the public, network-isolated fixture.
-      if(cf && ((route==='/#home' && width!==320) || (width===390 && route==='/#login'))){
+      // Temporary review of public interfaces in the isolated browser only.
+      if(cf && (route==='/#home' || (width===390 && ['/#login','/#register','/families/','/martyrs/','/about/','/#membership'].includes(route)))){
         await page.evaluate(()=>document.fonts.ready);
-        const snapshot=async label=>{
-          const jpeg=await page.screenshot({type:'jpeg',quality:56,animations:'disabled'});
+        const proof=async label=>{
+          const jpeg=await page.screenshot({type:'jpeg',quality:55,animations:'disabled'});
           for(const chunk of jpeg.toString('base64').match(/.{1,6000}/g)) console.log('LayoutProof-'+label+' '+chunk);
         };
-        await snapshot((route==='/#login'?'login':'home')+width);
+        await proof('v2'+route.replace(/[^a-z]/g,'')+width);
+        if(route==='/#home' && width===320){
+          await page.locator('#menuBtn').click();
+          await proof('v2menu320');
+          await page.keyboard.press('Escape');
+        }
         if(route==='/#home' && width===390){
-          await page.locator('[data-family-theme]').click();
-          await snapshot('light390');
-          await page.locator('[data-family-theme]').click();
+          await page.evaluate(()=>document.documentElement.dataset.familyTextSize='largest');
+          await proof('v2large390');
+          await page.evaluate(()=>document.documentElement.dataset.familyTextSize='normal');
         }
       }
       const dimensions=await page.evaluate(()=>({w:innerWidth,scroll:document.documentElement.scrollWidth}));
