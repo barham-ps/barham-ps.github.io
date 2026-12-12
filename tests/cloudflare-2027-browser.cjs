@@ -75,6 +75,40 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
         await page.locator('.public-sidebar').waitFor({state:'visible'});
         assert.equal(await page.locator('.public-sidebar nav a[aria-current=page]').count(),1);
       }
+      if (route === '/#home') {
+        await page.evaluate(() => document.fonts.ready);
+        const search = page.locator('#hdr .site-search');
+        assert.equal(await search.getAttribute('href'), '#search');
+        assert.equal(await search.getAttribute('aria-label'), 'البحث في البوابة');
+        const actions = page.locator('#v-home .family-entry-actions a:visible, #hdr .site-search, #v-home .next-bento a:visible');
+        assert.ok(await actions.evaluateAll(links => links.every(link => {
+          const box = link.getBoundingClientRect();
+          return box.width >= 44 && box.height >= 44 && box.left >= 0 && box.right <= innerWidth + 1;
+        })), 'Home touch targets at '+width);
+        const art = page.locator('.home-intro .village');
+        assert.equal(await art.getAttribute('aria-hidden'), 'true');
+        assert.ok(await art.evaluate(e => getComputedStyle(e).pointerEvents === 'none'));
+        if (cf) {
+          assert.deepEqual(await page.locator('.next-bento a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
+            ['./families/', '#membership', './genealogy/', './trust/']);
+          assert.ok(await page.locator('.next-bento a').evaluateAll(links => links.every(link =>
+            link.querySelector('strong').textContent.trim() && link.querySelector('small').textContent.trim())));
+        }
+      }
+      // Temporary first-pass design proofs from the public, network-isolated fixture.
+      if(cf && ((route==='/#home' && width!==320) || (width===390 && route==='/#login'))){
+        await page.evaluate(()=>document.fonts.ready);
+        const snapshot=async label=>{
+          const jpeg=await page.screenshot({type:'jpeg',quality:56,animations:'disabled'});
+          for(const chunk of jpeg.toString('base64').match(/.{1,6000}/g)) console.log('LayoutProof-'+label+' '+chunk);
+        };
+        await snapshot((route==='/#login'?'login':'home')+width);
+        if(route==='/#home' && width===390){
+          await page.locator('[data-family-theme]').click();
+          await snapshot('light390');
+          await page.locator('[data-family-theme]').click();
+        }
+      }
       const dimensions=await page.evaluate(()=>({w:innerWidth,scroll:document.documentElement.scrollWidth}));
       assert.ok(dimensions.scroll<=dimensions.w+1,host+' '+route+' viewport '+width+' overflow '+JSON.stringify(dimensions));
       if(route==='/#home'&&width===390&&process.env.SCREENSHOT_DIR)await page.screenshot({path:process.env.SCREENSHOT_DIR+'/'+(cf?'cf':'github')+'.png',fullPage:true});
