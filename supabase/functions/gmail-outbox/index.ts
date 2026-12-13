@@ -55,7 +55,7 @@ Deno.serve(async(req:Request)=>{
  if(!validRequestEnvelope(req)||!await authorized(req))return reply(401,{error:'Unauthorized'});
  const action=new URL(req.url).searchParams.get('action');
  if(!['config-status','status','test','dispatch','auth-dispatch'].includes(action||''))return reply(404,{error:'Not found'});
- if(action==='config-status')return reply(200,{client_id_valid:/^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(env('RELIEF_GMAIL_CLIENT_ID')),client_secret_present:env('RELIEF_GMAIL_CLIENT_SECRET').length>=12,token_key_present:env('RELIEF_GMAIL_TOKEN_KEY').length>=32});
+ if(action==='config-status')return reply(200,{client_id_valid:/^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(env('RELIEF_GMAIL_CLIENT_ID')),client_secret_present:env('RELIEF_GMAIL_CLIENT_SECRET').length>=12,token_key_present:env('RELIEF_GMAIL_TOKEN_KEY').length>=32||/^[a-f0-9]{64}$/.test(String(await rpc('family_gmail_get_state_key',{})))});
  let token:string;
  try{token=await googleToken();}catch(e){const reason=e instanceof Error&&['not_configured','oauth_failed','scope_failed','identity_failed'].includes(e.message)?e.message:'transport_unavailable';return reply(503,{configured:reason!=='not_configured',ready:false,reason});}
  if(action==='status')return reply(200,{configured:true,ready:true,sender:SENDER});
