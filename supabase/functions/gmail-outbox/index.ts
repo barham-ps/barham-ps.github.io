@@ -30,8 +30,8 @@ async function rpc(name:string,body:unknown){
  return await boundedJson(r,{max:131072,timeoutMs:8000});
 }
 async function googleToken(){
- const client=env('RELIEF_GMAIL_CLIENT_ID'),secret=env('RELIEF_GMAIL_CLIENT_SECRET'),refresh=env('MAIL_GMAIL_REFRESH_TOKEN');
- if(!/^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(client)||secret.length<12||refresh.length<16)throw Error('not_configured');
+ const client=env('RELIEF_GMAIL_CLIENT_ID'),secret=env('RELIEF_GMAIL_CLIENT_SECRET'),refresh=env('MAIL_GMAIL_REFRESH_TOKEN')||await rpc('family_gmail_get_refresh',{});
+ if(!/^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(client)||secret.length<12||typeof refresh!=='string'||refresh.length<16)throw Error('not_configured');
  const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:client,client_secret:secret,refresh_token:refresh,grant_type:'refresh_token'}),redirect:'error',signal:AbortSignal.timeout(10000)});
  if(!r.ok){void r.body?.cancel().catch(()=>{});throw Error('oauth_failed');}
  const t=await boundedJson(r,{max:65536});
