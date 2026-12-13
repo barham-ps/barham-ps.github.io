@@ -1,5 +1,7 @@
 # Humanitarian outreach Gmail configuration (administrator only)
 
+**Intended sender from 2026-12-13: inc.barham@gmail.com.** Add this account to Google OAuth test users if applicable and authorize it from the MFA-protected administrator page. For automated membership mail, complete the offline grant and ensure the server's refresh-token source belongs to this verified account. Do not activate or claim delivery until the production functions and a synthetic delivery test pass.
+
 The Edge Function is separate from all member mail, accepts only the authenticated AAL2 administrator, checks the active institution registry on every request and only accepts the sender account configured in the code. No credentials in repository or browser storage. OAuth handles are session-only; reauthorize after expiration or leaving the page. No mail is sent automatically.
 
 1. In Google Cloud Console, enable Gmail API and configure the OAuth consent screen (External; test users: the authorized sender only when in testing mode).

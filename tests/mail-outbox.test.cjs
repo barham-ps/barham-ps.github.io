@@ -2,7 +2,7 @@
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');
 const ID='00000000-0000-4000-a000-000000000001';
 const REF='00000000-0000-4000-a000-000000000002';
-const ADMIN='albarham.inc@yahoo.com';
+const ADMIN='inc.barham@gmail.com';
 const secrets={MAIL_DISPATCH_SECRET:'synthetic-dispatch-key-for-tests-only-42',MAIL_MAKE_PULL_SECRET:'synthetic-pull-key-for-tests-only-42',MAIL_MAKE_WEBHOOK_KEY:'synthetic-webhook-key-for-tests-only-42',MAIL_MAKE_WEBHOOK_URL:'https://hook.us2.make.com/syntheticWebhookPathForTestOnly',SUPABASE_URL:'https://project.example.invalid',SUPABASE_SERVICE_ROLE_KEY:'synthetic-service-key-not-a-credential'};
 test('outbox handler rejects unauthorized/oversized/arbitrary content and transmits only opaque IDs',async()=>{
  let handler,calls=[],claimable=true,authClaimable=false,adminClaimable=false;
