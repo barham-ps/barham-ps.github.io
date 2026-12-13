@@ -2,8 +2,8 @@ import { boundedJson, validRequestEnvelope } from '../_shared/bounded-http.mjs';
 import { renderEvent, renderDeliveryTest, renderAuthEmail } from '../_shared/mail-catalog.mjs';
 
 // Separate from relief-gmail and Make. No browser-callable sending or arbitrary recipients.
-const SENDER='moonerbrhm78@gmail.com';
-const ADMIN='albarham.inc@yahoo.com';
+const SENDER='inc.barham@gmail.com';
+const ADMIN='inc.barham@gmail.com';
 const SCOPE='https://www.googleapis.com/auth/gmail.send';
 const env=(n:string)=>Deno.env.get(n)||'';
 const te=new TextEncoder();

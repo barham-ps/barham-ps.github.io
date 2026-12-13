@@ -1,7 +1,7 @@
 import { boundedJson, validRequestEnvelope } from '../_shared/bounded-http.mjs';
 // Session-only relief mail plus an explicitly selected administrator-only offline setup.
 const ORIGINS = ["https://barham-ps.github.io","https://barham-ps.pages.dev"];
-const SENDER = "moonerbrhm78@gmail.com";
+const SENDER = "inc.barham@gmail.com";
 const SCOPE = "openid email https://www.googleapis.com/auth/gmail.send";
 const env = (n)=>Deno.env.get(n)||"";
 async function oauthStateKey(){
