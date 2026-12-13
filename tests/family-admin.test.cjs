@@ -241,3 +241,12 @@ test('account switch invalidates an outstanding report even if the request succe
  assert.equal(e.get('detail-rows').rows.length,0);
  assert.equal(x.timers.size,0);
 });
+
+ test('V30 operations console retains all protected routes and structured correspondence steps',()=>{
+  assert.equal(read('families/admin/index.html'),html);
+  assert.ok(html.indexOf('id="admin-content" hidden')<html.indexOf('class="relief-admin-nav no-print"'));
+  for(const id of ['overview','service-settings','report','outreach','mail-center','activity','continuity']){assert.ok(html.includes('href="#'+id+'"'));assert.ok(html.includes('id="'+id+'"'));}
+  for(const id of ['gmail-status','gmail-auto-connect','gmail-send','gmail-results','share-detailed','toggle-identifiers','load-detail','xlsx','pdf','summary-xlsx'])assert.equal(html.split('id="'+id+'"').length-1,1);
+  assert.match(html,/id="mail-center"[\s\S]*?١\. تفويض حساب الإرسال[\s\S]*?٢\. تحديد الرسالة والمستلمين[\s\S]*?٣\. المرفقات والمراجعة النهائية[\s\S]*?٤\. نتائج الإرسال/);
+  assert.match(read('families/admin/admin-relief.css'),/grid-template-columns:232px minmax\(0,1fr\)/);
+ });
