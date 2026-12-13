@@ -4,7 +4,16 @@ const ORIGINS = ["https://barham-ps.github.io","https://barham-ps.pages.dev"];
 const SENDER = "moonerbrhm78@gmail.com";
 const SCOPE = "openid email https://www.googleapis.com/auth/gmail.send";
 const env = (n)=>Deno.env.get(n)||"";
-const cfg = ()=>({client:env("RELIEF_GMAIL_CLIENT_ID"),secret:env("RELIEF_GMAIL_CLIENT_SECRET"),key:env("RELIEF_GMAIL_TOKEN_KEY")});
+async function oauthStateKey(){
+ const configured=env("RELIEF_GMAIL_TOKEN_KEY");if(configured.length>=32)return configured;
+ const base=env("SUPABASE_URL"),key=env("SUPABASE_SERVICE_ROLE_KEY");if(!base||!key)return "";
+ try{
+ const r=await fetch(base+"/rest/v1/rpc/family_gmail_get_state_key",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},body:"{}",redirect:"error",signal:AbortSignal.timeout(8000)});
+ if(!r.ok){void r.body?.cancel().catch(()=>{});return "";}
+ const v=await boundedJson(r,{max:4096});return typeof v==="string"&&/^[a-f0-9]{64}$/.test(v)?v:"";
+ }catch{return "";}
+}
+const cfg = async()=>({client:env("RELIEF_GMAIL_CLIENT_ID"),secret:env("RELIEF_GMAIL_CLIENT_SECRET"),key:await oauthStateKey()});
 const ready = c=>/^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(c.client)&&c.secret.length>=12&&c.key.length>=32;
 const te=new TextEncoder(),td=new TextDecoder();
 const bytes64=b=>{let out="";for(let i=0;i<b.length;i+=8192)out+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(out);};
@@ -45,7 +54,7 @@ if(!validRequestEnvelope(req))return reply(400,{error:"Invalid request"});
 let actor;try{actor=await auth(req);}catch{return reply(401,{error:"Admin MFA required"});}
 let p;try{p=await boundedBody(req);}catch{return reply(400,{error:"Invalid request"});}
 if(!p||typeof p!=="object"||Array.isArray(p))return reply(400,{error:"Invalid request"});
-const c=cfg(),redirect=origin+"/families/admin/identity.html";
+const c=await cfg(),redirect=origin+"/families/admin/identity.html";
 if(p.action==="status")return reply(200,{configured:ready(c),sender:SENDER});
 if(!ready(c))return reply(503,{error:"Google OAuth not configured"});
 try{
