@@ -249,3 +249,17 @@ test('public copy is concise and discontinued decorative assets are absent',()=>
  assert.match(read('genealogy/index.html'),/سجل الأسماء والفروع/);
  assert.match(read('membership/index.html'),/إجراءات العضوية/);
 });
+
+
+test('official contact phone and WhatsApp links remain consistent across public pages',()=>{
+ const tel='tel:+970569692469',wa='https://wa.me/970569692469';
+ const root=read('index.html');
+ const section=root.match(/<section class="view" id="v-contact"[\s\S]*?<\/section>/)?.[0];
+ assert.ok(section);assert.ok(section.includes('href="'+tel+'"'));assert.ok(section.includes('href="'+wa+'" target="_blank" rel="noopener noreferrer"'));assert.ok(section.includes('0569692469'));assert.ok(section.includes('+970569692469'));
+ const footer=root.match(/<footer[\s\S]*?<\/footer>/)?.[0];
+ assert.ok(footer.includes('href="'+tel+'"'));assert.ok(footer.includes('href="'+wa+'" target="_blank" rel="noopener noreferrer"'));assert.ok(footer.includes('https://wa.me/?text='));
+ for(const p of ['about','history','membership','en','en/history','en/membership']){
+  const f=read(p+'/index.html').match(/<footer[\s\S]*?<\/footer>/)?.[0];
+  assert.ok(f.includes('href="'+tel+'"'));assert.ok(f.includes('href="'+wa+'" target="_blank" rel="noopener noreferrer"'));
+ }
+});
