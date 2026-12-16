@@ -1,0 +1,144 @@
+/* Shared screen materials. Keep text, form fields, reports and printed documents opaque. */
+@media screen {
+  :root {
+    --paper: #062621;
+    --solid-pane: #103a32;
+    --pane-tint: rgb(19 61 53 / .67);
+    --frost-tint: rgb(5 36 32 / .79);
+    --glint: rgb(231 249 237 / .095);
+    --rim: rgb(207 238 220 / .21);
+    --halo: #39796355;
+    --warmth: #9b7b3729;
+    --cast: #02171333;
+    --accent: #f3d28e;
+    --action: linear-gradient(114deg,#ffe9b6,#e7bf73);
+    --pane-radius: 20px;
+    --control-radius: 12px;
+  }
+  /* Script-free reading pages follow the device. The portal uses its saved preference. */
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme]) { --paper:#f4f5ed; --solid-pane:#fffefa;
+    --pane-tint:rgb(255 255 251 / .72); --frost-tint:rgb(255 254 248 / .86);
+    --glint:#ffffff82; --rim:#2a594431; --halo:#9bd4ba4a;
+    --warmth:#f1d49d52; --cast:#204b3510; --accent:#795717; }
+  }
+  :root[data-theme=light] { --paper:#f4f5ed; --solid-pane:#fffefa;
+    --pane-tint:rgb(255 255 251 / .72); --frost-tint:rgb(255 254 248 / .86);
+    --glint:#ffffff82; --rim:#2a594431; --halo:#9bd4ba4a;
+    --warmth:#f1d49d52; --cast:#204b3510; --accent:#795717; }
+  :root {
+    --pane: var(--solid-pane);
+    --frost: var(--solid-pane);
+    --blur: none;
+    --satin: linear-gradient(145deg,var(--glint),transparent 74%);
+    --lift: inset 0 1px var(--glint),0 9px 30px var(--cast);
+    --ambient: radial-gradient(ellipse 65% 580px at 97% 2%,var(--halo),transparent),
+               radial-gradient(ellipse 48% 510px at 0 540px,var(--warmth),transparent),var(--paper);
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root:not([data-low-data=true]) {
+      --hero-glass:rgb(255 255 255 / .08);
+      --pane: var(--pane-tint);
+      --frost: var(--frost-tint);
+      --blur: saturate(132%) blur(18px);
+    }
+  }
+  :root[data-theme] body, :root body.public-interior, :root body.family-relief, :root body.relief-admin {
+    background:var(--ambient);
+  }
+  :root[data-theme] #hdr, :root[data-theme] .mem-top, :root body.family-relief .header,
+  :root body.public-interior .public-masthead {
+    background: var(--frost);
+    border-block-end: 1px solid var(--rim);
+    box-shadow: 0 4px 16px var(--cast);
+    -webkit-backdrop-filter:var(--blur);
+    backdrop-filter:var(--blur);
+  }
+  :root[data-theme] #hdr.open { background:var(--solid-pane) }
+  /* Light is painted on each panel. Only the floating controls blur moving content. */
+  :root[data-theme] main>.view:not(#v-home,#v-certificate) :is(.card:not([style*="background"]),.empty,.frame,.vres,.tablewrap,.family-calendar,.dashboard-filter,.dashboard-search,.lux-news-card,.privacy-policy article,.interior-guide,.dashboard-subnav,.admin-nav-group,.dashboard-tile,.family-faq),
+  :root[data-theme] main>.view:not(#v-home,#v-certificate)>.wrap.sec>h1,
+  :root[data-theme] :is(#v-login,#v-register) .authpage,
+  :root[data-theme] #v-search .public-search-results article,
+  :root[data-theme] #v-membership>.sec>.two>div,
+  .public-interior :is(.public-section,.public-side-panel,.public-side-contact,.trust-section,.trust-control,.trust-metrics>div),
+  .public-interior.public-notice .public-card,
+  :root body.family-relief :is(.glass,.steps article,.status-bar,.relief-section-nav a),
+  :root body.relief-admin :is(#gate,.demo-card:not(.royal-report),.relief-admin-nav,.demo-stat),
+  :root[data-theme] .mem-wrap :is(.mem-tools,.section-heading,.honor-record,.mem-note) {
+    background:var(--satin),var(--pane);
+    border-color:var(--rim);
+    box-shadow:var(--lift);
+  }
+  :root[data-theme] :is(#v-login,#v-register) form.auth {background:transparent}
+  :root[data-theme] main>.view:not(#v-home,#v-certificate) :is(.card,.interior-guide,.authpage),
+  :root body.public-interior :is(.public-section,.public-side-panel,.public-side-contact),
+  :root body.family-relief :is(.glass,.steps article),
+  :root body.relief-admin .demo-card:not(.royal-report),
+  :root[data-theme] .mem-wrap .mem-tools { border-radius:var(--pane-radius) }
+
+  /* One woven border for the interior titles in both reading directions. */
+  :root[data-theme] main>.view:not(#v-home,#v-certificate)>.phero,
+  :root[data-theme] :is(#v-login,#v-register) .authside,
+  :root body.public-interior :is(.public-page-hero,.trust-hero),
+  :root body.family-relief .hero, :root body.relief-admin .royal-heading,
+  :root[data-theme] .mem-hero .hero-frame {
+    background:radial-gradient(ellipse at 8% 85%,#38756466,transparent 55%),
+               linear-gradient(118deg,#0d3d35e8,#082e29fa);
+    border-color:#d9dab849;
+    box-shadow:inset 0 1px #ffffff0f,0 9px 28px var(--cast);
+  }
+  :root[data-theme] main>.view:not(#v-home,#v-certificate)>.phero::before,
+  :root[data-theme] :is(#v-login,#v-register) .authside::after,
+  :root body.public-interior :is(.public-page-hero,.trust-hero)::after,
+  :root body.family-relief .hero::before, :root body.relief-admin .royal-heading::after,
+  :root[data-theme] .mem-hero .hero-frame::after {
+    content:"";position:absolute;pointer-events:none;z-index:-1;
+    inset:0;inline-size:100%;block-size:100%;transform:none;border:0;outline:0;
+    background:url("./tatreez.svg") repeat 0 0 / 92px 46px;
+    opacity:.25;mask-image:linear-gradient(to right,#000,transparent 52%);
+  }
+  html[dir=ltr] body.public-interior :is(.public-page-hero,.trust-hero)::after {transform:scaleX(-1)}
+  :root[data-theme] :is(.interior-hero-symbol,.auth-side-note),
+  :root body.family-relief .hero .emblem-disc, :root[data-theme] .hero-frame .verse {
+    background:#06272480; border:1px solid #f3d28e54; box-shadow:inset 0 1px #fff2;
+  }
+  :root[data-theme] .interior-subnav a, :root body.public-interior .public-header-links a,
+  :root[data-theme] .mem-tools .region-nav a, :root body.family-relief :is(.primary,.cta),
+  :root body.relief-admin .relief-admin-nav a {
+    border-radius:var(--control-radius);min-height:44px;
+  }
+  :root[data-theme] .interior-subnav a {background:#effff511;border-color:#e9d99a52}
+  :root[data-theme] .interior-subnav a:is(:hover,:focus-visible) {background:#e5f7e324;border-color:#f3d28e}
+  :root body.family-relief :is(.primary,.cta), :root[data-theme] .mem-tools .region-nav a[aria-current=true] {
+    color:#133830;background:var(--action);border-color:#dfbb76;box-shadow:inset 0 1px #fff6d1;
+  }
+  :root body.relief-admin #gate,
+  :root[data-theme] .mem-wrap :is(.section-heading,.mem-note,.honor-record.featured),
+  :root[data-theme] #v-privacy .privacy-policy article {border-inline-start-color:var(--accent)}
+  :root body.family-relief .status-bar[data-state=open] {border-inline-start-color:#8bdab9}
+  :root body.family-relief .status-bar:is([data-state=closed],[data-state=error]) {border-inline-start-color:#eab873}
+  :root body.public-interior :is(.public-section,.public-side-panel) {overflow-wrap:anywhere}
+  :root body.public-interior .public-sidebar nav a[aria-current=page] {border-inline-start-color:var(--accent)}
+  :root body.public-interior .public-header-links a:not(.public-home-link) {background:var(--pane)}
+  :root body.public-interior .public-header-links a:hover {border-color:var(--accent)}
+  :root body.family-relief .relief-section-nav a:hover {border-color:var(--accent)}
+  :root[data-theme] :is(.interior-subnav,.authside,.mem-hero,.hero) a:focus-visible,
+  :root body.public-interior :is(.public-page-hero,.trust-hero) a:focus-visible {outline:3px solid #ffe2a0;outline-offset:3px}
+  :root[data-theme] footer.site.compact-footer, :root .mem-footer, :root .family-relief .footer,
+  :root .public-interior .public-footer {
+    border-top:1px solid var(--rim);background:var(--pane);position:relative;
+  }
+  :root[data-theme] footer.site.compact-footer::before, :root .mem-footer::before,
+  :root .family-relief .footer::before, :root .public-interior .public-footer::before {
+    content:"";display:block;position:absolute;inset:0 0 auto;height:10px;pointer-events:none;
+    background:url("./tatreez.svg") center / 20px 10px repeat-x;opacity:.6;
+  }
+  :root[data-low-data=true] {--lift:none;--satin:none}
+  @media (prefers-reduced-transparency:reduce),(prefers-reduced-data:reduce),(prefers-contrast:more),(forced-colors:active) {
+    :root:not([data-low-data=true]),:root[data-low-data=true] {
+      --pane:var(--solid-pane);--frost:var(--solid-pane);--blur:none;--lift:none;
+      --hero-glass:#16433a;--satin:none;--ambient:var(--paper);
+    }
+  }
+}
