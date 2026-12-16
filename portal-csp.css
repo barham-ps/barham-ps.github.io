@@ -184,7 +184,7 @@
   /* Reserve space for the madda and the final meem inside the text gradient. */
   html[data-theme] #v-home .family-welcome .family-hero-copy h1 {
     font:700 clamp(76px,7.25vw,109px)/1.64 var(--royal-ar)!important;
-    color:var(--royal-ink-base); padding-block:.08em; margin:-.12em 0 -.08em; text-align:inherit;
+    color:var(--royal-ink-base); padding-block:.08em; margin:0 0 -.08em; text-align:inherit;
   }
   html[data-theme] #v-home .family-hero-copy .family-lead {
     font-size:clamp(18px,1.48vw,22px); color:#fff9ea; font-weight:600; line-height:1.75;
@@ -335,7 +335,7 @@
     #v-home .portal-signature::before {content:""; width:30px; height:1px; background:linear-gradient(to right,#d5b16f,transparent)}
     #v-home .portal-signature::after {width:30px}
     html[data-theme] #v-home .family-hero-copy .family-kicker {font-size:14px}
-    html[data-theme] #v-home .family-welcome .family-hero-copy h1 {font-size:clamp(56px,15.5vw,76px)!important; margin:-.08em 0}
+    html[data-theme] #v-home .family-welcome .family-hero-copy h1 {font-size:clamp(56px,15.5vw,76px)!important; margin:6px 0 0}
     html[data-theme] #v-home .family-hero-copy .family-lead {font-size:16px; text-wrap:balance}
     html[data-theme] #v-home .family-hero-copy .family-description {font-size:15px; text-wrap:balance; margin-top:3px}
     html[data-theme] #v-home .family-hero-copy .family-entry-actions {margin-top:19px; gap:9px; justify-content:center}
