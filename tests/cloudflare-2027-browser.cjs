@@ -52,11 +52,26 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
       if(hostScoped)await page.waitForFunction(()=>document.documentElement.dataset.barhamNext==='2027');
       else assert.equal(await page.locator('html').getAttribute('data-barham-next'),null);
       assert.equal(await page.locator('link[href*="cloudflare-2027.css"]').count(),hostScoped?1:0,host+route);
-      if(route==='/#home'){
-        assert.equal(await page.locator('.next-services').isVisible(),cf);
-        if(cf)assert.equal(await page.locator('.next-bento a').count(),4);
+      if (route !== '/genealogy/') {
+        assert.ok(await page.evaluate(() => Boolean(getComputedStyle(document.documentElement).getPropertyValue('--pane'))),
+          host + route + ' shared design loaded');
       }
-      if(route==='/#login'){await page.locator('#logForm').waitFor({state:'visible'});assert.equal(await page.locator('#logForm button[type=submit]').evaluate(e=>getComputedStyle(e).justifyContent),'center');await page.locator('#logForm .test-widget').waitFor({state:'visible'});}
+      if(route==='/#home'){
+        assert.equal(await page.locator('.next-services').isVisible(),true);
+        assert.equal(await page.locator('.next-bento a').count(),4);
+      }
+      if(route==='/#login'){
+        await page.locator('#logForm').waitFor({state:'visible'});
+        assert.equal(await page.locator('#logForm button[type=submit]').evaluate(e=>getComputedStyle(e).justifyContent),'center');
+        await page.locator('#logForm .test-widget').waitFor({state:'visible'});
+        const reset = page.locator('#logForm a[href="#reset"]');
+        assert.ok(await reset.evaluate(link => {
+          const rect = link.getBoundingClientRect();
+          return rect.height >= 44 && rect.bottom <= document.getElementById('l-pw').getBoundingClientRect().top;
+        }), 'Recovery link stays beside password label at ' + width);
+        await reset.click();
+        await page.locator('#recovery-email-form').waitFor({state:'visible'});
+      }
       if(route==='/#register'){await page.locator('#regForm').waitFor({state:'visible'});await page.locator('#regForm .test-widget').waitFor({state:'visible'});assert.equal(await page.locator('#regForm button[type=submit]').evaluate(e=>getComputedStyle(e).justifyContent),'center');}
       if(route==='/#history'){
         await page.locator('#v-history .interior-guide').waitFor({state:'visible'});
@@ -85,7 +100,7 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
           const box = link.getBoundingClientRect();
           return box.width >= 44 && box.height >= 44 && box.left >= 0 && box.right <= innerWidth + 1;
         })), 'Home touch targets at '+width);
-        assert.equal(await actions.count(), cf ? 7 : 3);
+        assert.equal(await actions.count(), 7);
         if (width <= 700) {
           const menu = page.locator('#menuBtn');
           await menu.click();
@@ -98,17 +113,25 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
         const art = page.locator('.home-intro .village');
         assert.equal(await art.getAttribute('aria-hidden'), 'true');
         assert.ok(await art.evaluate(e => getComputedStyle(e).pointerEvents === 'none'));
-        if (cf) {
-          await page.locator('button[data-family-text-size="largest"]').click();
-          assert.equal(await page.locator('.next-bento small').first().evaluate(el => getComputedStyle(el).fontSize), '20px');
-          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Enlarged text at '+width);
-          await page.locator('button[data-family-text-size="normal"]').click();
-          await page.evaluate(() => window.scrollTo({top:0,behavior:'instant'}));
-          assert.deepEqual(await page.locator('.next-bento a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
-            ['./families/', '#membership', './genealogy/', './trust/']);
-          assert.ok(await page.locator('.next-bento a').evaluateAll(links => links.every(link =>
-            link.querySelector('strong').textContent.trim() && link.querySelector('small').textContent.trim())));
-        }
+        const scene = () => page.locator('.home-intro').evaluate(el => getComputedStyle(el, '::before').backgroundImage);
+        const header = () => page.locator('#hdr').evaluate(el => getComputedStyle(el).backdropFilter);
+        assert.ok((await scene()).includes(width <= 760 ? 'barham-hills-small.webp' : 'barham-hills.webp'));
+        assert.match(await header(), /blur/);
+        await page.evaluate(() => document.documentElement.dataset.lowData = 'true');
+        assert.equal(await scene(), 'none');
+        assert.equal(await page.locator('.family-welcome').evaluate(el => getComputedStyle(el).backgroundColor),
+          'rgba(0, 0, 0, 0)', 'The inline landscape remains visible in data saver mode');
+        assert.equal(await header(), 'none');
+        await page.evaluate(() => document.documentElement.dataset.lowData = 'false');
+        await page.locator('button[data-family-text-size="largest"]').click();
+        assert.equal(await page.locator('.next-bento small').first().evaluate(el => getComputedStyle(el).fontSize), '20px');
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Enlarged text at '+width);
+        await page.locator('button[data-family-text-size="normal"]').click();
+        await page.evaluate(() => window.scrollTo({top:0,behavior:'instant'}));
+        assert.deepEqual(await page.locator('.next-bento a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
+          ['./families/', '#membership', './genealogy/', './trust/']);
+        assert.ok(await page.locator('.next-bento a').evaluateAll(links => links.every(link =>
+          link.querySelector('strong').textContent.trim() && link.querySelector('small').textContent.trim())));
       }
       const dimensions=await page.evaluate(()=>({w:innerWidth,scroll:document.documentElement.scrollWidth}));
       assert.ok(dimensions.scroll<=dimensions.w+1,host+' '+route+' viewport '+width+' overflow '+JSON.stringify(dimensions));
