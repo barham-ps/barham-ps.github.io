@@ -148,12 +148,12 @@
   }
   #v-home .home-intro::before, #v-home .family-welcome::before {display:none}
   html[data-theme] #v-home .home-intro::after,
-  html[data-low-data=false] #v-home .home-intro::before {
+  html[data-home-route=true][data-low-data=false] #v-home .home-intro::before {
     content:""; display:block; position:absolute; inset:0; z-index:-1; pointer-events:none; animation:none;
     transform:none; opacity:1; border:none; box-shadow:none; mask:none;
     width:100%; height:100%; background:var(--edge),var(--shade);
   }
-  html[data-low-data=false] #v-home .home-intro::before {
+  html[data-home-route=true][data-low-data=false] #v-home .home-intro::before {
     z-index:-2; background:url("./barham-hills.webp") left 30% / cover no-repeat;
   }
   #v-home .home-intro .village {
@@ -161,7 +161,7 @@
     max-width:none; z-index:-3; pointer-events:none;
   }
   html[data-theme] #v-home .home-intro>.wrap {padding-block:0}
-  html[data-theme] #v-home .home-intro .family-welcome {
+  html:root[data-theme] #v-home .home-intro .family-welcome {
     display:grid; grid-template-columns:minmax(0,1fr); justify-items:start; align-items:center;
     width:100%; max-width:none; min-block-size:clamp(450px,35.5vw,590px);
     padding:clamp(34px,3.35vw,58px) 0 clamp(72px,5.8vw,96px)!important; border:0; border-radius:0!important;
@@ -309,7 +309,7 @@
     html[data-theme] main #v-home .home-intro {
       --shade:linear-gradient(90deg,transparent 20%,#0528236e 35%,#052823e0 51%,#052823eb);
     }
-    html[data-low-data=false] #v-home .home-intro::before {background-position:18% center}
+    html[data-home-route=true][data-low-data=false] #v-home .home-intro::before {background-position:18% center}
   }
   @media (max-width:760px) {
     html[data-theme] main #v-home .home-intro {
@@ -320,12 +320,13 @@
       background:linear-gradient(#082e28 calc(100% - 52px),var(--canvas));
     }
     #v-home .home-intro .village {width:100%; height:var(--scene-height)}
-    html[data-low-data=false] #v-home .home-intro::before {
-      height:var(--scene-height); background-image:url("./barham-hills-small.webp"); background-position:25% center;
+    html[data-home-route=true][data-low-data=false] #v-home .home-intro::before {
+      top:calc(var(--mast) - 24px); height:calc(var(--panorama) + 24px);
+      background-image:url("./barham-hills-small.webp"); background-position:25% center;
     }
     html[data-theme] #v-home .home-intro::after {height:calc(var(--scene-height) + 1px); background:var(--shade)}
     html[data-theme=dark] #v-home .next-services {margin-block-start:-16px}
-    html[data-theme] #v-home .home-intro .family-welcome {
+    html:root[data-theme] #v-home .home-intro .family-welcome {
       min-block-size:0; text-align:center; justify-items:center;
       padding:calc(var(--panorama) - 53px) 0 47px!important;
     }
@@ -422,6 +423,15 @@
     background:var(--band); color:var(--highlight); border:1px solid var(--highlight); box-shadow:none; border-radius:50%;
   }
   :root[data-theme] #v-register .family-join-steps li:first-child b {background:var(--gold-action); color:#133c32}
+  /* Password recovery stays next to its field even as verification loads below. */
+  #logForm .family-recovery-link {
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:0 12px; margin:0;
+  }
+  #logForm .family-recovery-link label.f {margin:0}
+  #logForm .family-recovery-link a {color:var(--highlight); border:0; font-size:14px; line-height:1.6}
+  #logForm #l-pw {margin-block:3px 18px}
+  #logForm label.f[for=l-mail] {margin-bottom:8px}
   #v-verify .verify-form .verify-row .btn {flex-shrink:0; white-space:normal}
   #v-membership .two>div p {margin:10px 0 20px; color:var(--fg2)}
   #v-membership ol.steps li::before {content:counter(s,arabic-indic)}
@@ -497,7 +507,7 @@
     :root:not([data-low-data=true]) #v-home .next-bento a:hover .next-arrow {transform:translateX(-4px)}
   }
   @media (prefers-reduced-data:reduce),(forced-colors:active) {
-    html[data-low-data=false] #v-home .home-intro::before {display:none}
+    html[data-home-route=true][data-low-data=false] #v-home .home-intro::before {display:none}
   }
   @media (forced-colors:active) {
     #v-home .village, #v-home .home-intro::after, #v-home .portal-signature {display:none!important}

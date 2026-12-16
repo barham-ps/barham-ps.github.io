@@ -60,7 +60,18 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
         assert.equal(await page.locator('.next-services').isVisible(),true);
         assert.equal(await page.locator('.next-bento a').count(),4);
       }
-      if(route==='/#login'){await page.locator('#logForm').waitFor({state:'visible'});assert.equal(await page.locator('#logForm button[type=submit]').evaluate(e=>getComputedStyle(e).justifyContent),'center');await page.locator('#logForm .test-widget').waitFor({state:'visible'});}
+      if(route==='/#login'){
+        await page.locator('#logForm').waitFor({state:'visible'});
+        assert.equal(await page.locator('#logForm button[type=submit]').evaluate(e=>getComputedStyle(e).justifyContent),'center');
+        await page.locator('#logForm .test-widget').waitFor({state:'visible'});
+        const reset = page.locator('#logForm a[href="#reset"]');
+        assert.ok(await reset.evaluate(link => {
+          const rect = link.getBoundingClientRect();
+          return rect.height >= 44 && rect.bottom <= document.getElementById('l-pw').getBoundingClientRect().top;
+        }), 'Recovery link stays beside password label at ' + width);
+        await reset.click();
+        await page.locator('#recovery-email-form').waitFor({state:'visible'});
+      }
       if(route==='/#register'){await page.locator('#regForm').waitFor({state:'visible'});await page.locator('#regForm .test-widget').waitFor({state:'visible'});assert.equal(await page.locator('#regForm button[type=submit]').evaluate(e=>getComputedStyle(e).justifyContent),'center');}
       if(route==='/#history'){
         await page.locator('#v-history .interior-guide').waitFor({state:'visible'});
@@ -108,6 +119,8 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
         assert.match(await header(), /blur/);
         await page.evaluate(() => document.documentElement.dataset.lowData = 'true');
         assert.equal(await scene(), 'none');
+        assert.equal(await page.locator('.family-welcome').evaluate(el => getComputedStyle(el).backgroundColor),
+          'rgba(0, 0, 0, 0)', 'The inline landscape remains visible in data saver mode');
         assert.equal(await header(), 'none');
         await page.evaluate(() => document.documentElement.dataset.lowData = 'false');
         await page.locator('button[data-family-text-size="largest"]').click();
