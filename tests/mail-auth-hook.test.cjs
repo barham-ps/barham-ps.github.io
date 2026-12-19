@@ -45,6 +45,6 @@ test('mail maintenance is independent of account identity and prevents new reque
  assert.match(sql,/FUNCTION public\.family_auth_mail_available\(\)\s*RETURNS boolean/);
  assert.match(sql,/GRANT EXECUTE ON FUNCTION public\.family_auth_mail_available\(\) TO anon,authenticated,service_role/);
  assert.match(portal,/client\(\)\.rpc\('family_auth_mail_available'\)/);
- assert.match(portal,/if \(!await authEmailAvailable\(\)\) return show\('#r-msg', authMailMaintenance, 1\)/);
- assert.match(portal,/if \(!await authEmailAvailable\(\)\) throw Error\(authMailMaintenance\);\s+await otpFlow\(\)\.request/);
+ assert.match(portal,/const mailReady=await authEmailAvailable\(\);\s+if \(!mailReady\) return show\('#r-msg', mailReady===false \? authMailMaintenance : mailCheckFailed, 1\)/);
+ assert.match(portal,/const mailReady=await authEmailAvailable\(\);\s+if \(!mailReady\) throw Error\(mailReady===false \? authMailMaintenance : mailCheckFailed\);\s+await otpFlow\(\)\.request/);
 });

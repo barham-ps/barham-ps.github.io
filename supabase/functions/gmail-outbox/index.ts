@@ -60,7 +60,8 @@ Deno.serve(async(req:Request)=>{
  try{token=await googleToken();}catch(e){const reason=e instanceof Error&&['not_configured','oauth_failed','scope_failed','identity_failed'].includes(e.message)?e.message:'transport_unavailable';return reply(503,{configured:reason!=='not_configured',ready:false,reason});}
  if(action==='status')return reply(200,{configured:true,ready:true,sender:SENDER});
  if(action==='test'){
-  const r=await deliver(token,mime(SENDER,'اختبار الإرسال المباشر – بوابة آل برهم','رسالة اختبار من Supabase إلى Gmail مباشرة. لا تحتوي على بيانات أعضاء.',false,crypto.randomUUID()));
+  const test=renderDeliveryTest();
+  const r=await deliver(token,mime(SENDER,test.subject,test.html,true,crypto.randomUUID()));
   return reply(r==='sent'?200:503,{outcome:r});
  }
  const auth=action==='auth-dispatch';const prefix=auth?'family_auth_mail_':'family_mail_';
@@ -77,7 +78,7 @@ Deno.serve(async(req:Request)=>{
   if(!job){await rpc(prefix+'finish',{p_job:id,p_outcome:'failed'});return reply(200,{processed:1,outcome:'failed'});}
   let raw:string;
   try{
-   if(auth){const r=renderAuthEmail(job.action,job.token,job.token_hash);raw=mime(job.to,r.subject,r.text,false,id);}
+   if(auth){const r=renderAuthEmail(job.action,job.token,job.token_hash);const html=['recovery','reauthentication'].includes(job.action)?r.html.replace(/<a\b[^>]*>([\s\S]*?)<\/a>/gi,'$1'):r.html;raw=mime(job.to,r.subject,html,true,id);}
    else{const r=job.template_key==='admin_delivery_test'&&job.audience==='admin'?renderDeliveryTest():renderEvent(job.template_key,job.source_id);if(r.audience!==job.audience)throw Error('Audience mismatch');raw=mime(job.audience==='admin'?ADMIN:job.recipient_email,r.subject,r.html,true,id);}
   }catch{await rpc(prefix+'finish',{p_job:id,p_outcome:'failed'});return reply(200,{processed:1,outcome:'failed'});}
   const outcome=await deliver(token,raw);
