@@ -101,6 +101,21 @@ const base='http://127.0.0.1:8765/';
    await page.locator('#recovery-email-form button', {hasText:'لدي رمز بالفعل'}).click();await visible('#recovery-code-form');
    assert.equal(await page.locator('#recovery-password-form').isVisible(),false);
    assert.equal(await page.locator('#recovery-code-form input').getAttribute('autocomplete'),'one-time-code');await noOverflow('recovery OTP');
+   await visible('#v-reset [role=status]:has-text("لم نطلب إرسال رسالة جديدة")');
+   const otpField=page.locator('#recovery-code-form input');
+   await otpField.fill('123456');
+   await page.context().setOffline(true);
+   try {
+     await page.locator('#recovery-code-form button[type=submit]').click();
+     await visible('#v-reset [role=status]:has-text("انقطع الاتصال")');
+   } finally { await page.context().setOffline(false); }
+   await page.getByRole('button',{name:'العودة إلى طلب الرمز'}).click();
+   await visible('#recovery-email-form');
+   assert.equal(await otpField.inputValue(),'');
+   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)){
+     console.log('Overflowing controls',await page.evaluate(()=>Array.from(document.querySelectorAll('body *')).filter(e=>{const r=e.getBoundingClientRect();return r.left < -1||r.right>innerWidth+1||e.scrollWidth>e.clientWidth+1}).slice(0,10).map(e=>[e.tagName,e.id,e.className?.toString().slice(0,40),e.offsetWidth,e.scrollWidth,e.getBoundingClientRect().left])));
+   }
+   await noOverflow('return to recovery email');
    await open('#heritage');await visible('#v-heritage');assert.equal(await page.locator('#v-heritage .grid > a').count(),3);
    await open('#search');await visible('#v-search');await page.locator('#v-search input[name="public-query"]').fill('تاريخ');await page.locator('#v-search button[type="submit"]').click();await page.locator('#v-search .public-search-results a[href="#history"]').waitFor({state:'visible'});await noOverflow('search results');
    for(const slug of ['about','history','membership','en','en/history','en/membership','trust']){
