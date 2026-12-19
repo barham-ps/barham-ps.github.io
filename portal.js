@@ -60,10 +60,24 @@
     btn = $('#menuBtn');
 
   const publicHomeTitle=document.title;
+  // Do not retain passwords in inactive forms on shared devices.
+  function clearEntryPasswords(routeHash) {
+    const ids = routeHash === '#login' ? ['l-pw'] :
+      routeHash === '#register' ? ['r-pw', 'r-pw2'] : [];
+    for (const id of ids) {
+      const field = document.getElementById(id);
+      if (field) field.value = '';
+    }
+  }
+  window.addEventListener('pagehide', () => {
+    clearEntryPasswords('#login');
+    clearEntryPasswords('#register');
+  });
   let lastRenderedHash;
   function route() {
     const requestedHash=location.hash||'#home';
     const changed=lastRenderedHash!==requestedHash;
+    if (changed) clearEntryPasswords(lastRenderedHash);
     lastRenderedHash=requestedHash;
     var r = (location.hash || '#home').slice(1) || 'home';
     if (r.startsWith('verify/')) r = 'verify';
