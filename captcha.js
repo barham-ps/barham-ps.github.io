@@ -45,8 +45,11 @@
       try { getApi().reset(state.id); } catch (_) { fail('تعذر إعادة التحقق. حدّث الصفحة أو افتحها في Chrome.'); }
     });
     state.ready = load().then(api => {
+      // Measure before Turnstile inserts its minimum-width frame.
+      // Hidden forms may be opened later on a narrow phone.
+      const narrow = form.clientWidth < 340 || container.clientWidth < 300;
       state.id = api.render(container, {
-        sitekey: key, theme:'auto', language:'ar', size:'flexible', retry:'auto', 'retry-interval':8000, 'refresh-expired':'auto', 'refresh-timeout':'auto',
+        sitekey: key, theme:'auto', language:'ar', size:narrow ? 'compact' : 'flexible', retry:'auto', 'retry-interval':8000, 'refresh-expired':'auto', 'refresh-timeout':'auto',
         callback: token => { state.token = token; clear(); },
         'expired-callback': () => { fail('انتهت صلاحية التحقق؛ أعد المحاولة.'); },
         'error-callback': () => { fail('تعذر التحقق الأمني. جرّب إعادة التحقق أو افتح الموقع في Chrome المحدث.'); return false; },
