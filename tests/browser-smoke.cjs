@@ -113,7 +113,7 @@ const base='http://127.0.0.1:8765/';
    await visible('#recovery-email-form');
    assert.equal(await otpField.inputValue(),'');
    if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)){
-     console.log('Overflowing controls',await page.evaluate(()=>Array.from(document.querySelectorAll('body *')).filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.left < -1||r.right>innerWidth+1)}).slice(0,10).map(e=>[e.tagName,e.id,e.className?.toString().slice(0,40),e.offsetWidth])));
+     console.log('Overflowing controls',await page.evaluate(()=>Array.from(document.querySelectorAll('body *')).filter(e=>{const r=e.getBoundingClientRect();return r.left < -1||r.right>innerWidth+1||e.scrollWidth>e.clientWidth+1}).slice(0,10).map(e=>[e.tagName,e.id,e.className?.toString().slice(0,40),e.offsetWidth,e.scrollWidth,e.getBoundingClientRect().left])));
    }
    await noOverflow('return to recovery email');
    await open('#heritage');await visible('#v-heritage');assert.equal(await page.locator('#v-heritage .grid > a').count(),3);

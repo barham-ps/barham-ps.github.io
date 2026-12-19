@@ -3122,7 +3122,8 @@
     if(recoveryBusy)return;
     codeInput.value='';
     setRecoveryStep(1,remainingSeconds() ? waitMessage() : 'راجع البريد ثم اضغط على «إرسال رمز الاستعادة» لطلب رسالة جديدة.');
-    resetInput.focus();
+    resetMsg.tabIndex=-1;
+    resetMsg.focus();
   });
   function remainingSeconds(){return Math.max(0,Math.ceil((recoverySentAt+60000-Date.now())/1000));}
   function waitMessage(){return 'المدة المتبقية عند عرض هذه الرسالة: '+remainingSeconds().toLocaleString('ar-EG')+' ثانية. إذا وصلك الرمز، اختر «لدي رمز بالفعل».';}
