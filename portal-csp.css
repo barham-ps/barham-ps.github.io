@@ -444,3 +444,18 @@
     :root[data-theme] :is(.btn,.next-bento a,.menu-btn,.family-theme-toggle,.mobile-dock a[aria-current]) {border:1px solid ButtonText}
   }
 }
+
+@media screen {
+  /* Keep the landscape visible even when data saving forces opaque cards. */
+  html[data-theme] #v-home .home-intro > .wrap,
+  html[data-theme] #v-home .home-intro .family-welcome,
+  html[data-theme] #v-home .home-intro .family-hero-copy {
+    background:transparent!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+    box-shadow:none!important;
+  }
+  #v-contact .direct-contact {display:flex;flex-wrap:wrap;gap:12px;margin-block:18px}
+  #v-contact .direct-contact a {display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;min-height:48px;max-width:100%}
+  #v-contact .direct-contact bdi {white-space:nowrap}
+}
