@@ -459,3 +459,21 @@
   #v-contact .direct-contact a {display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;min-height:48px;max-width:100%}
   #v-contact .direct-contact bdi {white-space:nowrap}
 }
+
+/* Keep recovery controls within the card on narrow screens. */
+#v-reset .recovery-panel,
+#v-reset .recovery-panel form,
+#v-reset .recovery-panel form > *,
+#v-reset .recovery-panel label,
+#v-reset .recovery-panel input {
+  box-sizing:border-box;
+  min-inline-size:0;
+  max-inline-size:100%;
+}
+#v-reset .recovery-panel form:not([hidden]) {grid-template-columns:minmax(0,1fr)}
+#v-reset .recovery-panel input {inline-size:100%}
+#v-reset .recovery-panel :is(.btn,label,.recovery-message) {white-space:normal; overflow-wrap:anywhere}
+@media (max-width:374px) {
+  #v-reset .recovery-panel {padding-inline:10px}
+  #v-reset .recovery-panel .btn {padding-inline:8px}
+}
