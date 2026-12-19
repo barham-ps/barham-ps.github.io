@@ -254,15 +254,17 @@
 
   // Only the first five SHA-1 hex characters leave this browser, and only on submission.
   const authMailMaintenance = 'خدمة إرسال البريد متوقفة مؤقتًا للصيانة. لا تطلب رمزًا جديدًا الآن؛ حاول لاحقًا.';
+  const mailCheckFailed = 'تعذر التحقق من خدمة البريد. تحقق من اتصالك بالإنترنت ثم حاول مجددًا.';
   async function authEmailAvailable() {
+    if(navigator.onLine===false)return null;
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 8000);
       try {
         const result = await client().rpc('family_auth_mail_available').abortSignal(controller.signal);
-        return !result.error && result.data === true;
+        return result.error || typeof result.data !== 'boolean' ? null : result.data;
       } finally { clearTimeout(timer); }
-    } catch (_) { return false; }
+    } catch (_) { return null; }
   }
 
   async function passwordLeakState(password, fetcher = fetch, cryptoApi = crypto) {
@@ -335,7 +337,8 @@
     b.disabled = true;
     show('#r-msg', 'جارٍ الاتصال بخدمة التسجيل...', 0);
     try {
-      if (!await authEmailAvailable()) return show('#r-msg', authMailMaintenance, 1);
+      const mailReady=await authEmailAvailable();
+      if (!mailReady) return show('#r-msg', mailReady===false ? authMailMaintenance : mailCheckFailed, 1);
       const leakMessage = await requirePasswordScreen(pw);
       if (leakMessage) return show('#r-msg', leakMessage, 1);
       // One SDK path for all signups, with the same CAPTCHA integration.
@@ -3115,7 +3118,14 @@
   const codeInput=field(codeForm,'رمز التحقق الوارد بالبريد','code','text',8);
   codeInput.required=true;codeInput.inputMode='numeric';codeInput.autocomplete='one-time-code';codeInput.dir='ltr';codeInput.placeholder='••••••';
   const verifyCode=make('button',codeForm,'تأكيد الرمز');verifyCode.type='submit';verifyCode.className='btn btn-gold';
-  const resendCode=action(codeForm,'إرسال رمز جديد',()=>{if(recoveryBusy)return;setRecoveryStep(1,'يمكنك طلب رمز جديد من البريد نفسه.');});
+  const resendCode=action(codeForm,'العودة إلى طلب الرمز',()=>{
+    if(recoveryBusy)return;
+    codeInput.value='';
+    setRecoveryStep(1,remainingSeconds() ? waitMessage() : 'راجع البريد ثم اضغط على «إرسال رمز الاستعادة» لطلب رسالة جديدة.');
+    resetInput.focus();
+  });
+  function remainingSeconds(){return Math.max(0,Math.ceil((recoverySentAt+60000-Date.now())/1000));}
+  function waitMessage(){return 'المدة المتبقية عند عرض هذه الرسالة: '+remainingSeconds().toLocaleString('ar-EG')+' ثانية. إذا وصلك الرمز، اختر «لدي رمز بالفعل».';}
   resendCode.className='btn btn-ghost';
   var changeForm = make('form', resetBox),
     newPass = field(changeForm, 'كلمة المرور الجديدة', 'password', 'password', 128);
@@ -3160,27 +3170,30 @@
     if(message)resetMsg.textContent=message;
     if(step===1){sendCode.disabled=haveCode.disabled=!recoveryIdentityReady;if(location.hash==='#reset')window.familyCaptcha.prepare(resetForm).catch(()=>{});}
   }
-  function startCode(){
+  function startCode(requested=false){
     recoveryEmail=selectedRecoveryEmail();codeEmail.textContent='البريد: '+recoveryEmail;codeInput.value='';
-    setRecoveryStep(2,'إذا كان البريد مسجلاً لدينا، فستصلك رسالة قريبًا. أدخل رمز الاستعادة منها، أو استخدم رابط الاستعادة إن ورد فيها.');
+    setRecoveryStep(2,requested ? 'إذا كان البريد مسجلاً لدينا، فستصلك رسالة قريبًا. أدخل رمز الاستعادة منها، أو استخدم رابط الاستعادة إن ورد فيها.' : 'أدخل آخر رمز وصل إلى بريدك. لم نطلب إرسال رسالة جديدة.');
     codeInput.focus();
   }
   function bindRecovery(form,button,handler){
     form.addEventListener('submit',async e=>{
-      e.preventDefault();if(recoveryBusy)return;recoveryBusy=true;button.disabled=true;
+      e.preventDefault();if(recoveryBusy)return;
+      if(navigator.onLine===false){resetMsg.textContent='انقطع الاتصال بالإنترنت. أعد الاتصال ثم حاول مجددًا.';return;}
+      recoveryBusy=true;button.disabled=true;
       try{await handler();}catch(err){resetMsg.textContent=err?.message&&/[\u0600-\u06ff]/.test(err.message)?err.message:'تعذر إتمام العملية. تحقق من الاتصال وحاول مجددًا.';}
       finally{recoveryBusy=false;button.disabled=false;}
     });
   }
   bindRecovery(resetForm,sendCode,async()=>{
-    if(Date.now()-recoverySentAt<60000)throw Error('انتظر دقيقة قبل طلب رسالة جديدة.');
+    if(remainingSeconds())throw Error(waitMessage());
     const targetEmail=selectedRecoveryEmail(),version=recoveryEpoch;
     try{
       await assertRecoveryOwner();
-      if (!await authEmailAvailable()) throw Error(authMailMaintenance);
+      const mailReady=await authEmailAvailable();
+      if (!mailReady) throw Error(mailReady===false ? authMailMaintenance : mailCheckFailed);
       await otpFlow().request(targetEmail,{redirectTo:location.origin+location.pathname+'?page=reset',captchaToken:await window.familyCaptcha.token(resetForm)});
       if(version!==recoveryEpoch||location.hash!=='#reset')return;
-      recoverySentAt=Date.now();recoveryLinkMode=false;resetInput.value=targetEmail;startCode();
+      recoverySentAt=Date.now();recoveryLinkMode=false;resetInput.value=targetEmail;startCode(true);
     }finally{window.familyCaptcha.reset(resetForm);}
   });
   bindRecovery(codeForm,verifyCode,async()=>{
