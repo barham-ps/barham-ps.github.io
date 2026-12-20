@@ -78,7 +78,7 @@ test('admin shows current totals, saves current settings, closes service and dow
   assert.equal(e.get('detail-rows').rows[0][3].textContent,'0590004567');
   await e.get('toggle-identifiers').onclick();
   assert.equal(e.get('detail-rows').rows[0][2].textContent,'•••••0123');
-  assert.equal(e.get('detail-rows').rows.length,7);
+  assert.equal(e.get('detail-rows').rows.length,8);
   assert.equal(e.get('details').hidden,false);
   assert.equal(e.get('report-certification').hidden,false);
   assert.match(e.get('report-reference').textContent,/AB-REG-/);
@@ -243,30 +243,22 @@ test('account switch invalidates an outstanding report even if the request succe
  assert.equal(x.timers.size,0);
 });
 
-test('camp intake requires the private report, masks identifiers and clears on hide',async()=>{
- const {elements:e,calls,visibility}=setup();
+test('one register shows intake with masking, filters and automatic clearing',async()=>{
+ const {elements:e,visibility}=setup();
  await tick();
- e.get('camp-load').onclick();await tick();
- assert.ok(!calls.some(([n])=>n==='family_identity_admin_camp_view'));
+ assert.doesNotMatch(html,/<details>[^]*?id="xlsx"/);
  e.get('load-detail').onclick();await tick();
- assert.equal(e.get('camp-panel').hidden,false);
- assert.equal(e.get('intake-count').textContent,'١');
- const body=e.get('camp-body');
+ const body=e.get('detail-rows');
+ assert.equal(body.rows.length,8);
+ e.get('registry-filter').value='camp';e.get('registry-filter').onchange();
  assert.equal(body.rows.length,1);
  assert.equal(body.rows[0][2].textContent,'•••••0123');
- assert.match(body.rows[0][4].textContent,/مكررة/);
- e.get('camp-filter').value='match';e.get('camp-filter').onchange();
- assert.equal(body.rows.length,0);
- e.get('camp-filter').value='';e.get('camp-search').value='٠١٢٣';e.get('camp-search').oninput();
- assert.equal(body.rows.length,1);
+ assert.match(body.rows[0][8].textContent,/مكررة/);
  visibility(true);
- assert.equal(e.get('camp-panel').hidden,true);
  assert.equal(body.rows.length,0);
- assert.equal(e.get('camp-search').value,'');
 });
-
-test('private exports separate camp rows and repeat signature fields on each PDF page',async()=>{
- const camp=Array.from({length:31},(_,i)=>[i+1,'اختبار','012345678','0591234567','للمراجعة']);
+test('unified exports keep all 31 rows together and repeat signature fields',async()=>{
+ const camp=Array.from({length:31},(_,i)=>[i+1,'اختبار','012345678','0591234567','—','—','—','—','—','للمراجعة']);
  const source=read('families/admin/report-xlsx.js');
  const window={},pages=[];
  let lines=[];
@@ -275,15 +267,15 @@ test('private exports separate camp rows and repeat signature fields on each PDF
  const document={createElement(){return {getContext:()=>ctx,toDataURL(){pages.push(lines);lines=[];return 'data:image/jpeg;base64,AA==';}};}};
  vm.runInNewContext(source,{window,document,Image,atob,TextEncoder,Blob,setTimeout});
  const api=window.ReliefReport;
- const xlsx=Buffer.from(api.buildDetailed([],0,0,'test',[['الأسر المسجلة',0]],'ref',camp)).toString();
- assert.match(xlsx,/sheet name="مخيم"/);
- assert.match(xlsx,/xl\/drawings\/drawing3.xml/);
+ const xlsx=Buffer.from(api.buildDetailed(camp,31,0,'test',null,'ref')).toString();
+ assert.doesNotMatch(xlsx,/sheet name="مخيم"/);
+ assert.match(xlsx,/xl\/drawings\/drawing1.xml/);
  assert.equal(xlsx.split('0591234567').length-1,31);
- const pdf=await api.buildPdf([],0,0,'test','ref',()=>true,camp);
+ const pdf=await api.buildPdf(camp,31,0,'test','ref',()=>true);
  assert.equal(pdf.type,'application/pdf');
- assert.ok(pages.length>=3);
- assert.ok(pages.slice(1).every(page=>page.some(t=>t.includes('ملحق مخيم'))));
+ assert.ok(pages.length>=2);
+ assert.ok(pages.every(page=>page.some(t=>t.includes('سجل التكافل'))));
  assert.ok(pages.every(page=>page.some(t=>t.includes('التوقيع:'))));
  assert.equal(pages.flat().filter(t=>t==='0591234567').length,31);
- assert.ok(!pages[0].includes('0591234567'));
+ assert.ok(pages[0].includes('0591234567'));
 });
