@@ -25,18 +25,20 @@ const borders=['<border><left/><right/><top/><bottom/><diagonal/></border>','<bo
 const styles=[xf(0,0),xf(1,2),xf(2,2),xf(3,3),xf(4,5,1),xf(0,5,1,'right'),xf(4,6,1),xf(0,6,1,'right'),xf(4,5,1,'center',49),xf(4,6,1,'center',49),xf(3,4),xf(6,7),xf(5,7),xf(7,8,1),xf(8,9,1),xf(9,10,1),xf(3,2),xf(6,7,0,'right')];
 const section=(tag,arr)=>'<'+tag+' count="'+arr.length+'">'+arr.join('')+'</'+tag+'>';
 const stylePart=head+'<styleSheet xmlns="'+ns+'">'+section('fonts',fonts)+section('fills',fills)+section('borders',borders)+'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+section('cellXfs',styles)+'<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
-function makeSheet(rows,reportDate,detail=false,registered=0,persons=0,external=false,recipient=null,reference=''){
- const headers=detail?['م','الاسم الكامل','رقم الهوية الكامل','رقم الجوال الكامل','المنطقة','عدد الأفراد','تاريخ التسجيل','آخر تحديث','الاحتياجات الإنسانية','حالة الاعتماد',...(recipient?['تاريخ الموافقة']:[])]:['المؤشر','العدد'];
- const widths=detail?[5,30,17,17,20,10,21,21,32,18,...(recipient?[21]:[])]:[36,18],last=col(headers.length-1),body=[],merges=[];
+function makeSheet(rows,reportDate,detail=false,registered=0,persons=0,external=false,recipient=null,reference='',camp=false){
+ const headers=camp?['م','الاسم كما ورد','رقم الهوية','رقم الجوال','ملاحظات التدقيق']:detail?['م','الاسم الكامل','رقم الهوية الكامل','رقم الجوال الكامل','المنطقة','عدد الأفراد','تاريخ التسجيل','آخر تحديث','الاحتياجات الإنسانية','حالة الاعتماد',...(recipient?['تاريخ الموافقة']:[])]:['المؤشر','العدد'];
+ const widths=camp?[8,38,22,22,64]:detail?[5,30,17,17,20,10,21,21,32,18,...(recipient?[21]:[])]:[36,18],last=col(headers.length-1),body=[],merges=[];
  const row=(r,h,c)=>body.push('<row r="'+r+'" ht="'+h+'" customHeight="1">'+c.join('')+'</row>');
  const band=(r,a,b,v,style)=>{if(a!==b)merges.push(col(a)+r+':'+col(b)+r);return [t(col(a)+r,v,style)];};
- const title=detail?'الكشف الرسمي للأسر المسجلة':external?'ملخص إنساني مجمّع':'لوحة المؤشرات الإحصائية';
+ const title=camp?'ملحق مخيم • قائمة واردة للمراجعة':detail?'الكشف الرسمي للأسر المسجلة':external?'ملخص إنساني مجمّع':'لوحة المؤشرات الإحصائية';
  const top=detail?2:0;
  row(1,29,[...(detail?band(1,0,1,'',1):[]),...band(1,top,headers.length-1,'آل برهم | '+title,1)]);
  row(2,25,[...(detail?band(2,0,1,'',2):[]),...band(2,top,headers.length-1,'بني سهيلا • التكافل والاستجابة الإنسانية | '+(recipient?'نسخة تحقق إغاثي':'وثيقة إدارية'),2)]);
  row(3,32,band(3,0,headers.length-1,'تاريخ الإصدار: '+reportDate+(reference?'  |  مرجع الكشف: '+reference:'')+(recipient?'  |  المستلم: '+recipient.name+' — '+recipient.email:''),17));
  let headerRow=5;
- if(detail){
+ if(camp){
+  row(4,27,band(4,0,4,'عدد الصفوف الواردة: '+rows.length+'   |   لا تدخل في إجمالي الأسر أو الأفراد   |   سري',10));
+ }else if(detail){
   row(4,22,[...band(4,0,2,'الأسر المسجلة',11),...band(4,3,5,'إجمالي أفراد الأسر',11),...band(4,6,headers.length-1,'تصنيف الوثيقة',11)]);
   const kpi=(r,a,b,value)=>{const cells=band(r,a,b,'',12);cells[0]=n(col(a)+r,value,12);return cells;};
   row(5,27,[...kpi(5,0,2,registered),...kpi(5,3,5,persons),...band(5,6,headers.length-1,recipient?'مخصص للمستلم المحدد':'سري • للإدارة فقط',12)]);
@@ -46,7 +48,7 @@ function makeSheet(rows,reportDate,detail=false,registered=0,persons=0,external=
  }else row(4,25,band(4,0,1,'إجمالي المؤشرات من لقطة السجل',10));
  row(headerRow,34,headers.map((h,i)=>t(col(i)+headerRow,h,3)));
  rows.forEach((values,i)=>{
-  const r=headerRow+i+1,alt=i%2===1;const height=detail?Math.max(35, Math.ceil(String(values[8]||'').length/36)*17+10, Math.ceil(String(values[1]||'').length/31)*17+10):32;
+  const r=headerRow+i+1,alt=i%2===1;const height=camp?46:detail?Math.max(35, Math.ceil(String(values[8]||'').length/36)*17+10, Math.ceil(String(values[1]||'').length/31)*17+10):32;
   row(r,height,values.map((v,j)=>{
    const ref=col(j)+r;
    if(detail&&(j===2||j===3))return t(ref,v,alt?9:8);
@@ -59,7 +61,7 @@ function makeSheet(rows,reportDate,detail=false,registered=0,persons=0,external=
  row(endRow+1,38,band(endRow+1,0,headers.length-1,recipient?'سري — للمؤسسة المحددة للتحقق الإغاثي فقط. يمنع إعادة المشاركة.':detail?'سري — بيانات الهوية والجوال كاملة. لا يتضمن كلمات مرور. يُحفظ لدى الإدارة في مكان آمن.':'المؤشرات حسب بيانات الأسر المسجلة وقت إعداد التقرير.',17));
  const sealRow=endRow+2;
  if(detail){
-  row(sealRow,80,[...band(sealRow,0,2,'',4),...band(sealRow,3,headers.length-1,'جهة الإصدار: إدارة آل برهم | التكافل والاستجابة الإنسانية\nبني سهيلا، قطاع غزة — barham-ps.github.io\nمرجع الكشف: '+(reference||'—')+'\nاعتماد وتوقيع المسؤول المخوّل: ........................................',17)]);
+  row(sealRow,104,[...band(sealRow,0,camp?1:2,'',4),...band(sealRow,camp?2:3,headers.length-1,'جهة الإصدار: إدارة آل برهم | التكافل والاستجابة الإنسانية\nبني سهيلا، قطاع غزة — barham-ps.github.io\nمرجع الكشف: '+(reference||'—')+'\nاعتماد وتوقيع المسؤول المخوّل عن آل برهم\nالاسم: ..........................    الصفة: ....................    التاريخ: .... / .... / ........\nالتوقيع: ........................................',17)]);
   row(sealRow+1,26,band(sealRow+1,0,headers.length-1,'الختم الإداري المطبوع لا يُعد توقيعًا رقميًا ولا يثبت اعتماد أي أسرة قبل التحقق.',17));
  }
  const finalRow=detail?sealRow+1:endRow+1;
@@ -81,41 +83,56 @@ function workbook(sheets,detail){
  'xl/_rels/workbook.xml.rels':relationships([...sheets.map((s,i)=>['rId'+(i+1),'worksheet','worksheets/sheet'+(i+1)+'.xml']),['rId'+(sheets.length+1),'styles','styles.xml']]),'xl/styles.xml':stylePart};
  sheets.forEach((s,i)=>files['xl/worksheets/sheet'+(i+1)+'.xml']=s.sheet);
  if(detail){files['xl/worksheets/_rels/sheet1.xml.rels']=relationships([['rId1','drawing','../drawings/drawing1.xml']]);files['xl/drawings/drawing1.xml']=drawing(sheets[0].sealRow);files['xl/drawings/_rels/drawing1.xml.rels']=relationships([['rId1','image','../media/emblem.png'],['rId2','image','../media/seal.png']]);files['xl/media/emblem.png']=Uint8Array.from(atob(logo),c=>c.charCodeAt(0));files['xl/media/seal.png']=Uint8Array.from(atob(seal),c=>c.charCodeAt(0));}
+ sheets.forEach((sheet,i)=>{
+  if(i===0||sheet.name!=='مخيم')return;
+  const id=i+1;
+  files['xl/worksheets/_rels/sheet'+id+'.xml.rels']=relationships([['rId1','drawing','../drawings/drawing'+id+'.xml']]);
+  files['xl/drawings/drawing'+id+'.xml']=drawing(sheet.sealRow);
+  files['xl/drawings/_rels/drawing'+id+'.xml.rels']=files['xl/drawings/_rels/drawing1.xml.rels'];
+  files['[Content_Types].xml']=files['[Content_Types].xml'].replace('</Types>','<Override PartName="/xl/drawings/drawing'+id+'.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>');
+ });
  return zip(files);
 }
 const build=(rows,date,external=false)=>workbook([{name:'الإحصاءات',...makeSheet(rows,date,false,0,0,external)}],false);
-const buildDetailed=(rows,registered,persons,date,summary,reference='')=>workbook([{name:'سجل الأسر',...makeSheet(rows,date,true,registered,persons,false,null,reference)},...(summary?[{name:'الإحصاءات',...makeSheet(summary,date)}]:[])],true);
+const buildDetailed=(rows,registered,persons,date,summary,reference='',camp=[])=>workbook([{name:'سجل الأسر',...makeSheet(rows,date,true,registered,persons,false,null,reference)},...(summary?[{name:'الإحصاءات',...makeSheet(summary,date)}]:[]),...(camp.length?[{name:'مخيم',...makeSheet(camp,date,true,0,0,false,null,reference,true)}]:[])],true);
 const buildInstitution=(rows,registered,persons,date,recipient,reference='')=>workbook([{name:'سجل الأسر',...makeSheet(rows,date,true,registered,persons,false,recipient,reference)}],true);
 
-async function buildPdf(rows,registered,persons,date,reference='',active=()=>true){
+async function buildPdf(rows,registered,persons,date,reference='',active=()=>true,campRows=[]){
  const W=1684,H=1191,M=50,R=W-M, bottom=H-150;
  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Canvas unavailable');
  const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src='data:image/png;base64,'+src;});
  const [emblem,stamp]=await Promise.all([load(logo),load(seal)]);
  if(document.fonts)await document.fonts.ready;
- const pages=[], widths=[50,240,145,145,170,75,170,170,235,184];
- const headers=['م','الاسم الكامل','رقم الهوية','رقم الجوال','المنطقة','الأفراد','تاريخ التسجيل','آخر تحديث','الاحتياجات','حالة الاعتماد'];
+ const pages=[];let camp=false,widths=[50,240,145,145,170,75,170,170,235,184];
+ let headers=['م','الاسم الكامل','رقم الهوية','رقم الجوال','المنطقة','الأفراد','تاريخ التسجيل','آخر تحديث','الاحتياجات','حالة الاعتماد'];
  const font=(size,bold=false)=>{ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif';};
  const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
- const text=(v,x,y,size=22,color='#142B3F',bold=false,align='right',dir='rtl')=>{font(size,bold);ctx.fillStyle=color;ctx.textAlign=align;ctx.direction=dir;ctx.textBaseline='middle';ctx.fillText(String(v),x,y);};
+ const text=(v,x,y,size=22,color='#0B392F',bold=false,align='right',dir='rtl')=>{font(size,bold);ctx.fillStyle=color;ctx.textAlign=align;ctx.direction=dir;ctx.textBaseline='middle';ctx.fillText(String(v),x,y);};
  function wrap(v,w,size=20){font(size);const result=[];for(const para of String(v??'').split('\n')){let line='';for(const word of para.split(/\s+/)){if(!word)continue;const test=line?line+' '+word:word;if(ctx.measureText(test).width<=w){line=test;continue;}if(line)result.push(line);line='';for(const ch of word){if(line&&ctx.measureText(line+ch).width>w){result.push(line);line='';}line+=ch;}}result.push(line);}return result.length?result:[''];}
  let y=0,page=0;
- function begin(){page++;rect(0,0,W,H,'#FFFFFF');rect(M,40,W-2*M,116,'#142B3F');ctx.drawImage(emblem,R-104,49,96,96);text('آل برهم | الكشف الرسمي للأسر المسجلة',R-126,79,36,'#FFFFFF',true);text('بني سهيلا • التكافل والاستجابة الإنسانية | وثيقة إدارية سرية',R-126,126,23,'#F6DCA3');text('تاريخ الإصدار: '+date,R,185,21);text(reference,M,185,19,'#142B3F',false,'left','ltr');rect(M,212,W-2*M,55,'#EEF3F5');text('الأسر المسجلة: '+registered,R-22,239,25,'#142B3F',true);text('إجمالي الأفراد: '+persons,W/2,239,25,'#142B3F',true,'center');text('سري — للإدارة فقط',M+22,239,22,'#865D20',true,'left');let x=R;headers.forEach((h,i)=>{x-=widths[i];rect(x,282,widths[i]-1,58,'#29485D');text(h,x+widths[i]/2,311,18,'#FFFFFF',true,'center');});y=340;}
- function finish(){rect(M,H-115,W-2*M,2,'#B99A60');ctx.drawImage(stamp,R-78,H-102,72,72);text('إدارة آل برهم | سري — يُحفظ في مكان آمن ولا يعاد نشره دون موافقة.',R-90,H-79,19);text('الختم المطبوع ليس توقيعًا رقميًا ولا يثبت اعتماد الأسرة.',R-90,H-44,17);text('صفحة '+page,M,H-60,19,'#142B3F',true,'left');pages.push(Uint8Array.from(atob(canvas.toDataURL('image/jpeg',0.87).split(',')[1]),c=>c.charCodeAt(0)));}
+ function begin(){page++;rect(0,0,W,H,'#FFFFFF');rect(M,40,W-2*M,116,'#0B392F');ctx.drawImage(emblem,R-104,49,96,96);text(camp?'آل برهم | ملحق مخيم • للمراجعة':'آل برهم | الكشف الرسمي للأسر المسجلة',R-126,79,36,'#FFFFFF',true);text('بني سهيلا • التكافل والاستجابة الإنسانية | وثيقة إدارية سرية',R-126,126,23,'#F6DCA3');text('تاريخ الإصدار: '+date,R,185,21);text(reference,M,185,19,'#0B392F',false,'left','ltr');rect(M,212,W-2*M,55,'#EDF5F1');text(camp?'الصفوف الواردة: '+campRows.length:'الأسر المسجلة: '+registered,R-22,239,25,'#0B392F',true);text(camp?'خارج إحصاءات الأسر والأفراد':'إجمالي الأفراد: '+persons,W/2,239,25,'#0B392F',true,'center');text('سري — للإدارة فقط',M+22,239,22,'#865D20',true,'left');let x=R;headers.forEach((h,i)=>{x-=widths[i];rect(x,282,widths[i]-1,58,'#145444');text(h,x+widths[i]/2,311,18,'#FFFFFF',true,'center');});y=340;}
+ function finish(){rect(M,H-115,W-2*M,2,'#B99A60');ctx.drawImage(stamp,R-78,H-102,72,72);text('إدارة آل برهم | سري — يُحفظ في مكان آمن ولا يعاد نشره دون موافقة.',R-90,H-79,19);text('الختم المطبوع ليس توقيعًا رقميًا ولا يثبت اعتماد الأسرة.',R-90,H-44,17);text('عن إدارة آل برهم    |    الاسم والصفة: ..............................',M+760,H-79,18,'#123D33',true);text('التوقيع: ..............................     التاريخ: .... / .... / ........',M+760,H-44,18);text('صفحة '+page,M,H-60,19,'#0B392F',true,'left');pages.push(Uint8Array.from(atob(canvas.toDataURL('image/jpeg',0.87).split(',')[1]),c=>c.charCodeAt(0)));}
+ for(const section of [rows,...(campRows.length?[campRows]:[])]){
+ camp=section===campRows;
+ if(camp){
+  headers=['م','الاسم كما ورد','رقم الهوية','رقم الجوال','ملاحظات التدقيق'];
+  widths=[72,390,218,218,686];
+ }
  begin();
- for(let i=0;i<rows.length;i++){
+ for(let i=0;i<section.length;i++){
   if(!active())throw Error('Session changed');
-  const cells=widths.map((w,j)=>wrap(rows[i][j],w-14));let offset=0;const count=Math.max(...cells.map(c=>c.length));
+  const cells=widths.map((w,j)=>wrap(section[i][j],w-14));let offset=0;const count=Math.max(...cells.map(c=>c.length));
   while(offset<count){if(y+44>bottom){finish();begin();}
    const take=Math.min(count-offset,Math.max(1,Math.floor((bottom-y-16)/25)));const h=Math.max(44,take*25+16);let x=R;
-   cells.forEach((lines,j)=>{x-=widths[j];const bg=j===9?(rows[i][j]==='معتمدة'?'#DDF3E8':'#FFF1D6'):(i%2?'#EEF3F5':'#FFFFFF');rect(x,y,widths[j]-1,h-1,bg);rect(x,y+h-1,widths[j],1,'#CEDADF');const ltr=j===2||j===3;lines.slice(offset,offset+take).forEach((line,k)=>text(line,x+widths[j]/2,y+20+k*25,20,'#142B3F',false,'center',ltr?'ltr':'rtl'));});
+   cells.forEach((lines,j)=>{x-=widths[j];const bg=j===9?(section[i][j]==='معتمدة'?'#DDF3E8':'#FFF1D6'):(i%2?'#EDF5F1':'#FFFFFF');rect(x,y,widths[j]-1,h-1,bg);rect(x,y+h-1,widths[j],1,'#CEDADF');const ltr=j===2||j===3;lines.slice(offset,offset+take).forEach((line,k)=>text(line,x+widths[j]/2,y+20+k*25,20,'#0B392F',false,'center',ltr?'ltr':'rtl'));});
    y+=h;offset+=take;if(offset<count){finish();begin();}
   }
   if(i%40===39)await new Promise(resolve=>setTimeout(resolve,0));
  }
- if(!rows.length)text('لا توجد أسر مسجلة في هذه اللقطة.',R-20,y+35,24);
+ if(!section.length)text('لا توجد أسر مسجلة في هذه اللقطة.',R-20,y+35,24);
  finish();if(!active())throw Error('Session changed');
+ }
  // PDF 1.4 with one local JPEG per A4 landscape page; offsets are byte positions.
  const chunks=[], offsets=[0];let length=0;const add=v=>{const b=typeof v==='string'?utf(v):v;chunks.push(b);length+=b.length;};
  const obj=(id,parts)=>{offsets[id]=length;add(id+' 0 obj\n');parts.forEach(add);add('\nendobj\n');};
