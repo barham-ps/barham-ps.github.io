@@ -243,11 +243,14 @@
     border:1px solid var(--rule); border-radius:16px; background:var(--surface); box-shadow:var(--interior-shadow);
     padding:clamp(18px,2.6vw,34px); color:var(--fg);
   }
-  html[data-theme] #v-home .home-news-grid .home-news-card :is(h3,p,.news-date,.home-news-label) {
+  html[data-theme] #v-home .home-news-grid .home-news-card :is(h3,p,.news-date) {
     color:var(--fg2); text-shadow:none; line-height:1.8;
   }
   html[data-theme] #v-home .home-news-grid .home-news-card h3 {font-size:clamp(24px,2.4vw,34px); color:var(--fg); line-height:1.6}
-  html[data-theme] #v-home .home-news-grid .home-news-label {color:var(--highlight); border-color:var(--rule); background:var(--band)}
+  html[data-theme] #v-home .home-news-grid .home-news-card .news-teaser-copy .home-news-label {
+    color:#102f25; background:#f5d98e; border:1px solid #c8a355;
+    font-weight:800; line-height:1.7; text-shadow:none; opacity:1;
+  }
   html[data-theme] #v-home .home-news-grid .home-news-card .btn-gold {background:var(--gold-action); color:#11332a}
   html[data-theme] #home-latest-news {
     min-block-size:136px; color:var(--fg2);
