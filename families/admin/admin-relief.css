@@ -176,3 +176,15 @@ body.demo{background:radial-gradient(ellipse at 12% 0%,#d4e5ea 0,transparent 50%
   @media(prefers-reduced-transparency:reduce),(prefers-reduced-motion:reduce){.relief-admin .demo-card,.relief-admin .demo-stat{box-shadow:none}.relief-admin button{transition:none}}
   @media(forced-colors:active){.relief-admin .royal-heading::after{display:none}}
 }
+
+.demo #camp-intake{margin-block:24px;padding:clamp(12px,3vw,24px);border:1px solid #b69854;border-radius:18px;background:#103d34;color:#fff8e8}
+.demo #camp-intake h3,.demo #camp-intake label,.demo #camp-intake p{color:#fff8e8}
+.demo #camp-intake h3,.demo #camp-info{color:#ffe099}
+.demo #camp-intake :is(input,select){background:#fffdf6;color:#12392f;width:100%;min-height:46px}
+.demo #camp-intake .camp-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px}
+.demo #camp-intake [hidden]{display:none!important}
+.demo #camp-body td{color:#103d34;background:#fffdf6}
+.demo #camp-body tr:nth-child(even) td{background:#eef4ef}
+.demo #camp-body td:last-child{white-space:normal;min-width:10rem}
+.demo #camp-intake table{min-width:620px}
+@media print{body.demo #report #camp-intake{display:none!important}}

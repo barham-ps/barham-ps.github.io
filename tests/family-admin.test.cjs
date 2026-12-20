@@ -38,6 +38,7 @@ function setup(admin=true,options={}){
     async rpc(name,args){calls.push([name,args]);switch(name){
       case 'family_is_admin':return {data:options.isAdmin?await options.isAdmin():admin};
       case 'family_identity_admin_summary':return {data:{...summary}};
+      case 'family_identity_admin_camp_view':return {data:[{row:1,name:'اختبار',identity:'001230123',phone:'0590004567',repeated_id:true,registered_match:false}]};
       case 'family_identity_admin_private_report':if(options.delay)await options.delay;return {data:{...summary,generated_at:'2026-12-01T12:00:00Z',records}};
       case 'family_identity_admin_export_event':return {data:null};
       case 'family_identity_admin_activity':return {data:[]};
@@ -240,4 +241,26 @@ test('account switch invalidates an outstanding report even if the request succe
  assert.equal(e.get('admin-content').hidden,true);
  assert.equal(e.get('detail-rows').rows.length,0);
  assert.equal(x.timers.size,0);
+});
+
+test('camp intake requires the private report, masks identifiers and clears on hide',async()=>{
+ const {elements:e,calls,visibility}=setup();
+ await tick();
+ e.get('camp-load').onclick();await tick();
+ assert.ok(!calls.some(([n])=>n==='family_identity_admin_camp_view'));
+ e.get('load-detail').onclick();await tick();
+ e.get('camp-load').onclick();await tick();
+ assert.equal(e.get('camp-panel').hidden,false);
+ const body=e.get('camp-body');
+ assert.equal(body.rows.length,1);
+ assert.equal(body.rows[0][2].textContent,'•••••0123');
+ assert.match(body.rows[0][4].textContent,/مكررة/);
+ e.get('camp-filter').value='match';e.get('camp-filter').onchange();
+ assert.equal(body.rows.length,0);
+ e.get('camp-filter').value='';e.get('camp-search').value='٠١٢٣';e.get('camp-search').oninput();
+ assert.equal(body.rows.length,1);
+ visibility(true);
+ assert.equal(e.get('camp-panel').hidden,true);
+ assert.equal(body.rows.length,0);
+ assert.equal(e.get('camp-search').value,'');
 });
