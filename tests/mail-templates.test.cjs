@@ -42,3 +42,13 @@ test('template catalog can be reproduced without network or credentials',()=>{
  execFileSync(process.execPath,['scripts/build-email-templates.mjs','--check'],{stdio:'pipe'});
  assert.doesNotMatch(fs.readFileSync('scripts/build-pages.sh','utf8'),/supabase\/templates|supabase\/mail/);
 });
+
+test('Gmail OTP renders without inactive buttons or footer links',async()=>{
+ const {renderAuthEmail}=await import('../supabase/functions/_shared/mail-catalog.mjs');
+ for(const action of ['recovery','reauthentication']){
+  const {html}=renderAuthEmail(action,'0123456789',undefined,{linklessOtp:true});
+  assert.match(html,/0123456789/);
+  assert.doesNotMatch(html,/<a\b|فتح صفحة إدخال الرمز|الموقع الرسمي/);
+ }
+ assert.match(renderAuthEmail('signup',null,'synthetic_1234567890abcdef',{linklessOtp:true}).html,/href="https:.*verify\?token=/);
+});

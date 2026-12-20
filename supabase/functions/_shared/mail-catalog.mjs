@@ -57,10 +57,39 @@ export const EVENT_TEMPLATES=Object.freeze(events);
 const esc = value => String(value).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 function shell(t, {code, link, ref}={}) {
   const paras=t.paragraphs.map(p=>`<p style="margin:0 0 14px">${esc(p)}</p>`).join('');
-  const codeBlock=code?`<p style="margin:12px 0 6px;font-weight:bold">رمز التحقق</p><div dir="ltr" style="text-align:center;font-size:32px;letter-spacing:6px;color:#16382b;background:#f7f1df;border:1px solid #bfa46b;padding:18px;border-radius:10px;font-weight:bold">${code}</div>`:'';
-  const button=link?`<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:22px"><tr><td align="center"><a href="${link}" style="display:inline-block;padding:13px 25px;border-radius:8px;background:#184c3a;color:#fff;text-decoration:none;font-weight:bold;font-size:16px">${esc(t.action)}</a></td></tr></table>`:'';
-  const reference=ref?`<p style="margin:20px 0 0;color:#55675e;font-size:13px">مرجع الطلب: <span dir="ltr">${esc(ref)}</span></p>`:'';
-  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t.title)}</title></head><body style="margin:0;background:#f2f1ed;padding:16px;font-family:Tahoma,Arial,sans-serif;color:#183a2e;font-size:16px;line-height:1.85"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center"><table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background:#fff;border:1px solid #c9b17d;border-radius:14px;overflow:hidden;text-align:right"><tr><td style="background:#123b30;color:#f9e8bc;text-align:center;padding:24px 16px;border-bottom:4px solid #c9a95f"><p style="margin:0;font-size:26px;font-weight:bold">آل برهم</p><p style="margin:4px 0 0;font-size:14px">البوابة العائلية الرقمية | أصالة الجذور وعهد الأجيال</p></td></tr><tr><td style="padding:24px"><h1 style="font-size:22px;line-height:1.5;margin:0 0 20px;color:#123b30">${esc(t.title)}</h1><p style="margin:0 0 14px">السلام عليكم ورحمة الله وبركاته،</p>${paras}${codeBlock}${button}${reference}<p style="margin:24px 0 0;padding:12px;border-right:3px solid #c9a95f;background:#f7f4e9;color:#334c41;font-size:14px">${esc(t.safety||commonSafety)}</p><p style="margin:20px 0 0">مع التقدير،<br>إدارة بوابة آل برهم</p></td></tr><tr><td style="padding:16px;text-align:center;background:#f3f5f2;color:#455b4f;font-size:12px"><a style="color:#184c3a" href="${SITE}">الموقع الرسمي</a> • <a style="color:#184c3a" href="${portal('contact')}">التواصل</a> • <a style="color:#184c3a" href="${portal('privacy')}">الخصوصية</a><br>هذه رسالة آلية متعلقة بخدمات الحساب. لا تتضمن مرفقات أو كلمات مرور.</td></tr></table></td></tr></table></body></html>`;
+  const codeBlock=code?`
+    <div style="text-align:center;padding:13px 4px;background:#fcf7e9;border:1px solid #d5b773;border-radius:10px">
+      <p style="margin:0;color:#73521a;font-size:14px;font-weight:bold">رمز التحقق</p>
+      <div dir="ltr" style="font:bold 24px/1.6 monospace;letter-spacing:3px;color:#093b33;white-space:nowrap">${code}</div>
+    </div>`:'';
+  const button=link?`
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding-top:12px">
+      <a href="${link}" style="display:inline-block;padding:12px 22px;border:1px solid #bd9952;border-radius:8px;background:#094539;color:#fff9e9;text-decoration:none;font-weight:bold">${esc(t.action)}</a>
+    </td></tr></table>`:'';
+  const reference=ref?`<p style="margin:20px 0 0;color:#55675e;font-size:13px">مرجع الطلب: <span dir="ltr" style="word-break:break-all">${esc(ref)}</span></p>`:'';
+  const footer=link?`<a style="color:#184c3a" href="${SITE}">الموقع الرسمي</a>　•　<a style="color:#184c3a" href="${portal('contact')}">التواصل</a>　•　<a style="color:#184c3a" href="${portal('privacy')}">الخصوصية</a><br>`:'';
+  const category=code?'التحقق من الهوية':t.audience==='admin'?'مراسلات الإدارة':t.audience?'خدمات الأعضاء':'أمان الحساب';
+  return `<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(t.title)}</title></head>
+<body style="margin:0;background:#f4f0e6;padding:0">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:16px 8px">
+<table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;table-layout:fixed;background:#fffefa;border:1px solid #c6a660;border-radius:16px;overflow:hidden;text-align:right;font:16px/1.85 Tahoma,Arial,sans-serif;color:#213f37">
+<tr><td align="center" bgcolor="#07382f" style="background-image:linear-gradient(120deg,#052b26,#105448,#052b26);padding:16px 10px 21px;border-bottom:3px solid #d2ad63">
+  <div aria-hidden="true" style="color:#edd093;font-size:15px">─　✦　─</div>
+  <p style="margin:0;color:#ffe6aa;font:bold 36px/1.4 Georgia,'Times New Roman',serif">آل برهم</p>
+  <p style="margin:5px 0 0;color:#fff6df;font-size:13px">البوابة العائلية الرقمية　|　أصالة الجذور وعهد الأجيال</p>
+</td></tr>
+<tr><td style="padding:24px 20px">
+  <p style="margin:0;color:#845d19;font-size:14px;font-weight:bold">◆　${category}</p>
+  <h1 style="font-size:23px;line-height:1.5;margin:4px 0 16px;color:#07382f">${esc(t.title)}</h1>
+  <p style="margin:0 0 12px">السلام عليكم ورحمة الله وبركاته،</p>
+  ${paras}${codeBlock}${button}${reference}
+  <p style="margin:22px 0 0;padding:12px 14px;border-right:3px solid #be9449;background:#f7f3e8;color:#334c41;font-size:14px"><strong style="color:#755019">لأمانك</strong><br>${esc(t.safety||commonSafety)}</p>
+  <p style="margin:18px 0 0;font-size:14px">مع التقدير،<br><strong>إدارة بوابة آل برهم</strong></p>
+</td></tr>
+<tr><td style="padding:16px;text-align:center;background:#edf3ef;border-top:1px solid #d7ded6;color:#455b4f;font-size:13px">${footer}هذه رسالة آلية متعلقة بخدمات الحساب. لا تتضمن مرفقات أو كلمات مرور.</td></tr>
+</table></td></tr></table></body></html>`;
 }
 export function renderNative(key) {
   const t=Object.hasOwn(AUTH_TEMPLATES,key)&&AUTH_TEMPLATES[key];if(!t)throw new Error('Unknown auth template');
@@ -80,7 +109,7 @@ export function renderDeliveryTest() {
 }
 
 // Signed/privileged Auth Hook inputs only. URLs are pinned to this portal.
-export function renderAuthEmail(action, token, tokenHash) {
+export function renderAuthEmail(action, token, tokenHash, {linklessOtp=false}={}) {
   const actionToKey={
     signup:'confirmation',invite:'invite',magiclink:'magic_link',email:'magic_link',
     recovery:'recovery',email_change:'email_change',reauthentication:'reauthentication',
@@ -99,10 +128,10 @@ export function renderAuthEmail(action, token, tokenHash) {
     plainLink=u.toString();
     link=esc(plainLink);
   }
-  // Auth mail intentionally uses plain text over Graph; retain branded HTML for native fallback.
+  // Keep the plain text fallback independent of the Gmail HTML layout.
   // Recovery and reauthentication codes contain no links, tracking or attachments.
   const text = t.code
     ? ['آل برهم', '', action==='recovery'?'رمز استعادة كلمة المرور:':'رمز تأكيد الهوية:', code, '', 'أدخل الرمز في صفحة البوابة التي طلبت منه الرمز. لا تشارك الرمز مع أي شخص. إذا لم تطلبه، تجاهل الرسالة.'].join('\n')
     : ['آل برهم', '', t.title, '', ...t.paragraphs, ...(plainLink?['',t.action,plainLink]:[]), '', t.safety||commonSafety].join('\n');
-  return {subject:t.subject,html:shell(t,{code,link}),text};
+  return {subject:t.subject,html:shell(t,{code,link:code && linklessOtp ? undefined : link}),text};
 }
