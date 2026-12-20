@@ -36,12 +36,12 @@ const num=n=>new Intl.NumberFormat('ar-EG').format(n);
 const date=v=>new Intl.DateTimeFormat('ar-PS',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Gaza'}).format(new Date(v));
 const documentRef=(generated,kind='REG')=>'AB-'+kind+'-'+new Date(generated).toISOString().replace(/[-:TZ.]/g,'');
 const needs=m=>names.filter((_,i)=>m&(1<<i)).join('، ')||'—';
-const rows=s=>[['الأسر المسجلة',s.registered],['إجمالي الأفراد',s.persons],['الأسر المعتمدة',s.verified],['تحتاج المراجعة',s.pending],['مسجلة أو محدثة اليوم',s.today],['أسر لديها احتياجات',s.needs],...(Number.isInteger(s.camp_count)?[['مخيم • صفوف واردة للمراجعة',s.camp_count]]:[])];
+const rows=s=>[['تسجيلات الموقع',s.registered],['إجمالي الأفراد',s.persons],['الأسر المعتمدة',s.verified],['تحتاج المراجعة',s.pending],['مسجلة أو محدثة اليوم',s.today],['أسر لديها احتياجات',s.needs],...(Number.isInteger(s.camp_count)?[['أسماء ملف مخيم',s.camp_count]]:[])];
 function status(s,err=false){const el=$('admin-message');el.textContent=s;el.classList.toggle('error',err);el.hidden=false;}
 async function rpc(n,a={}){if(!db)throw Error('Unavailable');const {data,error}=await db.rpc(n,a);if(error)throw Object.assign(Error('Request failed'),{code:error.code});return data;}
 function hideReset(){clearTimeout(secretTimer);$('reset-value').textContent='';$('reset-secret').hidden=true;}
 function closeEditor(){selected=null;hideReset();$('record-editor').hidden=true;$('correction-form').reset();$('person-label').textContent='';}
-function hideDetails(){clearCamp();clearTimeout(detailTimer);report=null;setIdentifiers(false);$('needs-distribution').textContent='';$('report-reference').hidden=true;$('report-reference').textContent='';$('report-certification').hidden=true;closeEditor();$('details').hidden=true;$('detail-rows').replaceChildren();$('hide-detail').hidden=true;$('detail-date').textContent='';$('registry-search').value='';$('registry-filter').value='';}
+function hideDetails(){clearTimeout(detailTimer);report=null;setIdentifiers(false);$('needs-distribution').textContent='';$('report-reference').hidden=true;$('report-reference').textContent='';$('report-certification').hidden=true;closeEditor();$('details').hidden=true;$('detail-rows').replaceChildren();$('hide-detail').hidden=true;$('detail-date').textContent='';$('registry-search').value='';$('registry-filter').value='';}
 function wipe(){
  $('gmail-subject').value=$('gmail-subject').defaultValue||'';
  $('admin-message').hidden=true;$('admin-message').textContent='';
@@ -116,14 +116,55 @@ async function requireExportMfa(e){
 }
 async function pinFor(e,scope){const result=await window.AdminExportPin.confirm(db,scope,()=>allowed&&e===epoch&&!document.hidden,true);if(result!=='admin')throw Object.assign(Error('Export cancelled'),{code:'PIN_CANCEL'});}
 async function snapshot(e,kind='view'){await requireExportMfa(e);if(kind!=='view')await pinFor(e,'relief_'+kind);const r=validReport(await rpc('family_identity_admin_private_report',{p_confirm:true,p_kind:kind}));if(!allowed||e!==epoch||document.hidden)throw Error('Session changed');return r;}
-const details=r=>r.records.map((x,i)=>[i+1,x.name,x.identity,x.phone,x.area,x.persons,date(x.created_at),date(x.updated_at),needs(x.needs_mask),labels[x.review_status]]);
+// One line per source row. A shared phone alone never links households.
+function registerRows(r){
+ const remaining=new Set(r.records);
+ const result=r.camp.map(c=>{
+  const matches=r.records.filter(x=>x.identity===c.identity&&x.phone===c.phone);
+  const link=matches.length===1&&!c.repeated_id&&remaining.has(matches[0])?matches[0]:null;
+  if(link)remaining.delete(link);
+  const conflict=link&&link.name.trim()!==c.name.trim();
+  const profile=conflict?null:link;
+  return {...c,source:'مخيم',link,profile,review_status:profile?.review_status||'pending',
+    note:conflict?'اختلاف الاسم مع تسجيل الموقع':campIssues(c).join(' • ')};
+ });
+ for(const x of remaining)result.push({...x,source:'الموقع',profile:x,link:x,note:''});
+ return result;
+}
+function values(x,i){
+ const p=x.profile;
+ return [i+1,x.name,x.identity,x.phone,p?.area||'—',p?.persons??'—',p?date(p.created_at):'—',
+  p?date(p.updated_at):'—',[x.note,p?needs(p.needs_mask):''].filter(Boolean).join(' • ')||'—',
+  x.source+' • '+labels[x.review_status]];
+}
+const details=r=>registerRows(r).map(values);
 const statReport=r=>({camp_count:r.camp.length,registered:r.registered,persons:r.persons,verified:r.records.filter(x=>x.review_status==='verified').length,pending:r.records.filter(x=>x.review_status!=='verified').length,today:r.records.filter(x=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Gaza'}).format(new Date(x.updated_at))===new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Gaza'}).format(new Date(r.generated_at))).length,needs:r.records.filter(x=>x.needs_mask).length});
-function render(){if(!report)return;renderCamp();const q=$('registry-search').value.trim().toLowerCase(),f=$('registry-filter').value,sort=$('registry-sort').value;let rr=report.records.filter(x=>(!f||x.review_status===f)&&(!q||[x.name,x.area,x.identity,x.phone].some(v=>v.toLowerCase().includes(q))));if(sort==='date')rr.sort((a,b)=>Date.parse(b.updated_at)-Date.parse(a.updated_at));else if(sort==='size')rr.sort((a,b)=>b.persons-a.persons);else rr.sort((a,b)=>a.name.localeCompare(b.name,'ar'));const target=$('detail-rows');target.replaceChildren();rr.forEach((x,i)=>{const tr=target.insertRow();for(const v of [i+1,x.name,masked(x.identity),masked(x.phone),x.area,x.persons,date(x.created_at),date(x.updated_at),needs(x.needs_mask),labels[x.review_status]])tr.insertCell().textContent=String(v);const td=tr.insertCell();td.className='no-print';const b=document.createElement('button');b.type='button';b.textContent='إدارة';b.onclick=()=>edit(x);td.append(b);});$('filter-info').textContent='عرض '+num(rr.length)+' من '+num(report.registered)+' أسرة';$('detail-empty').hidden=rr.length!==0;$('needs-distribution').textContent=names.map((label,i)=>label+': '+num(rr.filter(x=>x.needs_mask&(1<<i)).length)).join(' • ');}
+function render(){
+ if(!report)return;
+ const q=$('registry-search').value.trim().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
+ const f=$('registry-filter').value,sort=$('registry-sort').value;
+ const all=registerRows(report);
+ $('details').setAttribute('data-compact',String(all.every(x=>!x.profile)));
+ const rr=all.filter(x=>(!f||(f==='camp'?x.source==='مخيم':f==='check'?!!x.note:x.review_status===f))&&
+  (!q||[x.name,x.link?.name,x.profile?.area,x.identity,x.phone].some(v=>v?.includes(q))));
+ if(sort==='date')rr.sort((a,b)=>(Date.parse(b.profile?.updated_at)||0)-(Date.parse(a.profile?.updated_at)||0));
+ if(sort==='size')rr.sort((a,b)=>(b.profile?.persons||0)-(a.profile?.persons||0));
+ if(sort==='name')rr.sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+ const target=$('detail-rows');target.replaceChildren();
+ rr.forEach((x,i)=>{
+  const tr=target.insertRow();
+  values(x,i).forEach((v,j)=>tr.insertCell().textContent=j===2||j===3?masked(v):String(v));
+  const td=tr.insertCell();td.className='no-print';
+  if(!x.link){td.textContent='وارد';return;}
+  const b=document.createElement('button');b.type='button';b.textContent=x.profile?'إدارة':'مراجعة تسجيل الموقع';
+  b.onclick=()=>edit(x.link);td.append(b);
+ });
+ $('filter-info').textContent='عرض '+num(rr.length)+' من '+num(all.length)+' سجلًا';
+ $('detail-empty').hidden=rr.length!==0;
+ $('needs-distribution').textContent=names.map((label,i)=>label+': '+num(rr.filter(x=>x.profile?.needs_mask&(1<<i)).length)).join(' • ');
+}
 function showReport(r){hideDetails();report=r;
- campRows=r.camp;
- $('intake-count').textContent=num(campRows.length);
- $('camp-load').hidden=true;
- $('camp-panel').hidden=false;
+ $('intake-count').textContent=num(r.camp.length);
  renewDetailTimer();$('report-reference').textContent='مرجع الكشف: '+documentRef(r.generated_at);$('report-reference').hidden=false;$('report-certification').hidden=false;const s=statReport(r);counters.forEach(id=>$(id).textContent=num(s[id]));const target=$('report-rows');target.replaceChildren();for(const [l,n] of rows(s)){const tr=target.insertRow();tr.insertCell().textContent=l;tr.insertCell().textContent=num(n);}$('report-date').textContent='تاريخ إعداد التقرير: '+date(r.generated_at);$('detail-date').textContent='لقطة السجل: '+date(r.generated_at);$('sync-hint').textContent='لقطة السجل: '+date(r.generated_at)+' • أخفِ السجل لاستئناف المزامنة';$('details').hidden=$('hide-detail').hidden=false;render();}
 function edit(x){if(!allowed||busy)return;closeEditor();selected=x;$('person-label').textContent=x.name+' • '+masked(x.identity);$('edit-name').value=x.name;$('edit-area').value=x.area;$('edit-size').value=x.persons;$('record-editor').hidden=false;$('record-editor').scrollIntoView({block:'nearest'});}
 $('toggle-identifiers').onclick=()=>{if(!allowed||busy||!report||document.hidden)return;
@@ -137,67 +178,18 @@ function campIssues(row){
   if(row.registered_match)issues.push('تطابق مع السجل');
   return issues;
 }
-const intakeExport=r=>r.camp.map(x=>[x.row,x.name,x.identity,x.phone,campIssues(x).join(' • ')||'بانتظار المراجعة']);
-let campRows=[];
-function clearCamp(){if(report)report.camp=[];
- campRows=[];
- $('camp-body').replaceChildren();
- $('camp-panel').hidden=true;
- $('camp-info').textContent='';
- $('camp-search').value='';
- $('camp-filter').value='';
- $('camp-load').hidden=false;
-}
-function renderCamp(){
- if(!report||$('camp-panel').hidden)return;
- const q=$('camp-search').value.trim().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
- const filter=$('camp-filter').value;
- const target=$('camp-body');
- target.replaceChildren();
- let count=0;
- for(const row of campRows){
-  const issues=campIssues(row);
-  if(filter==='check'&&!issues.length||filter==='match'&&!row.registered_match)continue;
-  if(q&&![row.name,row.phone,row.identity].some(v=>v.includes(q)))continue;
-  const tr=target.insertRow();
-  for(const value of [num(row.row),row.name,masked(row.identity),masked(row.phone),issues.join(' • ')||'بانتظار المراجعة']){
-   tr.insertCell().textContent=value;
-  }
-  count++;
- }
- $('camp-info').textContent='عرض '+num(count)+' من '+num(campRows.length)+' صفًا';
-}
-$('camp-search').oninput=renderCamp;
-$('camp-filter').onchange=renderCamp;
-$('camp-close').onclick=clearCamp;
-$('camp-load').onclick=()=>{
- if(!report||!window.confirm('فتح ملحق مخيم السري للمراجعة الإدارية؟'))return;
- const active=report;
- run(async e=>{
-  await requireExportMfa(e);
-  if(report!==active||document.hidden||e!==epoch||!allowed)return;
-  const data=await rpc('family_identity_admin_camp_view',{p_confirm:true});
-  if(report!==active||document.hidden||e!==epoch||!allowed)return;
-  if(!validCamp(data))throw Error('Invalid intake');
-  campRows=data;
-  $('camp-panel').hidden=false;
-  $('camp-load').hidden=true;
-  setIdentifiers(false);
-  renewDetailTimer();
- });
-};
 $('registry-search').oninput=render;$('registry-filter').onchange=render;$('registry-sort').onchange=render;
-$('load-detail').onclick=()=>{if(!window.confirm('عرض سجل الأسر وملحق مخيم بما فيهما أرقام الهوية والجوال؟'))return;run(async e=>{showReport(await snapshot(e));status('تم تحميل السجل. سيُغلق تلقائيًا بعد ٥ دقائق من عدم النشاط.');});};
+$('load-detail').onclick=()=>{if(!window.confirm('عرض سجل التكافل الموحّد بما فيه أرقام الهوية والجوال؟'))return;run(async e=>{showReport(await snapshot(e));$('details').scrollIntoView({block:'start'});status('تم تحميل السجل. سيُغلق تلقائيًا بعد ٥ دقائق من عدم النشاط.');});};
 $('hide-detail').onclick=hideDetails;$('cancel-edit').onclick=closeEditor;$('hide-reset').onclick=hideReset;
-$('correction-form').onsubmit=ev=>{ev.preventDefault();if(!selected||!window.confirm('هل تم التحقق من التصحيح؟ سيعاد السجل إلى المراجعة.'))return;const p_ref=selected.ref,p_name=$('edit-name').value.trim(),p_area=$('edit-area').value.trim(),p_size=Number($('edit-size').value);run(async e=>{await rpc('family_identity_admin_correct',{p_ref,p_name,p_area,p_size});closeEditor();showReport(await snapshot(e));status('تم حفظ التصحيح.');});};
-function review(p_status){if(!selected||!window.confirm(p_status==='verified'?'هل تحققت خارج النظام من ملكية الهوية وأهلية الأسرة؟':'إعادة السجل للمراجعة؟'))return;const p_ref=selected.ref;run(async e=>{await rpc('family_identity_admin_review',{p_ref,p_status});closeEditor();showReport(await snapshot(e));status('تم تحديث حالة الاعتماد.');});}
+$('correction-form').onsubmit=ev=>{ev.preventDefault();if(!selected||!window.confirm('هل تم التحقق من التصحيح؟ سيعاد السجل إلى المراجعة.'))return;const p_ref=selected.ref,p_name=$('edit-name').value.trim(),p_area=$('edit-area').value.trim(),p_size=Number($('edit-size').value);run(async e=>{await rpc('family_identity_admin_correct',{p_ref,p_name,p_area,p_size});closeEditor();showReport(await snapshot(e));$('details').scrollIntoView({block:'start'});status('تم حفظ التصحيح.');});};
+function review(p_status){if(!selected||!window.confirm(p_status==='verified'?'هل تحققت خارج النظام من ملكية الهوية وأهلية الأسرة؟':'إعادة السجل للمراجعة؟'))return;const p_ref=selected.ref;run(async e=>{await rpc('family_identity_admin_review',{p_ref,p_status});closeEditor();showReport(await snapshot(e));$('details').scrollIntoView({block:'start'});status('تم تحديث حالة الاعتماد.');});}
 $('verify-family').onclick=()=>review('verified');$('review-family').onclick=()=>review('review');
 $('reset-family').onclick=()=>{if(!selected||!window.confirm('أؤكد أنني تحققت مباشرة من ملكية الحساب، وسأسلم المفتاح لصاحبه فقط.'))return;const p_ref=selected.ref;run(async e=>{const t=await rpc('family_identity_admin_reset',{p_ref,p_verified:true});if(e!==epoch||document.hidden||!selected||selected.ref!==p_ref||! /^[a-f0-9]{48}$/.test(t))return;hideReset();$('reset-value').textContent=t;$('reset-secret').hidden=false;secretTimer=setTimeout(hideReset,60000);});};
 function download(bytes,filename){const blob=bytes instanceof Blob?bytes:new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 const stamp=()=>new Date().toISOString().slice(0,10);
-$('xlsx').onclick=()=>{if(!window.confirm('يشمل التصدير سجل الأسر وملحق مخيم ويتضمن الأسماء وأرقام الهوية والجوال كاملة. احفظه في مكان آمن ولا تشاركه دون موافقات.'))return;run(async e=>{const r=await snapshot(e,'xlsx');if(e!==epoch||document.hidden)return;download(window.ReliefReport.buildDetailed(details(r),r.registered,r.persons,date(r.generated_at),rows(statReport(r)),documentRef(r.generated_at),intakeExport(r)),'albarham-full-register-'+stamp()+'.xlsx');status('تم تجهيز سجل Excel التفصيلي.');});};
+$('xlsx').onclick=()=>{if(!window.confirm('يشمل التصدير سجل التكافل الموحّد ويتضمن الأسماء وأرقام الهوية والجوال كاملة. احفظه في مكان آمن ولا تشاركه دون موافقات.'))return;run(async e=>{const r=await snapshot(e,'xlsx');if(e!==epoch||document.hidden)return;download(window.ReliefReport.buildDetailed(details(r),registerRows(r).length,r.persons,date(r.generated_at),rows(statReport(r)),documentRef(r.generated_at)),'albarham-full-register-'+stamp()+'.xlsx');status('تم تجهيز سجل Excel التفصيلي.');});};
 $('summary-xlsx').onclick=()=>run(async e=>{await requireExportMfa(e);await pinFor(e,'relief_aggregate');const s=await fresh(e);await rpc('family_identity_admin_export_event',{p_kind:'aggregate'});if(e!==epoch||document.hidden)return;download(window.ReliefReport.build(rows(s),date(Date.now())),'albarham-statistics-'+stamp()+'.xlsx');status('تم تجهيز التقرير الإحصائي.');});
-$('pdf').onclick=()=>{if(!window.confirm('تنزيل سجل الأسر وملحق مخيم بصيغة PDF بما فيه أرقام الهوية والجوال؟ احفظه في مكان آمن.'))return;run(async e=>{const r=await snapshot(e,'pdf');const active=()=>allowed&&e===epoch&&!document.hidden;const pdf=await window.ReliefReport.buildPdf(details(r),r.registered,r.persons,date(r.generated_at),documentRef(r.generated_at),active,intakeExport(r));if(!active())return;download(pdf,'albarham-full-register-'+stamp()+'.pdf');status('تم تجهيز ملف PDF للتنزيل المباشر.');});};
+$('pdf').onclick=()=>{if(!window.confirm('تنزيل سجل التكافل الموحّد بصيغة PDF بما فيه أرقام الهوية والجوال؟ احفظه في مكان آمن.'))return;run(async e=>{const r=await snapshot(e,'pdf');const active=()=>allowed&&e===epoch&&!document.hidden;const pdf=await window.ReliefReport.buildPdf(details(r),registerRows(r).length,r.persons,date(r.generated_at),documentRef(r.generated_at),active);if(!active())return;download(pdf,'albarham-full-register-'+stamp()+'.pdf');status('تم تجهيز ملف PDF للتنزيل المباشر.');});};
 function draft(lang,s){const org=$('org-name').value.trim(),line='';return lang==='ar'?'السادة/ '+(org||'المؤسسة الإنسانية المحترمة')+'،\nتحية طيبة وبعد،\nنتواصل معكم باسم إدارة التكافل والاستجابة الإنسانية لآل برهم في بني سهيلا، قطاع غزة، لبحث فرص التنسيق وتقديم الدعم الإنساني للأسر وفق معايير الاستحقاق. '+line+'\nنرجو إفادتنا بإجراءات التعاون وقنوات التواصل الرسمية وآليات حماية البيانات. نلتزم بعدم مشاركة السجلات الشخصية دون موافقة وضمانات مناسبة.\nمع التقدير،\nإدارة التكافل والاستجابة الإنسانية – آل برهم':'Dear '+(org||'Humanitarian Organization')+',\nOn behalf of the Al Barham humanitarian coordination team in Bani Suheila, Gaza, we would welcome the opportunity to coordinate humanitarian assistance in accordance with eligibility criteria. '+line+'\nPlease advise on partnership procedures, official contact channels and data protection safeguards. Personal records will not be shared without appropriate consent and safeguards.\nKind regards,\nAl Barham Humanitarian Coordination Team';}
 function prepare(lang){run(async e=>{const s=await fresh(e);await rpc('family_identity_admin_export_event',{p_kind:'outreach_draft'});if(e!==epoch||document.hidden)return;$('outreach-message').value=draft(lang,s);status('تم إعداد المسودة؛ لم تُرسل.');});}
 $('draft-ar').onclick=()=>prepare('ar');$('draft-en').onclick=()=>prepare('en');
