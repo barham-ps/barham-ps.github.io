@@ -21,7 +21,7 @@ function setup(admin=true,options={}){
     querySelectorAll(){return[]},append(){},replaceChildren(){this.rows=[]},
     insertRow(){const row=[];this.rows.push(row);return{insertCell(){const c={append(){}};row.push(c);return c;}}}
   }]));
-  const summary={registered:7,persons:32,verified:5,pending:2,today:7,needs:3,registration_open:true,updates_open:false};
+  const summary={camp_count:1,registered:7,persons:32,verified:5,pending:2,today:7,needs:3,registration_open:true,updates_open:false};
   const records=Array.from({length:7},(_,i)=>({name:'اسم تجريبي '+i,ref:i.toString(16).padStart(64,'0'),review_status:i<5?'verified':'pending',needs_mask:i<3?1:0,identity:'001230123',phone:'0590004567',area:'منطقة اختبار',persons:i<4?5:4,created_at:'2026-12-01T12:00:00Z',updated_at:'2026-12-01T12:00:00Z'}));
   const calls=[];
   let mfaTime=options.stale?0:Math.floor(Date.now()/1000),challenges=0;
@@ -39,7 +39,7 @@ function setup(admin=true,options={}){
       case 'family_is_admin':return {data:options.isAdmin?await options.isAdmin():admin};
       case 'family_identity_admin_summary':return {data:{...summary}};
       case 'family_identity_admin_camp_view':return {data:[{row:1,name:'اختبار',identity:'001230123',phone:'0590004567',repeated_id:true,registered_match:false}]};
-      case 'family_identity_admin_private_report':if(options.delay)await options.delay;return {data:{...summary,generated_at:'2026-12-01T12:00:00Z',records}};
+      case 'family_identity_admin_private_report':if(options.delay)await options.delay;return {data:{...summary,generated_at:'2026-12-01T12:00:00Z',records,camp:[{row:1,name:'اختبار',identity:'001230123',phone:'0590004567',repeated_id:true,registered_match:false}]}};
       case 'family_identity_admin_export_event':return {data:null};
       case 'family_identity_admin_activity':return {data:[]};
       case 'family_identity_admin_institutions':return {data:[{id:'example-org',name:'Test organization',email:'test@example.invalid',active:true,consents:0}]};
@@ -60,7 +60,7 @@ test('admin shows current totals, saves current settings, closes service and dow
   await tick();
   assert.equal(e.get('admin-content').hidden,false);
   assert.equal(e.get('registered').textContent,new Intl.NumberFormat('ar-EG').format(7));
-  assert.equal(e.get('report-rows').rows.length,6);
+  assert.equal(e.get('report-rows').rows.length,7);
   e.get('updates-open').checked=true;
   await e.get('save-settings').onclick();
   assert.equal(summary.updates_open,true);
@@ -249,8 +249,8 @@ test('camp intake requires the private report, masks identifiers and clears on h
  e.get('camp-load').onclick();await tick();
  assert.ok(!calls.some(([n])=>n==='family_identity_admin_camp_view'));
  e.get('load-detail').onclick();await tick();
- e.get('camp-load').onclick();await tick();
  assert.equal(e.get('camp-panel').hidden,false);
+ assert.equal(e.get('intake-count').textContent,'١');
  const body=e.get('camp-body');
  assert.equal(body.rows.length,1);
  assert.equal(body.rows[0][2].textContent,'•••••0123');
@@ -263,4 +263,27 @@ test('camp intake requires the private report, masks identifiers and clears on h
  assert.equal(e.get('camp-panel').hidden,true);
  assert.equal(body.rows.length,0);
  assert.equal(e.get('camp-search').value,'');
+});
+
+test('private exports separate camp rows and repeat signature fields on each PDF page',async()=>{
+ const camp=Array.from({length:31},(_,i)=>[i+1,'اختبار','012345678','0591234567','للمراجعة']);
+ const source=read('families/admin/report-xlsx.js');
+ const window={},pages=[];
+ let lines=[];
+ class Image{set src(v){this.onload();}}
+ const ctx={fillText(t){lines.push(t);},drawImage(){},fillRect(){},measureText(t){return {width:t.length*10};}};
+ const document={createElement(){return {getContext:()=>ctx,toDataURL(){pages.push(lines);lines=[];return 'data:image/jpeg;base64,AA==';}};}};
+ vm.runInNewContext(source,{window,document,Image,atob,TextEncoder,Blob,setTimeout});
+ const api=window.ReliefReport;
+ const xlsx=Buffer.from(api.buildDetailed([],0,0,'test',[['الأسر المسجلة',0]],'ref',camp)).toString();
+ assert.match(xlsx,/sheet name="مخيم"/);
+ assert.match(xlsx,/xl\/drawings\/drawing3.xml/);
+ assert.equal(xlsx.split('0591234567').length-1,31);
+ const pdf=await api.buildPdf([],0,0,'test','ref',()=>true,camp);
+ assert.equal(pdf.type,'application/pdf');
+ assert.ok(pages.length>=3);
+ assert.ok(pages.slice(1).every(page=>page.some(t=>t.includes('ملحق مخيم'))));
+ assert.ok(pages.every(page=>page.some(t=>t.includes('التوقيع:'))));
+ assert.equal(pages.flat().filter(t=>t==='0591234567').length,31);
+ assert.ok(!pages[0].includes('0591234567'));
 });

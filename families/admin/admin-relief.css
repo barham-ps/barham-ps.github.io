@@ -243,3 +243,24 @@ body.demo{background:radial-gradient(ellipse at 12% 0%,#d4e5ea 0,transparent 50%
     .relief-admin .royal-heading,.relief-admin #report :is(.report-header,#camp-intake){background:#103d34}
   }
 }
+
+@media screen{
+ .relief-admin #report .register-intake{display:flex;align-items:center;gap:14px;padding:14px;background:#eef5ef;color:#10382e;border:1px solid #bfd2c7;border-inline-start:4px solid #b78c3b;border-radius:12px}
+ .relief-admin #intake-count{font-size:1.8rem;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+ .relief-admin #report .register-intake small{display:block;line-height:1.7;color:#375449}
+ .relief-admin #report .registry-actions{gap:10px}
+ .relief-admin #report .registry-actions details{flex:1 1 200px}
+ .relief-admin #report .registry-actions summary{justify-content:center;background:#fcf4dd;border:1px solid #bf9e58;border-radius:10px}
+ .relief-admin #report .registry-actions .demo-row{margin-top:10px}
+ .relief-admin #report .report-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse}
+ .relief-admin #report .report-table :is(th,td){padding:10px 14px;line-height:1.6;white-space:normal;overflow-wrap:anywhere}
+ .relief-admin #report .report-table th{background:#0b392f;color:#fff3d5}
+ .relief-admin #report .report-table :is(th,td):last-child{text-align:center;width:25%;font-weight:800}
+ .relief-admin #report .report-table tbody tr:nth-child(even) td{background:#f0f6f2}
+ .relief-admin #report .report-table tbody tr:last-child td{background:#fcf3db;color:#573d0b}
+ .relief-admin #report .report-certification{border:1px solid #b68e42;background:#fffdf6;color:#143c32;border-radius:12px;padding:16px}
+ .relief-admin #report .report-certification strong{color:#0b392f}
+ .relief-admin #report .signature-line{line-height:2;overflow-wrap:anywhere}
+ .relief-admin #report .camp-jump{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:#124737;text-decoration:underline;text-underline-offset:5px}
+ .relief-admin #camp-intake{scroll-margin-top:90px}
+}
