@@ -54,7 +54,21 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
       assert.equal(await page.locator('link[href*="cloudflare-2027.css"]').count(),hostScoped?1:0,host+route);
       if(route==='/#home'){
         assert.equal(await page.locator('.next-services').isVisible(),cf);
-        if(cf)assert.equal(await page.locator('.next-bento a').count(),4);
+        if(cf){
+          assert.equal(await page.locator('.next-bento a').count(),4);
+          const guide=page.locator('.service-guide details');
+          assert.deepEqual(await guide.locator('a').evaluateAll(items=>items.map(a=>a.hash)),['#register','#login','#verify']);
+          for(const item of await guide.all()){
+            const toggle=item.locator('summary');
+            await toggle.focus();
+            await toggle.press('Enter');
+            assert.ok(await item.locator('a').isVisible());
+            assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+            await toggle.press('Space');
+            assert.ok(await item.locator('a').isHidden());
+          }
+          await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+        }
       }
       if(route==='/#login'){await page.locator('#logForm').waitFor({state:'visible'});assert.equal(await page.locator('#logForm button[type=submit]').evaluate(e=>getComputedStyle(e).justifyContent),'center');await page.locator('#logForm .test-widget').waitFor({state:'visible'});}
       if(route==='/#register'){await page.locator('#regForm').waitFor({state:'visible'});await page.locator('#regForm .test-widget').waitFor({state:'visible'});assert.equal(await page.locator('#regForm button[type=submit]').evaluate(e=>getComputedStyle(e).justifyContent),'center');}
