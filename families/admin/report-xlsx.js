@@ -19,21 +19,21 @@ const fill=color=>'<fill><patternFill patternType="solid"><fgColor rgb="FF'+colo
 const xf=(f,bg,border=0,align='center',format=0)=>'<xf numFmtId="'+format+'" fontId="'+f+'" fillId="'+bg+'" borderId="'+border+'" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1" applyNumberFormat="1"><alignment horizontal="'+align+'" vertical="center" wrapText="1"/></xf>';
 // Styles: title, subtitle, table header, alternating body, text-preserved identifiers,
 // gold headings, numeric KPI cards, and explicit review status colors.
-const fonts=[font(11,'142B3F'),font(18,'FFFFFF',true),font(12,'F6DCA3',true),font(12,'FFFFFF',true),font(11,'142B3F',true),font(16,'142B3F',true),font(10,'6F531F',true),font(11,'176746',true),font(11,'8A530B',true),font(11,'A83736',true)];
-const fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>',...['142B3F','29485D','9A7431','FFFDF7','F1ECE0','F5EAD0','DDF3E8','FFF1D6','FCE4E3'].map(fill)];
+const fonts=[font(11,'09392F'),font(19,'FFF4D8',true),font(12,'F6DCA3',true),font(12,'FFFFFF',true),font(11,'09392F',true),font(16,'09392F',true),font(10,'6F531F',true),font(11,'176746',true),font(11,'8A530B',true),font(11,'A83736',true)];
+const fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>',...['09392F','135144','785616','FFFDF7','EFF5F1','F5EAD0','DDF3E8','FFF1D6','FCE4E3'].map(fill)];
 const borders=['<border><left/><right/><top/><bottom/><diagonal/></border>','<border><left/><right/><top/><bottom style="thin"><color rgb="FFD3DFE2"/></bottom><diagonal/></border>'];
 const styles=[xf(0,0),xf(1,2),xf(2,2),xf(3,3),xf(4,5,1),xf(0,5,1,'right'),xf(4,6,1),xf(0,6,1,'right'),xf(4,5,1,'center',49),xf(4,6,1,'center',49),xf(3,4),xf(6,7),xf(5,7),xf(7,8,1),xf(8,9,1),xf(9,10,1),xf(3,2),xf(6,7,0,'right')];
 const section=(tag,arr)=>'<'+tag+' count="'+arr.length+'">'+arr.join('')+'</'+tag+'>';
 const stylePart=head+'<styleSheet xmlns="'+ns+'">'+section('fonts',fonts)+section('fills',fills)+section('borders',borders)+'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+section('cellXfs',styles)+'<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 function makeSheet(rows,reportDate,detail=false,registered=0,persons=0,external=false,recipient=null,reference='',camp=false){
  const headers=camp?['م','الاسم كما ورد','رقم الهوية','رقم الجوال','الحالة وملاحظات التدقيق']:detail?['م','الاسم الكامل','رقم الهوية الكامل','رقم الجوال الكامل','المنطقة','عدد الأفراد','تاريخ التسجيل','آخر تحديث','الاحتياجات والملاحظات','المصدر والحالة',...(recipient?['تاريخ الموافقة']:[])]:['المؤشر','العدد'];
- const widths=camp?[8,38,22,22,64]:detail?[5,30,17,17,20,10,21,21,32,18,...(recipient?[21]:[])]:[36,18],last=col(headers.length-1),body=[],merges=[];
+ const widths=camp?[7,34,19,19,42]:detail?[5,30,17,17,20,10,21,21,32,18,...(recipient?[21]:[])]:[36,18],last=col(headers.length-1),body=[],merges=[];
  const row=(r,h,c)=>body.push('<row r="'+r+'" ht="'+h+'" customHeight="1">'+c.join('')+'</row>');
  const band=(r,a,b,v,style)=>{if(a!==b)merges.push(col(a)+r+':'+col(b)+r);return [t(col(a)+r,v,style)];};
  const title=camp?'سجل التكافل والاستجابة الإنسانية':detail?'سجل التكافل والاستجابة الإنسانية':external?'ملخص إنساني مجمّع':'لوحة المؤشرات الإحصائية';
  const top=detail?2:0;
- row(1,29,[...(detail?band(1,0,1,'',1):[]),...band(1,top,headers.length-1,'آل برهم | '+title,1)]);
- row(2,25,[...(detail?band(2,0,1,'',2):[]),...band(2,top,headers.length-1,'بني سهيلا • التكافل والاستجابة الإنسانية | '+(recipient?'نسخة تحقق إغاثي':'وثيقة إدارية'),2)]);
+ row(1,36,[...(detail?band(1,0,1,'',1):[]),...band(1,top,headers.length-1,'آل برهم | '+title,1)]);
+ row(2,28,[...(detail?band(2,0,1,'',2):[]),...band(2,top,headers.length-1,'إدارة آل برهم   •   بني سهيلا، غزة   |   '+(recipient?'نسخة تحقق إغاثي':'سري للإدارة فقط'),2)]);
  row(3,32,band(3,0,headers.length-1,'تاريخ الإصدار: '+reportDate+(reference?'  |  مرجع الكشف: '+reference:'')+(recipient?'  |  المستلم: '+recipient.name+' — '+recipient.email:''),17));
  let headerRow=5;
  if(camp){
@@ -48,7 +48,7 @@ function makeSheet(rows,reportDate,detail=false,registered=0,persons=0,external=
  }else row(4,25,band(4,0,1,'إجمالي المؤشرات من لقطة السجل',10));
  row(headerRow,34,headers.map((h,i)=>t(col(i)+headerRow,h,3)));
  rows.forEach((values,i)=>{
-  const r=headerRow+i+1,alt=i%2===1;const height=camp?46:detail?Math.max(46, Math.ceil(String(values[8]||'').length/36)*17+10, Math.ceil(String(values[1]||'').length/31)*17+10):32;
+  const r=headerRow+i+1,alt=i%2===1;const height=camp?38:detail?Math.max(46, Math.ceil(String(values[8]||'').length/36)*17+10, Math.ceil(String(values[1]||'').length/31)*17+10):32;
   row(r,height,values.map((v,j)=>{
    const ref=col(j)+r;
    if(detail&&(j===2||j===3))return t(ref,v,alt?9:8);
@@ -61,12 +61,12 @@ function makeSheet(rows,reportDate,detail=false,registered=0,persons=0,external=
  row(endRow+1,38,band(endRow+1,0,headers.length-1,recipient?'سري — للمؤسسة المحددة للتحقق الإغاثي فقط. يمنع إعادة المشاركة.':detail?'سري — بيانات الهوية والجوال كاملة. لا يتضمن كلمات مرور. يُحفظ لدى الإدارة في مكان آمن.':'المؤشرات حسب بيانات الأسر المسجلة وقت إعداد التقرير.',17));
  const sealRow=endRow+2;
  if(detail){
-  row(sealRow,104,[...band(sealRow,0,camp?1:2,'',4),...band(sealRow,camp?2:3,headers.length-1,'جهة الإصدار: إدارة آل برهم | التكافل والاستجابة الإنسانية\nبني سهيلا، قطاع غزة — barham-ps.github.io\nمرجع الكشف: '+(reference||'—')+'\nاعتماد وتوقيع المسؤول المخوّل عن آل برهم\nالاسم: ..........................    الصفة: ....................    التاريخ: .... / .... / ........\nالتوقيع: ........................................',17)]);
+  row(sealRow,122,[...band(sealRow,0,camp?1:2,'',4),...band(sealRow,camp?2:3,headers.length-1,'جهة الإصدار: إدارة آل برهم | التكافل والاستجابة الإنسانية\nبني سهيلا، قطاع غزة — barham-ps.github.io\nمرجع الكشف: '+(reference||'—')+'\nإعداد: ..........................    مراجعة: ..........................\nاعتماد وتوقيع المسؤول المخوّل عن آل برهم\nالاسم: ..........................    الصفة: ....................    التاريخ: .... / .... / ........\nالتوقيع: ........................................',17)]);
   row(sealRow+1,26,band(sealRow+1,0,headers.length-1,'الختم الإداري المطبوع لا يُعد توقيعًا رقميًا ولا يثبت اعتماد أي أسرة قبل التحقق.',17));
  }
  const finalRow=detail?sealRow+1:endRow+1;
  const pane='';
- const sheet=head+'<worksheet xmlns="'+ns+'" xmlns:r="'+rel+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:'+last+finalRow+'"/><sheetViews><sheetView workbookViewId="0" rightToLeft="1" showGridLines="0" zoomScale="'+(detail?75:100)+'">'+pane+'</sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols><sheetData>'+body.join('')+'</sheetData>'+(rows.length?'<autoFilter ref="A'+headerRow+':'+last+(endRow-1)+'"/>':'')+'<mergeCells count="'+merges.length+'">'+merges.map(ref=>'<mergeCell ref="'+ref+'"/>').join('')+'</mergeCells><printOptions horizontalCentered="1"/><pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.15" footer="0.2"/><pageSetup orientation="'+(detail?'landscape':'portrait')+'" paperSize="'+9+'" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>'+xml('&Lآل برهم | سري&C& P / &N'.replace('& P','&P'))+'</oddFooter></headerFooter>'+(detail?'<drawing r:id="rId1"/>':'')+'</worksheet>';
+ const sheet=head+'<worksheet xmlns="'+ns+'" xmlns:r="'+rel+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:'+last+finalRow+'"/><sheetViews><sheetView workbookViewId="0" rightToLeft="1" showGridLines="0" zoomScale="'+(detail?75:100)+'">'+pane+'</sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols><sheetData>'+body.join('')+'</sheetData>'+(rows.length?'<autoFilter ref="A'+headerRow+':'+last+(endRow-1)+'"/>':'')+'<mergeCells count="'+merges.length+'">'+merges.map(ref=>'<mergeCell ref="'+ref+'"/>').join('')+'</mergeCells><printOptions horizontalCentered="1"/><pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.15" footer="0.2"/><pageSetup orientation="'+(detail&&!camp?'landscape':'portrait')+'" paperSize="'+9+'" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>'+xml('&Lآل برهم | سري&C& P / &N'.replace('& P','&P'))+'</oddFooter></headerFooter>'+(detail?'<drawing r:id="rId1"/>':'')+'</worksheet>';
  return {sheet,last,endRow:finalRow,headerRow,sealRow};
 }
 const logo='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';
@@ -79,7 +79,7 @@ function workbook(sheets,detail){
  const overrides=[['/xl/workbook.xml','sheet.main'],['/xl/styles.xml','styles'],...sheets.map((s,i)=>['/xl/worksheets/sheet'+(i+1)+'.xml','worksheet'])];
  const files={'[Content_Types].xml':head+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+(detail?'<Default Extension="png" ContentType="image/png"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>':'')+overrides.map(([path,type])=>'<Override PartName="'+path+'" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.'+type+'+xml"/>').join('')+'</Types>',
  '_rels/.rels':relationships([['rId1','officeDocument','xl/workbook.xml']]),
- 'xl/workbook.xml':head+'<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><bookViews><workbookView/></bookViews><sheets>'+sheets.map((s,i)=>'<sheet name="'+xml(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets><definedNames>'+sheets.map((s,i)=>'<definedName name="_xlnm.Print_Area" localSheetId="'+i+'">'+xml("'"+s.name+"'!$A$1:$"+s.last+'$'+s.endRow)+'</definedName><definedName name="_xlnm.Print_Titles" localSheetId="'+i+'">'+xml("'"+s.name+"'!$"+(detail&&i===0?7:s.headerRow)+':$'+s.headerRow)+'</definedName>').join('')+'</definedNames></workbook>',
+ 'xl/workbook.xml':head+'<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><bookViews><workbookView/></bookViews><sheets>'+sheets.map((s,i)=>'<sheet name="'+xml(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets><definedNames>'+sheets.map((s,i)=>'<definedName name="_xlnm.Print_Area" localSheetId="'+i+'">'+xml("'"+s.name+"'!$A$1:$"+s.last+'$'+s.endRow)+'</definedName><definedName name="_xlnm.Print_Titles" localSheetId="'+i+'">'+xml("'"+s.name+"'!$"+(detail&&i===0?(s.headerRow===5?1:7):s.headerRow)+':$'+s.headerRow)+'</definedName>').join('')+'</definedNames></workbook>',
  'xl/_rels/workbook.xml.rels':relationships([...sheets.map((s,i)=>['rId'+(i+1),'worksheet','worksheets/sheet'+(i+1)+'.xml']),['rId'+(sheets.length+1),'styles','styles.xml']]),'xl/styles.xml':stylePart};
  sheets.forEach((s,i)=>files['xl/worksheets/sheet'+(i+1)+'.xml']=s.sheet);
  if(detail){files['xl/worksheets/_rels/sheet1.xml.rels']=relationships([['rId1','drawing','../drawings/drawing1.xml']]);files['xl/drawings/drawing1.xml']=drawing(sheets[0].sealRow);files['xl/drawings/_rels/drawing1.xml.rels']=relationships([['rId1','image','../media/emblem.png'],['rId2','image','../media/seal.png']]);files['xl/media/emblem.png']=Uint8Array.from(atob(logo),c=>c.charCodeAt(0));files['xl/media/seal.png']=Uint8Array.from(atob(seal),c=>c.charCodeAt(0));}
@@ -96,44 +96,89 @@ const buildDetailed=(rows,registered,persons,date,summary,reference='')=>{
 const buildInstitution=(rows,registered,persons,date,recipient,reference='')=>workbook([{name:'سجل الأسر',...makeSheet(rows,date,true,registered,persons,false,recipient,reference)}],true);
 
 async function buildPdf(rows,registered,persons,date,reference='',active=()=>true){
- const W=1684,H=1191,M=50,R=W-M, bottom=H-150;
+ const camp=compactRows(rows), W=camp?1191:1684,H=camp?1684:1191;
+ const M=50,R=W-M,bottom=H-227;
+ const paper=camp?[595.28,841.89]:[841.89,595.28];
  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Canvas unavailable');
  const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src='data:image/png;base64,'+src;});
  const [emblem,stamp]=await Promise.all([load(logo),load(seal)]);
  if(document.fonts)await document.fonts.ready;
- const pages=[];const camp=compactRows(rows);let widths=[50,240,145,145,170,75,170,170,235,184];
+ const pages=[];let widths=[50,240,145,145,170,75,170,170,235,184];
  let headers=['م','الاسم الكامل','رقم الهوية','رقم الجوال','المنطقة','الأفراد','تاريخ التسجيل','آخر تحديث','الاحتياجات','المصدر والحالة'];
  const font=(size,bold=false)=>{ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif';};
  const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
  const text=(v,x,y,size=22,color='#0B392F',bold=false,align='right',dir='rtl')=>{font(size,bold);ctx.fillStyle=color;ctx.textAlign=align;ctx.direction=dir;ctx.textBaseline='middle';ctx.fillText(String(v),x,y);};
  function wrap(v,w,size=20){font(size);const result=[];for(const para of String(v??'').split('\n')){let line='';for(const word of para.split(/\s+/)){if(!word)continue;const test=line?line+' '+word:word;if(ctx.measureText(test).width<=w){line=test;continue;}if(line)result.push(line);line='';for(const ch of word){if(line&&ctx.measureText(line+ch).width>w){result.push(line);line='';}line+=ch;}}result.push(line);}return result.length?result:[''];}
- let y=0,page=0;
- function begin(){page++;rect(0,0,W,H,'#FFFFFF');rect(M,40,W-2*M,116,'#0B392F');ctx.drawImage(emblem,R-104,49,96,96);text('آل برهم | سجل التكافل والاستجابة الإنسانية',R-126,79,36,'#FFFFFF',true);text('بني سهيلا • التكافل والاستجابة الإنسانية | وثيقة إدارية سرية',R-126,126,23,'#F6DCA3');text('تاريخ الإصدار: '+date,R,185,21);text(reference,M,185,19,'#0B392F',false,'left','ltr');rect(M,212,W-2*M,55,'#EDF5F1');text('عدد الأسماء: '+rows.length,R-22,239,25,'#0B392F',true);text(camp?'قائمة للمراجعة':'أفراد تسجيلات الموقع: '+persons,W/2,239,25,'#0B392F',true,'center');text('سري — للإدارة فقط',M+22,239,22,'#865D20',true,'left');let x=R;headers.forEach((h,i)=>{x-=widths[i];rect(x,282,widths[i]-1,58,'#145444');text(h,x+widths[i]/2,311,18,'#FFFFFF',true,'center');});y=340;}
- function finish(){rect(M,H-115,W-2*M,2,'#B99A60');ctx.drawImage(stamp,R-78,H-102,72,72);text('إدارة آل برهم | سري — يُحفظ في مكان آمن ولا يعاد نشره دون موافقة.',R-90,H-79,19);text('الختم المطبوع ليس توقيعًا رقميًا ولا يثبت اعتماد الأسرة.',R-90,H-44,17);text('عن إدارة آل برهم    |    الاسم والصفة: ..............................',M+760,H-79,18,'#123D33',true);text('التوقيع: ..............................     التاريخ: .... / .... / ........',M+760,H-44,18);text('صفحة '+page,M,H-60,19,'#0B392F',true,'left');pages.push(Uint8Array.from(atob(canvas.toDataURL('image/jpeg',0.87).split(',')[1]),c=>c.charCodeAt(0)));}
+ let y=0,page=0,pageRows=0;
+ const ink='#0A382F',gold='#C9A359',cream='#FAF5E9';
+ const mid=W/2,inner=R-M;
+ function begin(){
+  page++;pageRows=0;
+  rect(0,0,W,H,'#FFFFFF');
+  rect(M,44,inner,142,ink);rect(M,186,inner,6,gold);
+  rect(R-142,65,2,100,gold);ctx.drawImage(emblem,R-127,59,110,110);
+  text('إدارة آل برهم   /   بني سهيلا، غزة',R-167,83,22,'#F1D89A',true);
+  text('سجل التكافل والاستجابة الإنسانية',R-167,139,36,'#FFFFFF',true);
+  text('سري • للإدارة فقط',M+24,88,20,'#FFF1C9',true,'left');
+  text('AL BARHAM',M+24,139,21,'#FFFFFF',true,'left','ltr');
+  text('تاريخ الإصدار: '+date,R,226,20,ink);
+  text(reference,M,226,20,ink,true,'left','ltr');
+  rect(M,256,inner,62,cream);
+  text('عدد الأسماء: '+rows.length,R-18,287,23,ink,true);
+  text(camp?'كشف للمراجعة':'أفراد تسجيلات الموقع: '+persons,mid,287,21,ink,true,'center');
+  text('صفحة '+page,M+18,287,20,'#785616',true,'left');
+  let x=R;
+  headers.forEach((h,i)=>{
+   x-=widths[i];rect(x,336,widths[i]-1,57,'#135144');
+   text(h,x+widths[i]/2,364,18,'#FFFFFF',true,'center');
+  });
+  y=393;
+ }
+ function finish(){
+  const top=H-205;
+  rect(M,top,inner,3,gold);
+  rect(M,top+4,inner,132,cream);
+  ctx.drawImage(stamp,R-128,top+12,112,112);
+  const slot=(inner-155)/3;
+  ['إعداد الكشف','مراجعة البيانات','التوقيع: المسؤول المخوّل'].forEach((label,i)=>{
+   const right=R-154-i*slot;
+   text(label,right-12,top+32,19,ink,true);
+   text('الاسم',right-12,top+70,16,'#52665F');
+   rect(right-slot+15,top+75,slot-88,1,'#998B6B');
+   rect(right-slot+15,top+114,slot-30,1,'#998B6B');
+  });
+  text('الختم المطبوع لا يثبت اعتماد الأسرة. يُحفظ الكشف لدى الإدارة فقط.',R,top+164,17,ink);
+  text('التاريخ: .... / .... / ........',M,top+164,17,ink,true,'left');
+  pages.push(Uint8Array.from(atob(canvas.toDataURL('image/jpeg',0.94).split(',')[1]),c=>c.charCodeAt(0)));
+ }
  const section=camp?rows.map(compactValues):rows;
  if(camp){
   headers=['م','الاسم كما ورد','رقم الهوية','رقم الجوال','الحالة وملاحظات التدقيق'];
-  widths=[72,390,218,218,686];
+  widths=[56,310,164,168,393];
  }
  begin();
  for(let i=0;i<section.length;i++){
   if(!active())throw Error('Session changed');
+  if(camp&&pageRows>=16){finish();begin();}
   const cells=widths.map((w,j)=>wrap(section[i][j],w-14));let offset=0;const count=Math.max(...cells.map(c=>c.length));
-  while(offset<count){if(y+44>bottom){finish();begin();}
-   const take=Math.min(count-offset,Math.max(1,Math.floor((bottom-y-16)/25)));const h=Math.max(44,take*25+16);let x=R;
-   cells.forEach((lines,j)=>{x-=widths[j];const bg=j===9?(section[i][j]==='معتمدة'?'#DDF3E8':'#FFF1D6'):(i%2?'#EDF5F1':'#FFFFFF');rect(x,y,widths[j]-1,h-1,bg);rect(x,y+h-1,widths[j],1,'#CEDADF');const ltr=j===2||j===3;lines.slice(offset,offset+take).forEach((line,k)=>text(line,x+widths[j]/2,y+20+k*25,20,'#0B392F',false,'center',ltr?'ltr':'rtl'));});
+  const minHeight=camp?63:48;
+  if(y>393&&y+Math.max(minHeight,count*25+16)>bottom){finish();begin();}
+  while(offset<count){if(y+minHeight>bottom){finish();begin();}
+   const take=Math.min(count-offset,Math.max(1,Math.floor((bottom-y-16)/25)));const h=Math.max(minHeight,take*25+16);let x=R;
+   cells.forEach((lines,j)=>{x-=widths[j];const bg=j===9?(section[i][j]==='معتمدة'?'#DDF3E8':'#FFF1D6'):(i%2?'#EDF5F1':'#FFFFFF');rect(x,y,widths[j]-1,h-1,bg);rect(x,y+h-1,widths[j],1,'#CEDADF');const ltr=j===2||j===3;lines.slice(offset,offset+take).forEach((line,k)=>text(line,x+widths[j]/2,y+h/2+(k-(take-1)/2)*25,j===1?21:20,'#0B392F',j===1,'center',ltr?'ltr':'rtl'));});
    y+=h;offset+=take;if(offset<count){finish();begin();}
   }
+  pageRows++;
   if(i%40===39)await new Promise(resolve=>setTimeout(resolve,0));
  }
  if(!section.length)text('لا توجد أسر مسجلة في هذه اللقطة.',R-20,y+35,24);
  finish();if(!active())throw Error('Session changed');
- // PDF 1.4 with one local JPEG per A4 landscape page; offsets are byte positions.
+ // PDF 1.4 with one local JPEG per A4 page; offsets are byte positions.
  const chunks=[], offsets=[0];let length=0;const add=v=>{const b=typeof v==='string'?utf(v):v;chunks.push(b);length+=b.length;};
  const obj=(id,parts)=>{offsets[id]=length;add(id+' 0 obj\n');parts.forEach(add);add('\nendobj\n');};
  add('%PDF-1.4\n');obj(1,['<< /Type /Catalog /Pages 2 0 R >>']);obj(2,['<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>']);
- pages.forEach((image,i)=>{const id=3+i*3,commands='q\n841.89 0 0 595.28 0 0 cm\n/Im0 Do\nQ\n';obj(id,['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.28] /Resources << /XObject << /Im0 '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>']);obj(id+1,['<< /Type /XObject /Subtype /Image /Width '+W+' /Height '+H+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+image.length+' >>\nstream\n',image,'\nendstream']);obj(id+2,['<< /Length '+utf(commands).length+' >>\nstream\n'+commands+'endstream']);});
+ pages.forEach((image,i)=>{const id=3+i*3,commands='q\n'+paper[0]+' 0 0 '+paper[1]+' 0 0 cm\n/Im0 Do\nQ\n';obj(id,['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+paper.join(' ')+'] /Resources << /XObject << /Im0 '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>']);obj(id+1,['<< /Type /XObject /Subtype /Image /Width '+W+' /Height '+H+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+image.length+' >>\nstream\n',image,'\nendstream']);obj(id+2,['<< /Length '+utf(commands).length+' >>\nstream\n'+commands+'endstream']);});
  const xref=length;add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');for(let i=1;i<offsets.length;i++)add(String(offsets[i]).padStart(10,'0')+' 00000 n \n');add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
  return new Blob(chunks,{type:'application/pdf'});
 }

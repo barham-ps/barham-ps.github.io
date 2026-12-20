@@ -278,3 +278,17 @@ body.demo{background:radial-gradient(ellipse at 12% 0%,#d4e5ea 0,transparent 50%
  #report #details[data-compact="true"] .detail-table{min-width:820px;width:100%;table-layout:auto}
  #report #details[data-compact="true"] #needs-distribution,#report #details[data-compact="true"] .display-privacy h3{display:none}
 }
+@media screen{
+ .relief-admin #report .report-header{display:flex;align-items:center;text-align:right;gap:16px;background:linear-gradient(115deg,#145244,#082e28);border:1px solid #ba9a55;border-block-end:4px solid #cfab63;padding:20px}
+ .relief-admin #report .report-header img{width:clamp(54px,7vw,84px);height:auto;aspect-ratio:1;object-fit:contain;background:none;border:0;border-radius:0}
+ .relief-admin #report .report-header .report-kicker{color:#f6da9c;letter-spacing:normal}
+ .relief-admin #report .report-header h2{line-height:1.55;margin-block:4px}
+ .relief-admin #report .report-header p{margin:0;color:#e3f2ea}
+ .relief-admin #report .report-issue{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;overflow-wrap:anywhere}
+ .relief-admin #report .registry-actions :is(#xlsx,#pdf){display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;font-size:17px;font-weight:800;border-radius:12px}
+ .relief-admin #report .registry-actions small{font-size:13px;font-weight:500;line-height:1.6;color:inherit}
+ .relief-admin #report .registry-actions #summary-xlsx{min-height:44px;background:transparent;border:0;text-decoration:underline;text-underline-offset:4px}
+ .relief-admin #report .export-notice{margin:6px 0 12px;color:#294a40;font-size:14px;line-height:1.7}
+ .relief-admin #report .report-certification{background:#fffcf4;border-inline-start:5px solid #b88d3f}
+ @media(max-width:480px){.relief-admin #report .report-header{padding:14px;gap:10px;flex-direction:row}.relief-admin #report .report-header h2{font-size:20px}}
+}
