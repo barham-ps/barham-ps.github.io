@@ -57,7 +57,7 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
         if(cf){
           assert.equal(await page.locator('.next-bento a').count(),4);
           const guide=page.locator('.service-guide details');
-          assert.deepEqual(await guide.locator('a').evaluateAll(items=>items.map(a=>a.hash)),['#register','#reset','#verify']);
+          assert.deepEqual(await guide.locator('a').evaluateAll(items=>items.map(a=>a.hash)),['#register','#login','#verify']);
           for(const item of await guide.all()){
             const toggle=item.locator('summary');
             await toggle.focus();
