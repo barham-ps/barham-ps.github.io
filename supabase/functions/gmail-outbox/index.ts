@@ -78,7 +78,7 @@ Deno.serve(async(req:Request)=>{
   if(!job){await rpc(prefix+'finish',{p_job:id,p_outcome:'failed'});return reply(200,{processed:1,outcome:'failed'});}
   let raw:string;
   try{
-   if(auth){const r=renderAuthEmail(job.action,job.token,job.token_hash);const html=['recovery','reauthentication'].includes(job.action)?r.html.replace(/<a\b[^>]*>([\s\S]*?)<\/a>/gi,'$1'):r.html;raw=mime(job.to,r.subject,html,true,id);}
+   if(auth){const r=renderAuthEmail(job.action,job.token,job.token_hash,{linklessOtp:true});raw=mime(job.to,r.subject,r.html,true,id);}
    else{const r=job.template_key==='admin_delivery_test'&&job.audience==='admin'?renderDeliveryTest():renderEvent(job.template_key,job.source_id);if(r.audience!==job.audience)throw Error('Audience mismatch');raw=mime(job.audience==='admin'?ADMIN:job.recipient_email,r.subject,r.html,true,id);}
   }catch{await rpc(prefix+'finish',{p_job:id,p_outcome:'failed'});return reply(200,{processed:1,outcome:'failed'});}
   const outcome=await deliver(token,raw);
