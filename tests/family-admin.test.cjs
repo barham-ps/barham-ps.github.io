@@ -273,7 +273,12 @@ test('unified exports keep all 31 rows together and repeat signature fields',asy
  assert.equal(xlsx.split('0591234567').length-1,31);
  const pdf=await api.buildPdf(camp,31,0,'test','ref',()=>true);
  assert.equal(pdf.type,'application/pdf');
- assert.ok(pages.length>=2);
+ assert.equal(pages.length,2);
+ assert.deepEqual(pages.map(page=>page.filter(t=>t==='0591234567').length),[16,15]);
+ assert.match(Buffer.from(await pdf.arrayBuffer()).toString('latin1'),/MediaBox \[0 0 595\.28 841\.89\]/);
+ for(const label of ['إعداد الكشف','مراجعة البيانات','سري • للإدارة فقط']){
+  assert.ok(pages.every(page=>page.includes(label)));
+ }
  assert.ok(pages.every(page=>page.some(t=>t.includes('سجل التكافل'))));
  assert.ok(pages.every(page=>page.some(t=>t.includes('التوقيع:'))));
  assert.equal(pages.flat().filter(t=>t==='0591234567').length,31);
