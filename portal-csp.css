@@ -711,3 +711,13 @@ html[data-barham-next] #v-news .news-detail>p.csp-pre-line {
 @media print {
   #v-news :is(.news-share-actions,.news-permalink,.copy-feedback,.news-back) {display:none!important}
 }
+
+/* Keep the first screen on the two preloaded Arabic faces.
+   Do not restart a title animation after connection detection. */
+@media screen {
+  html[data-theme] #v-home .home-intro .family-hero-copy .family-description {font-weight:600}
+  html[data-theme][data-low-data] #v-home .family-welcome .family-hero-copy h1 {
+    animation:none;transform:none;background-position:0% 50%;
+  }
+  html[data-theme][data-low-data] #v-home .portal-signature .family-emblem-ring {animation:none}
+}
