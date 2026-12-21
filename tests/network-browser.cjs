@@ -33,5 +33,46 @@ const base='https://127.0.0.1:8765/';
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await context.close();
   console.log(type+' automatic low-data, clean home, public login, offline detection passed');
+  // Exercise host-scoped features using local release bytes only.
+  const preview = await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true});
+  const home = await preview.newPage();
+  home.setDefaultTimeout(10000);
+  const origin = 'https://barham-ps.pages.dev';
+  await home.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) return route.abort();
+    const response = await preview.request.get(base + url.pathname.slice(1) + url.search, {maxRedirects:0});
+    await route.fulfill({response});
+  });
+  await home.setViewportSize({width:390,height:844});
+  await home.goto(origin + '/', {waitUntil:'domcontentloaded'});
+  await home.locator('#find-service').click();
+  const query = home.locator('#service-query');
+  assert.ok(await query.evaluate(el => el === document.activeElement));
+  const links = home.locator('#service-results a:visible');
+  for (const [value, href] of [['الاسره','./families/'], ['شَجَرَة العائلة','./genealogy/'], ['نسيت كلمة السر','#reset']]) {
+    await query.fill(value);
+    assert.equal(await links.count(), 1, value);
+    assert.equal(await links.first().getAttribute('href'), href);
+  }
+  await query.press('Enter');
+  assert.ok(await links.first().evaluate(el => el === document.activeElement));
+  await query.fill('غيرموجود');
+  assert.ok(await home.locator('.service-empty').isVisible());
+  await query.press('Escape');
+  assert.ok(await home.locator('#featured-services').isVisible());
+  await home.locator('.service-filters button').last().click();
+  assert.equal(await links.count(),15);
+  for (const width of [320,390,768,1366]) {
+    await home.setViewportSize({width,height:844});
+    assert.ok(await home.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1), 'overflow at '+width);
+  }
+  await home.locator('#service-results a[href="#news"]').click();
+  await home.locator('#v-news').waitFor({state:'visible'});
+  await home.locator('#portal-services').click();
+  await query.waitFor({state:'visible'});
+  assert.equal(await query.inputValue(),'');
+  await preview.close();
+  console.log(type+' Arabic service search, public shortcuts and viewport checks passed');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
