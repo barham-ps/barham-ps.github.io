@@ -711,3 +711,6 @@ html[data-barham-next] #v-news .news-detail>p.csp-pre-line {
 @media print {
   #v-news :is(.news-share-actions,.news-permalink,.copy-feedback,.news-back) {display:none!important}
 }
+
+/* Render the above-fold copy with the Arabic face already preloaded by the page. */
+html[data-theme] #v-home .home-intro .family-hero-copy .family-description {font-weight:600}
