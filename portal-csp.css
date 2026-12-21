@@ -650,3 +650,44 @@ html[data-barham-next] #v-home :is(.service-finder,.service-finder button,.servi
   #v-home :is(.service-finder,.service-empty,#find-service),#portal-offline {display:none!important}
 }
 html[data-barham-next] #v-home :is(.service-guide,.service-guide details)[hidden] {display:none!important}
+
+/* Readable account forms, status labels and navigation at narrow widths. */
+@media screen {
+  html[data-barham-next] #v-membership .tablewrap table {table-layout:fixed;min-width:0;width:100%}
+  html[data-barham-next] #v-membership .tablewrap :is(td,th) {
+    white-space:normal;overflow-wrap:anywhere;line-height:1.8;vertical-align:middle;
+  }
+  html[data-barham-next] #v-membership .tablewrap :is(td,th):first-child {width:36%}
+  html[data-barham-next] #v-membership .tablewrap .chip {
+    display:inline-block;max-width:100%;white-space:normal;line-height:1.65;text-align:center;
+  }
+  html[data-barham-next] :is(#r-phone,#r-wa,#r-mail,#l-mail) {
+    direction:ltr;unicode-bidi:isolate;text-align:left;
+  }
+  html[data-barham-next] :is(#r-phone,#r-wa)::placeholder {direction:rtl;text-align:right}
+  html[data-barham-next] :is(#v-login,#v-register,#v-reset) :is(label,button,input,select) {
+    scroll-margin-block:110px;
+  }
+  html[data-barham-next] .portal-return:not([hidden]) {
+    display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
+    margin:18px auto 24px;padding-inline:12px;
+  }
+  html[data-barham-next] .portal-return button {
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    background:var(--next-panel);color:var(--next-ink);border:1px solid var(--next-line);
+    border-radius:14px;padding:8px 16px;min-height:48px;font:inherit;font-weight:600;cursor:pointer;
+  }
+  html[data-barham-next] .portal-return button:hover {border-color:var(--next-ring)}
+  html[data-barham-next] .portal-return svg {color:var(--next-ring)}
+  html[data-barham-next]:is([data-family-text-size=large],[data-family-text-size=largest])
+  :is(#v-home .service-results a,#v-home .service-guide summary,#v-membership .tablewrap :is(td,th,.chip),.portal-return button) {
+    font-size:var(--reading-size);line-height:1.8;
+  }
+  @media(max-width:480px) {
+    html[data-barham-next] #v-membership .tablewrap :is(td,th) {padding:10px 6px}
+    html[data-barham-next] #v-membership .tablewrap .chip {padding:4px 6px}
+    html[data-barham-next] .portal-return button {font-size:.9rem;padding-inline:12px}
+    html[data-barham-next] .interior-subnav a {white-space:normal;overflow-wrap:anywhere;text-align:center}
+  }
+}
+@media print { .portal-return {display:none!important} }

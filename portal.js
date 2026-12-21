@@ -4419,6 +4419,30 @@ document.addEventListener('DOMContentLoaded', () => {
     render();
     jump.hidden = finder.hidden = false;
 
+    const shortcuts = document.querySelector('.portal-return');
+    const publicViews = new Set(['home','news','stories','history','archive','membership','events',
+      'initiatives','contact','privacy','heritage','community','search','notfound']);
+    function syncShortcuts() {
+      const route = (location.hash.slice(1) || 'home').split('/')[0];
+      shortcuts.hidden = !publicViews.has(route);
+    }
+    syncShortcuts();
+    window.addEventListener('hashchange', syncShortcuts);
+    document.getElementById('portal-start').addEventListener('click', () => {
+      document.getElementById('main-content').focus({preventScroll:true});
+      window.scrollTo({top:0, behavior:'instant'});
+    });
+    document.getElementById('portal-services').addEventListener('click', () => {
+      if (!section.closest('.view').hidden) {
+        jump.click();
+        return;
+      }
+      window.addEventListener('hashchange', () => {
+        if (location.hash === '#home') jump.click();
+      }, {once:true});
+      location.hash = '#home';
+    });
+
     const warning = document.getElementById('portal-offline');
     function connectivity() {
       warning.hidden = navigator.onLine !== false;
