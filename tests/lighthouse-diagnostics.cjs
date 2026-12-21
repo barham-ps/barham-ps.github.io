@@ -16,12 +16,18 @@ console.log('Accessibility audit failures:',JSON.stringify(accessibility));
  const sections = [
    ['title', /family-hero-copy.*h1/], ['lead', /family-lead/],
    ['intro', /family-description/], ['entry', /family-entry-actions/],
-   ['news', /home-news|home-latest-news/], ['footer', /footer/],
-   ['hero', /home-intro|family-welcome/], ['navigation', /#hdr|\.brand/]
+   ['news', /home-news|home-latest-news|news-empty|portal-loading/], ['footer', /footer/],
+   ['hero', /home-intro|family-welcome|family-hero|village|portal-signature/], ['navigation', /#hdr|\.brand|topline|mobile-dock|#nav|#greet/]
  ];
  function categoryOf(value) {
    if(!value || typeof value !== 'object')return;
-   if(value.type==='node')return sections.find(([,pattern])=>pattern.test(value.selector||''))?.[0]||'other';
+   if(value.type==='node') {
+     const known=sections.find(([,pattern])=>pattern.test(value.selector||''));
+     if(known)return known[0];
+     // Only expose a whitelisted HTML element type, never attributes or content.
+     const tag=/^<(h[1-6]|div|svg|img|span|a|button|section|p|main|body|article|nav)\b/i.exec(value.snippet||'');
+     return tag ? 'element-'+tag[1] : 'other';
+   }
    for(const child of Object.values(value)){
      const result=categoryOf(child);
      if(result)return result;

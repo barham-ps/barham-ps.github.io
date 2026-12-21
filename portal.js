@@ -4145,18 +4145,11 @@
     guestRegister.hidden = true;
     signedAccount.hidden = !session;
     dockAccount.href = session ? '#account' : '#login';
-    const dockText = dockAccount.querySelector('span');
-    const caption = session ? 'حسابي' : 'دخول';
-    if (dockText.textContent !== caption) dockText.textContent = caption;
+    dockAccount.querySelector('span').textContent = session ? 'حسابي' : 'دخول';
     markDock();
     const primaryEntry = document.getElementById('family-primary-entry');
     const joinEntry = document.getElementById('family-join-entry');
-    if (primaryEntry) {
-      const label = session ? 'الانتقال إلى حسابي' : 'دخول الأعضاء';
-      const href = session ? '#account' : '#login';
-      if (primaryEntry.getAttribute('href') !== href) primaryEntry.href = href;
-      if (primaryEntry.textContent !== label) primaryEntry.textContent = label;
-    }
+    if(primaryEntry){primaryEntry.href=session?'#account':'#login';primaryEntry.textContent=session?'الانتقال إلى حسابي':'دخول الأعضاء';}
     if(joinEntry)joinEntry.hidden=!!session;
     document.querySelectorAll('[data-guest-entry]').forEach(a => {
       a.href = session ? '#account' : '#login';
