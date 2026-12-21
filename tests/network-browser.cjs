@@ -38,8 +38,16 @@ const base='https://127.0.0.1:8765/';
   const home = await preview.newPage();
   home.setDefaultTimeout(10000);
   const origin = 'https://barham-ps.pages.dev';
+  const newsId = '11111111-2222-4333-8444-555555555555';
   await home.route('**/*', async route => {
     const url = new URL(route.request().url());
+    if (url.hostname.endsWith('.supabase.co') && url.pathname === '/rest/v1/family_news') {
+      const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET,OPTIONS',
+        'Access-Control-Allow-Headers':route.request().headers()['access-control-request-headers'] || '*'};
+      if (route.request().method()==='OPTIONS') return route.fulfill({status:204,headers});
+      return route.fulfill({headers,json:[{id:newsId,title:'خبر تجريبي',body:'تجربة '.repeat(200),
+        category:'news',image_paths:[],cover_paths:[],created_at:'2026-01-01T00:00:00Z'}]});
+    }
     if (url.origin !== origin) return route.abort();
     const response = await preview.request.get(base + url.pathname.slice(1) + url.search, {maxRedirects:0});
     await route.fulfill({response});
@@ -72,6 +80,26 @@ const base='https://127.0.0.1:8765/';
   await home.locator('#portal-services').click();
   await query.waitFor({state:'visible'});
   assert.equal(await query.inputValue(),'');
+  await home.setViewportSize({width:360,height:800});
+  await home.locator('[data-family-text-size="largest"]').click();
+  await home.locator('[data-family-theme]').click();
+  assert.equal(await home.locator('html').getAttribute('data-theme'),'light');
+  for (const view of ['membership','login','register','home']) {
+    await home.evaluate(route=>{location.hash=route},view);
+    await home.locator('#v-'+view).waitFor({state:'visible'});
+    assert.ok(await home.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),view+' large type overflow');
+  }
+  await home.evaluate(id=>{location.hash='news/'+id},newsId);
+  await home.locator('.news-duration').waitFor({state:'visible'});
+  const permalink = origin + '/#news/' + newsId;
+  assert.equal(await home.locator('.news-permalink').inputValue(),permalink);
+  await home.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true}));
+  await home.locator('.news-share-actions button').click();
+  assert.ok(await home.locator('.news-permalink').isVisible());
+  await preview.setOffline(true);
+  await home.waitForFunction(()=>!document.getElementById('portal-offline').hidden);
+  await preview.setOffline(false);
+  await home.waitForFunction(()=>document.getElementById('portal-offline').hidden);
   await preview.close();
   console.log(type+' Arabic service search, public shortcuts and viewport checks passed');
  }finally{await browser.close();}

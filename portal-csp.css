@@ -691,3 +691,23 @@ html[data-barham-next] #v-home :is(.service-guide,.service-guide details)[hidden
   }
 }
 @media print { .portal-return {display:none!important} }
+
+/* Public news articles and a manual fallback for browsers without clipboard access. */
+#v-news .news-detail .news-duration {display:block;color:var(--fg2);font-size:.92rem;margin-block:6px 18px}
+#v-news .news-detail .news-share-actions {
+  display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-block-start:24px;
+  padding-block-start:18px;border-block-start:1px solid var(--rule);
+}
+#v-news .news-share-actions .btn {min-height:46px;justify-content:center;white-space:normal}
+#v-news .copy-feedback:empty,#v-news .news-permalink[hidden] {display:none!important}
+#v-news .news-permalink {font-size:1rem;max-width:100%;width:100%;padding:12px}
+html[data-barham-next] #v-news .news-detail {margin-inline:auto}
+html[data-barham-next] #v-news .news-detail>p.csp-pre-line {
+  text-align:start;line-height:2;max-width:68ch;margin:1em auto;font-size:1.08rem;
+}
+@media(max-width:520px) {
+  #v-news .news-share-actions .btn {flex:1 1 100%}
+}
+@media print {
+  #v-news :is(.news-share-actions,.news-permalink,.copy-feedback,.news-back) {display:none!important}
+}

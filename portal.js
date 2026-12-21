@@ -2442,6 +2442,12 @@
     make('span',c,newsLabels[x.category]||'خبر').className='lux-badge';
     make('h2',c,x.title).className='lux-title';
     newsTimestamp(c,x);
+    const words=String(x.body||'').trim().split(/\s+/).filter(Boolean).length;
+    if(words>180){
+      const minutes=Math.ceil(words/180);
+      const duration=minutes===2?'دقيقتان':arabicNumber(minutes)+(minutes<=10?' دقائق':' دقيقة');
+      make('span',c,'مدة القراءة التقريبية · '+duration).className='news-duration';
+    }
     const photos=newsPhotos(x),covers=newsCover(x);
     newsGallery(c,covers,x.title,true,photos);
     const blocks=String(x.body||'').split(/\n\s*\n/).filter(t=>t.trim());
@@ -2464,9 +2470,31 @@
       make('h3',c,'صور إضافية').className='lux-section-title';
       newsGallery(c,rest,x.title,false,photos);
     }
-    const share=make('a',c,'مشاركة عبر واتساب');share.className='btn btn-gold';
+    const actions=make('div',c);actions.className='news-share-actions';
+    const share=make('a',actions,'مشاركة عبر واتساب');share.className='btn btn-gold';
     share.target='_blank';share.rel='noopener noreferrer';
-    share.href='https://wa.me/?text='+encodeURIComponent(x.title+'\n'+location.origin+location.pathname+'#news/'+x.id);
+    // Share a public permalink only. Never include entry tokens or query parameters.
+    const permalink=location.origin+location.pathname+'#news/'+x.id;
+    share.href='https://wa.me/?text='+encodeURIComponent(x.title+'\n'+permalink);
+    const feedback=make('p',c);feedback.className='copy-feedback';feedback.setAttribute('role','status');
+    const manual=make('input',c);
+    manual.type='text';manual.readOnly=true;manual.hidden=true;
+    manual.dir='ltr';manual.value=permalink;manual.className='news-permalink';
+    manual.setAttribute('aria-label','رابط الخبر للنسخ اليدوي');
+    action(actions,'نسخ رابط الخبر',async()=>{
+      try{
+        await navigator.clipboard.writeText(permalink);
+        feedback.textContent='تم نسخ رابط الخبر.';
+        manual.hidden=true;
+      }catch{
+        if(!manual.isConnected)return;
+        feedback.textContent='لم يسمح المتصفح بالنسخ التلقائي. انسخ الرابط المحدد أدناه.';
+        manual.hidden=false;
+        manual.focus();
+        manual.select();
+      }
+    }).className='btn btn-ghost';
+
   }
   async function renderNewsArchive(feed,current){
     const toolbar=make('div',feed);toolbar.className='card news-archive-tools';
