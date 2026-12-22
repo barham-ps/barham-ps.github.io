@@ -1,3 +1,107 @@
+/* Base geometry for first paint while the full portal stylesheet is in flight.
+   Unlayered application rules always win once loaded. */
+@layer firstPaint {
+  :root {
+    --royal-ar:'Amiri','Noto Naskh Arabic','Traditional Arabic',Tahoma,serif;
+    --royal-ui:'IBM Plex Sans Arabic','Noto Sans Arabic',Tahoma,Arial,system-ui,sans-serif;
+    --body:var(--royal-ui);--display:var(--royal-ar);--line:#789586;--gold-ink:#e8cb79;
+  }
+  * {box-sizing:border-box}
+  [hidden]:not([hidden=until-found]) {display:none!important}
+  body {margin:0;font:16px/1.8 var(--body)}
+  a {color:inherit;text-decoration:none}
+  img {max-width:100%}
+  h1,h2,h3,h4,p {margin:0}
+  h1,h2,h3 {font-family:var(--display)}
+  .skip-link {position:fixed;top:0;right:12px;transform:translateY(-120%)}
+  .skip-link:focus {transform:none;z-index:1000;background:var(--surface)}
+  .wrap {margin-inline:auto}
+  .topline {font-size:13px}
+  .topline .wrap {justify-content:space-between}
+  header.site .wrap,.brand,.acts,.family-entry-actions,nav.main,.btn {
+    display:flex;align-items:center;gap:10px;
+  }
+  .brand-wordmark {display:grid}
+  nav.main {flex-wrap:wrap;font-weight:600}
+  .btn {display:inline-flex;border:1px solid transparent;font:600 14px var(--body)}
+  .btn-gold {background:var(--gold-action);color:#11332a}
+  .menu-btn,.mobile-dock {display:none}
+  .home-intro {position:relative;overflow:hidden}
+  .family-entry-actions {flex-wrap:wrap}
+  .section-caption {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .home-news {padding-block:24px}
+  .family-footer {text-align:center}
+  @media(max-width:1200px) {
+    nav.main,.acts {display:none}
+    .menu-btn {display:block;font:600 14px var(--body)}
+  }
+  @media(max-width:700px) {
+    body {padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+    .mobile-dock {display:grid;position:fixed;inset:auto 0 0;grid-template-columns:repeat(5,minmax(0,1fr))}
+    .mobile-dock a {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:49px}
+    .mobile-dock svg {width:19px;height:19px}
+  }
+}
+
+/* Lead with the headline and date on narrow screens. Keep the cover
+   full width and reserve its final space while the signed photo loads. */
+@media screen and (max-width:700px) {
+  #v-home #home-latest-news .home-news-grid .news-feature.has-news-media .news-teaser-media {
+    grid-row:auto;
+  }
+  #v-home #home-latest-news .news-feature .news-media {
+    aspect-ratio:16/10;
+    width:100%;
+    max-height:210px;
+    min-height:0;
+  }
+  #v-home #home-latest-news .news-media .news-gallery-item {
+    width:100%;height:100%;display:grid;place-items:center;
+  }
+  #v-home #home-latest-news .news-media .news-gallery-item[hidden] {display:none!important}
+  #v-home #home-latest-news .news-media .news-gallery-item img {
+    width:100%;height:100%;min-height:0;object-fit:contain;
+  }
+}
+
+/* Avoid a late headline reflow on slow first visits. The regular Amiri
+   face remains available for longer reading and for subsequent views. */
+@font-face {
+  font-family:"BarhamHeadline";
+  font-style:normal;
+  font-weight:700;
+  font-display:swap;
+  src:url("./fonts/barham-headline.woff2") format("woff2");
+}
+html[data-theme] #v-home .family-welcome .family-hero-copy h1,
+html[data-theme] #hdr .brand-wordmark .brand-ar {
+  --royal-ar:"BarhamHeadline","Amiri","Noto Naskh Arabic","Traditional Arabic",Tahoma,serif;
+}
+@media screen and (forced-colors:none) and (prefers-contrast:no-preference) {
+  @supports ((background-clip:text) or (-webkit-background-clip:text)) {
+    html[data-theme]:not([data-low-data]) #v-home .family-hero-copy h1 {
+      background:var(--royal-ink-metal) 100% 50% / 245% 100%;
+      background-color:var(--royal-ink-base);
+      background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    }
+  }
+}
+@media screen {
+  #v-news #public-news-list[aria-busy=true] {min-block-size:60vh}
+}
+/* Hash routes and focus moves already position the viewport. Do not animate
+   them again while the archive is filling in, especially on WebKit. */
+html[data-barham-next] {scroll-behavior:auto}
+
+/* Start the headline treatment with the first paint rather than the
+   delayed application bundle. The full sheet supplies the same keyframes. */
+@media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none) and (prefers-contrast:no-preference) {
+  @keyframes royal-ink-sweep {from{background-position:100% 50%}to{background-position:0% 50%}}
+  html[data-theme]:not([data-low-data=true]) #v-home .family-welcome .family-hero-copy h1 {
+    animation:royal-ink-sweep 3.2s ease .25s 1 both;
+    transform:none;
+  }
+}
 
 /* Explicit styles migrated from markup and generated content for strict CSP. */
 :root .csp-absolute{position:absolute;}
@@ -553,4 +657,161 @@
     html[data-theme] #v-home .next-bento a:not(:first-child):not(:hover):not(:focus-visible),
     html[data-theme] #v-home .service-guide{background:var(--surface);box-shadow:none}
   }
+}
+
+/* The portal also runs on GitHub Pages. Keep the enhanced layout host-specific. */
+html[data-barham-next] #v-home :is(.service-finder,.service-finder button,.service-results,.service-results a,.service-empty,.next-bento,#find-service)[hidden] {
+  display:none!important;
+}
+@media screen {
+  html[data-barham-next] #v-home #find-service {
+    display:inline-flex;align-items:center;gap:9px;min-height:44px;margin-block-start:10px;
+    padding:4px 6px;color:#ffe1a0;background:transparent;border:0;cursor:pointer;
+    font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:6px;
+  }
+  #v-home #find-service:hover {text-decoration-thickness:2px}
+  #v-home .service-finder {
+    display:grid;gap:14px;margin-block:0 18px;scroll-margin-block-start:112px;
+    color:var(--next-ink);min-width:0;
+  }
+  #v-home .service-field {
+    display:flex;align-items:center;gap:12px;min-height:58px;padding-inline:18px 8px;
+    border:1px solid var(--next-line);border-radius:16px;
+    background:var(--next-panel);color:var(--next-ring);
+    box-shadow:0 3px 12px #0319110a;
+  }
+  #v-home .service-field:focus-within {border-color:var(--next-ring);box-shadow:0 0 0 2px var(--next-ring)}
+  #v-home .service-field svg {flex:none}
+  html[data-barham-next] #v-home #service-query {
+    background:transparent;box-shadow:none;color:var(--next-ink);border:0;margin:0;
+    height:auto;min-height:48px;flex:1;min-width:0;padding:4px 0;line-height:1.7;
+    font-family:inherit;font-size:1rem;
+  }
+  html[data-barham-next] #v-home #service-query:focus-visible {outline:none!important}
+  #v-home #service-query::placeholder {color:var(--next-ink);opacity:.8}
+  #v-home .service-filters {display:flex;gap:8px;flex-wrap:wrap}
+  #v-home :is(.service-finder,.service-empty) button {
+    display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+    border:1px solid var(--next-line);border-radius:24px;padding:7px 16px;
+    color:var(--next-ink);background:var(--next-panel);
+    font:inherit;font-size:.94rem;font-weight:600;line-height:1.55;min-height:44px;
+  }
+  #v-home .service-finder .service-field button {border:0;color:var(--next-ring);padding:6px 10px}
+  #v-home .service-filters button[aria-pressed=true] {
+    background:#f0d59b;color:#10372b;border-color:#bc9654;box-shadow:inset 0 -3px #bc9654;
+  }
+  #v-home .service-finder [role=status] {font-size:.92rem;font-weight:600}
+  #v-home .service-finder [role=status]:empty {display:none}
+  #v-home .service-results {
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px;
+  }
+  #v-home .service-results a {
+    display:flex;align-items:center;gap:12px;background:var(--next-panel);
+    border:1px solid var(--next-line);border-radius:14px;color:var(--next-ink);
+    text-decoration:none;min-height:68px;padding:12px 16px;
+    font-weight:600;line-height:1.65;overflow-wrap:anywhere;
+  }
+  #v-home .service-results svg {flex:none;width:24px;height:24px;color:var(--next-ring)}
+  #v-home .service-results a::after {
+    content:"";margin-inline-start:auto;width:8px;height:8px;flex:none;
+    border-left:2px solid var(--next-ring);border-bottom:2px solid var(--next-ring);
+    transform:rotate(45deg);
+  }
+  #v-home :is(.service-results a,.service-finder button):hover {border-color:var(--next-ring);text-decoration:underline;text-underline-offset:5px}
+  #v-home .service-empty {display:flex;align-items:center;flex-wrap:wrap;gap:14px;color:var(--next-ink)}
+  #v-home .service-empty a {color:var(--next-ring);padding-block:12px}
+  #portal-offline:not([hidden]) {
+    padding:12px 5%;text-align:center;background:#ffedc3;color:#432f0c;
+    font-weight:600;line-height:1.7;
+  }
+  html[data-barham-next] #v-home .service-guide summary {scroll-margin-block-start:110px}
+  html[data-barham-next] #v-home .service-guide details[open] {padding-block-end:10px}
+  html[data-barham-next] #v-home .next-bento a {min-width:0}
+  @container (max-width:480px) {
+    html[data-barham-next] #v-home .next-bento {grid-template-columns:minmax(0,1fr)}
+    html[data-barham-next] #v-home .next-bento a {
+      grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+      align-content:center;gap:4px 10px;min-height:96px;padding:14px;
+    }
+    #v-home .next-bento .service-symbol {grid-area:1/1/3/2}
+    #v-home .next-bento .next-arrow {position:static;grid-area:1/3/3/4}
+    #v-home .next-bento small {grid-area:2/2}
+    #v-home .service-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+    #v-home .service-filters button {font-size:.88rem;padding:6px 8px;border-radius:12px}
+    #v-home .service-filters button:last-child {grid-column:1/-1}
+    #v-home .service-field {gap:8px;padding-inline:12px 4px}
+  }
+  @media (max-width:760px) {
+    html[data-barham-next] main :is(input,textarea,select):focus {font-size:max(16px,1rem);scroll-margin-block:100px}
+    html[data-barham-next] #v-home .home-intro {padding-block:0}
+  }
+  @media (forced-colors:active) {
+    #v-home .service-filters button[aria-pressed=true] {border:3px solid Highlight}
+    html[data-barham-next] #v-home #service-query:focus-visible {outline:2px solid Highlight!important}
+  }
+}
+@media print {
+  #v-home :is(.service-finder,.service-empty,#find-service),#portal-offline {display:none!important}
+}
+html[data-barham-next] #v-home :is(.service-guide,.service-guide details)[hidden] {display:none!important}
+
+/* Readable account forms, status labels and navigation at narrow widths. */
+@media screen {
+  html[data-barham-next] #v-membership .tablewrap table {table-layout:fixed;min-width:0;width:100%}
+  html[data-barham-next] #v-membership .tablewrap :is(td,th) {
+    white-space:normal;overflow-wrap:anywhere;line-height:1.8;vertical-align:middle;
+  }
+  html[data-barham-next] #v-membership .tablewrap :is(td,th):first-child {width:36%}
+  html[data-barham-next] #v-membership .tablewrap .chip {
+    display:inline-block;max-width:100%;white-space:normal;line-height:1.65;text-align:center;
+  }
+  html[data-barham-next] :is(#r-phone,#r-wa,#r-mail,#l-mail) {
+    direction:ltr;unicode-bidi:isolate;text-align:left;
+  }
+  html[data-barham-next] :is(#r-phone,#r-wa)::placeholder {direction:rtl;text-align:right}
+  html[data-barham-next] :is(#v-login,#v-register,#v-reset) :is(label,button,input,select) {
+    scroll-margin-block:110px;
+  }
+  html[data-barham-next] .portal-return:not([hidden]) {
+    display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
+    margin:18px auto 24px;padding-inline:12px;
+  }
+  html[data-barham-next] .portal-return :is(button,a) {
+    text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    background:var(--next-panel);color:var(--next-ink);border:1px solid var(--next-line);
+    border-radius:14px;padding:8px 16px;min-height:48px;font:inherit;font-weight:600;cursor:pointer;
+  }
+  html[data-barham-next] .portal-return :is(button,a):hover {border-color:var(--next-ring)}
+  html[data-barham-next] .portal-return svg {color:var(--next-ring)}
+  html[data-barham-next]:is([data-family-text-size=large],[data-family-text-size=largest])
+  :is(#v-home .service-results a,#v-home .service-guide summary,#v-membership .tablewrap :is(td,th,.chip),.portal-return :is(button,a)) {
+    font-size:var(--reading-size);line-height:1.8;
+  }
+  @media(max-width:480px) {
+    html[data-barham-next] #v-membership .tablewrap :is(td,th) {padding:10px 6px}
+    html[data-barham-next] #v-membership .tablewrap .chip {padding:4px 6px}
+    html[data-barham-next] .portal-return :is(button,a) {font-size:.9rem;padding-inline:12px}
+    html[data-barham-next] .interior-subnav a {white-space:normal;overflow-wrap:anywhere;text-align:center}
+  }
+}
+@media print { .portal-return {display:none!important} }
+
+/* Public news articles and a manual fallback for browsers without clipboard access. */
+#v-news .news-detail .news-duration {display:block;color:var(--fg2);font-size:.92rem;margin-block:6px 18px}
+#v-news .news-detail .news-share-actions {
+  display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-block-start:24px;
+  padding-block-start:18px;border-block-start:1px solid var(--rule);
+}
+#v-news .news-share-actions .btn {min-height:46px;justify-content:center;white-space:normal}
+#v-news .copy-feedback:empty,#v-news .news-permalink[hidden] {display:none!important}
+#v-news .news-permalink {font-size:1rem;max-width:100%;width:100%;padding:12px}
+html[data-barham-next] #v-news .news-detail {margin-inline:auto}
+html[data-barham-next] #v-news .news-detail>p.csp-pre-line {
+  text-align:start;line-height:2;max-width:68ch;margin:1em auto;font-size:1.08rem;
+}
+@media(max-width:520px) {
+  #v-news .news-share-actions .btn {flex:1 1 100%}
+}
+@media print {
+  #v-news :is(.news-share-actions,.news-permalink,.copy-feedback,.news-back) {display:none!important}
 }
