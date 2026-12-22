@@ -22,6 +22,10 @@ console.log('Accessibility audit failures:',JSON.stringify(accessibility));
  function categoryOf(value) {
    if(!value || typeof value !== 'object')return;
    if(value.type==='node') {
+     if (/^<img\b/i.test(value.snippet||'')) {
+       if (/barham-emblem\.webp/.test(value.snippet)) return 'emblem';
+       if (/news-|gallery/.test(value.selector||'') || /storage\/v1/.test(value.snippet)) return 'news-cover';
+     }
      const known=sections.find(([,pattern])=>pattern.test(value.selector||''));
      if(known)return known[0];
      // Only expose a whitelisted HTML element type, never attributes or content.
