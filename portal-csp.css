@@ -93,6 +93,16 @@ html[data-theme] #hdr .brand-wordmark .brand-ar {
    them again while the archive is filling in, especially on WebKit. */
 html[data-barham-next] {scroll-behavior:auto}
 
+/* Start the headline treatment with the first paint rather than the
+   delayed application bundle. The full sheet supplies the same keyframes. */
+@media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none) and (prefers-contrast:no-preference) {
+  @keyframes royal-ink-sweep {from{background-position:100% 50%}to{background-position:0% 50%}}
+  html[data-theme]:not([data-low-data=true]) #v-home .family-welcome .family-hero-copy h1 {
+    animation:royal-ink-sweep 3.2s ease .25s 1 both;
+    transform:none;
+  }
+}
+
 /* Explicit styles migrated from markup and generated content for strict CSP. */
 :root .csp-absolute{position:absolute;}
 :root .csp-top24{margin-top:24px;}
@@ -766,21 +776,21 @@ html[data-barham-next] #v-home :is(.service-guide,.service-guide details)[hidden
     display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
     margin:18px auto 24px;padding-inline:12px;
   }
-  html[data-barham-next] .portal-return button {
-    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  html[data-barham-next] .portal-return :is(button,a) {
+    text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;
     background:var(--next-panel);color:var(--next-ink);border:1px solid var(--next-line);
     border-radius:14px;padding:8px 16px;min-height:48px;font:inherit;font-weight:600;cursor:pointer;
   }
-  html[data-barham-next] .portal-return button:hover {border-color:var(--next-ring)}
+  html[data-barham-next] .portal-return :is(button,a):hover {border-color:var(--next-ring)}
   html[data-barham-next] .portal-return svg {color:var(--next-ring)}
   html[data-barham-next]:is([data-family-text-size=large],[data-family-text-size=largest])
-  :is(#v-home .service-results a,#v-home .service-guide summary,#v-membership .tablewrap :is(td,th,.chip),.portal-return button) {
+  :is(#v-home .service-results a,#v-home .service-guide summary,#v-membership .tablewrap :is(td,th,.chip),.portal-return :is(button,a)) {
     font-size:var(--reading-size);line-height:1.8;
   }
   @media(max-width:480px) {
     html[data-barham-next] #v-membership .tablewrap :is(td,th) {padding:10px 6px}
     html[data-barham-next] #v-membership .tablewrap .chip {padding:4px 6px}
-    html[data-barham-next] .portal-return button {font-size:.9rem;padding-inline:12px}
+    html[data-barham-next] .portal-return :is(button,a) {font-size:.9rem;padding-inline:12px}
     html[data-barham-next] .interior-subnav a {white-space:normal;overflow-wrap:anywhere;text-align:center}
   }
 }

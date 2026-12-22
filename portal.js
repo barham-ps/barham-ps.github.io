@@ -4462,15 +4462,16 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('main-content').focus({preventScroll:true});
       window.scrollTo({top:0, behavior:'instant'});
     });
-    document.getElementById('portal-services').addEventListener('click', () => {
+    document.getElementById('portal-services').addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       if (!section.closest('.view').hidden) {
+        event.preventDefault();
         jump.click();
         return;
       }
       window.addEventListener('hashchange', () => {
         if (location.hash === '#home') jump.click();
       }, {once:true});
-      location.hash = '#home';
     });
 
     const warning = document.getElementById('portal-offline');

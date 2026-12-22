@@ -79,7 +79,10 @@ const base='https://127.0.0.1:8765/';
   await home.locator('#v-news').waitFor({state:'visible'});
   // Await the synthetic archive response before clicking the footer it moves.
   await home.locator('#public-news-list:not([aria-busy=true]) .news-feed-card').first().waitFor({state:'visible'});
-  await home.locator('#portal-services').click();
+  const shortcut = home.locator('#portal-services');
+  await shortcut.evaluate(link => link.scrollIntoView({block:'center',behavior:'instant'}));
+  await shortcut.click();
+  await home.waitForURL('**/#home');
   await query.waitFor({state:'visible'});
   assert.equal(await query.inputValue(),'');
   await home.setViewportSize({width:360,height:800});
