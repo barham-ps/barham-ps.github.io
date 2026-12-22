@@ -64,6 +64,32 @@
   }
 }
 
+/* Avoid a late headline reflow on slow first visits. The regular Amiri
+   face remains available for longer reading and for subsequent views. */
+@font-face {
+  font-family:"Amiri Headline";
+  font-style:normal;
+  font-weight:700;
+  font-display:optional;
+  src:url("./fonts/amiri-700-arabic.woff2") format("woff2");
+}
+html[data-theme] #v-home .family-welcome .family-hero-copy h1,
+html[data-theme] #hdr .brand-wordmark .brand-ar {
+  --royal-ar:"Amiri Headline","Noto Naskh Arabic","Traditional Arabic",Tahoma,serif;
+}
+@media screen and (forced-colors:none) and (prefers-contrast:no-preference) {
+  @supports ((background-clip:text) or (-webkit-background-clip:text)) {
+    html[data-theme]:not([data-low-data]) #v-home .family-hero-copy h1 {
+      background:var(--royal-ink-metal) 100% 50% / 245% 100%;
+      background-color:var(--royal-ink-base);
+      background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    }
+  }
+}
+@media screen {
+  #v-news #public-news-list[aria-busy=true] {min-block-size:60vh}
+}
+
 /* Explicit styles migrated from markup and generated content for strict CSP. */
 :root .csp-absolute{position:absolute;}
 :root .csp-top24{margin-top:24px;}
