@@ -1,3 +1,47 @@
+/* Base geometry for first paint while the full portal stylesheet is in flight.
+   Unlayered application rules always win once loaded. */
+@layer firstPaint {
+  :root {
+    --royal-ar:'Amiri','Noto Naskh Arabic','Traditional Arabic',Tahoma,serif;
+    --royal-ui:'IBM Plex Sans Arabic','Noto Sans Arabic',Tahoma,Arial,system-ui,sans-serif;
+    --body:var(--royal-ui);--display:var(--royal-ar);--line:#789586;--gold-ink:#e8cb79;
+  }
+  * {box-sizing:border-box}
+  [hidden]:not([hidden=until-found]) {display:none!important}
+  body {margin:0;font:16px/1.8 var(--body)}
+  a {color:inherit;text-decoration:none}
+  img {max-width:100%}
+  h1,h2,h3,h4,p {margin:0}
+  h1,h2,h3 {font-family:var(--display)}
+  .skip-link {position:fixed;top:0;right:12px;transform:translateY(-120%)}
+  .skip-link:focus {transform:none;z-index:1000;background:var(--surface)}
+  .wrap {margin-inline:auto}
+  .topline {font-size:13px}
+  .topline .wrap {justify-content:space-between}
+  header.site .wrap,.brand,.acts,.family-entry-actions,nav.main,.btn {
+    display:flex;align-items:center;gap:10px;
+  }
+  .brand-wordmark {display:grid}
+  nav.main {flex-wrap:wrap;font-weight:600}
+  .btn {display:inline-flex;border:1px solid transparent;font:600 14px var(--body)}
+  .btn-gold {background:var(--gold-action);color:#11332a}
+  .menu-btn,.mobile-dock {display:none}
+  .home-intro {position:relative;overflow:hidden}
+  .family-entry-actions {flex-wrap:wrap}
+  .section-caption {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .home-news {padding-block:24px}
+  .family-footer {text-align:center}
+  @media(max-width:1200px) {
+    nav.main,.acts {display:none}
+    .menu-btn {display:block;font:600 14px var(--body)}
+  }
+  @media(max-width:700px) {
+    body {padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+    .mobile-dock {display:grid;position:fixed;inset:auto 0 0;grid-template-columns:repeat(5,minmax(0,1fr))}
+    .mobile-dock a {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:49px}
+    .mobile-dock svg {width:19px;height:19px}
+  }
+}
 
 /* Explicit styles migrated from markup and generated content for strict CSP. */
 :root .csp-absolute{position:absolute;}

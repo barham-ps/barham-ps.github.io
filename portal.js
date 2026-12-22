@@ -1,3 +1,5 @@
+// Finish screen styling before initializing routes. The no-script path uses a regular link.
+document.getElementById('portal-full-style')?.setAttribute('media','all');
 (function() {
   document.documentElement.setAttribute('dir', 'rtl');
   document.documentElement.setAttribute('lang', 'ar');
