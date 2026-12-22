@@ -67,15 +67,15 @@
 /* Avoid a late headline reflow on slow first visits. The regular Amiri
    face remains available for longer reading and for subsequent views. */
 @font-face {
-  font-family:"Amiri Headline";
+  font-family:"BarhamHeadline";
   font-style:normal;
   font-weight:700;
-  font-display:optional;
-  src:url("./fonts/amiri-700-arabic.woff2") format("woff2");
+  font-display:swap;
+  src:url("./fonts/barham-headline.woff2") format("woff2");
 }
 html[data-theme] #v-home .family-welcome .family-hero-copy h1,
 html[data-theme] #hdr .brand-wordmark .brand-ar {
-  --royal-ar:"Amiri Headline","Noto Naskh Arabic","Traditional Arabic",Tahoma,serif;
+  --royal-ar:"BarhamHeadline","Amiri","Noto Naskh Arabic","Traditional Arabic",Tahoma,serif;
 }
 @media screen and (forced-colors:none) and (prefers-contrast:no-preference) {
   @supports ((background-clip:text) or (-webkit-background-clip:text)) {
@@ -89,6 +89,9 @@ html[data-theme] #hdr .brand-wordmark .brand-ar {
 @media screen {
   #v-news #public-news-list[aria-busy=true] {min-block-size:60vh}
 }
+/* Hash routes and focus moves already position the viewport. Do not animate
+   them again while the archive is filling in, especially on WebKit. */
+html[data-barham-next] {scroll-behavior:auto}
 
 /* Explicit styles migrated from markup and generated content for strict CSP. */
 :root .csp-absolute{position:absolute;}
